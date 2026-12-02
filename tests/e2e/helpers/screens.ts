@@ -611,7 +611,7 @@ export const OWNER_SCREENS: ScreenStep[] = [
       await page.getByRole('button', { name: /Доплата/ }).first().click()
       await expect(page.getByLabel('Підсумок платежу')).toBeVisible({ timeout: 15_000 })
       // Менша сума — щоб на екрані була й підказка «залишиться …»: її колір
-      // теж треба міряти. Без фокуса — див. пастку `kbFallback` в CLAUDE.md.
+      // теж треба міряти. Без фокуса — див. пастку `kbFallback` у docs/history/modal-era-keyboard.md.
       const amount = page.getByLabel('Сума отриманого платежу')
       await amount.fill('500')
       await amount.blur()
