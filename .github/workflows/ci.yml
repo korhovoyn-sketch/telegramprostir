@@ -127,8 +127,18 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
+      # НЕ `--shard=N/M`: Playwright ділить за КІЛЬКІСТЮ тестів суцільними шматками
+      # алфавітного списку, а важкі «обходи екранів» (devices, design-system-runtime,
+      # contrast, desktop-layout) лежать поруч. Перший реальний прогін: шард 1 — 2534 с
+      # тестів і 22 хв 52 с, шарди 2–4 — 609/854/712 с і 6,5–8,5 хв. Тому файли шарда
+      # дає scripts/e2e-shard-files.js (жадібне пакування за вагами з
+      # tests/e2e/shard-weights.json; кожен спек — рівно в одному шарді, це гард
+      # tests/unit/e2e-shards.test.ts). `run` у GitHub біжить під `bash -e`: якщо скрипт
+      # впаде (порожній шард тощо), крок зупиниться, а не запустить увесь набір.
       - name: Playwright, шард ${{ matrix.shard }}/${{ strategy.job-total }}
-        run: npx playwright test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+        run: |
+          files=$(node scripts/e2e-shard-files.js ${{ matrix.shard }} ${{ strategy.job-total }})
+          npx playwright test $files
       # Снапшоти сторінки на момент падіння — прямо в лог, без викачування
       # артефакту (page state видно одразу при діагностиці ран-онлі падінь)
       - name: Dump error contexts
