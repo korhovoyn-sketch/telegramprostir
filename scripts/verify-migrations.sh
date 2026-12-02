@@ -79,6 +79,36 @@ done
 if [ $fail -gt 0 ]; then echo "МІГРАЦІЙ ІЗ ПОМИЛКАМИ: $fail"; exit 1; fi
 echo "✓ усі міграції виконались"
 
+# ── Знімок схеми для гарда «клієнт ↔ схема» ─────────────────────────────────
+# tests/unit/schema-contract.test.ts звіряє КЛІЄНТСЬКИЙ код (select, фільтри,
+# тіла запису, RPC) із supabase/schema-snapshot.json — без Postgres, за секунди.
+# Щоб цей файл не міг протухнути, тут його знімає зі справжньої бази, зібраної
+# з УСІХ міграцій, і вимагає збігу БАЙТ У БАЙТ. Нова колонка без перезйомки
+# валить стенд, а перезйомка — один прогін (режим виходить одразу після дампу):
+#
+#     UPDATE_SCHEMA_SNAPSHOT=1 bash scripts/verify-migrations.sh
+#
+# Знімається ДО поведінкових перевірок: вони саджають дані й можуть лишати
+# по собі службові обʼєкти, а знімок мусить описувати чисту схему.
+$PSQL -d shadow -At -f scripts/dump-schema-snapshot.sql > /tmp/schema-snapshot.regen.json
+if [ ! -s /tmp/schema-snapshot.regen.json ] || [ "$(grep -c '"tables"' /tmp/schema-snapshot.regen.json)" != "1" ]; then
+  echo "✗ дамп схеми порожній або хибний — scripts/dump-schema-snapshot.sql не виконався"; exit 1
+fi
+if [ -n "${UPDATE_SCHEMA_SNAPSHOT:-}" ]; then
+  cp /tmp/schema-snapshot.regen.json supabase/schema-snapshot.json
+  echo "↻ supabase/schema-snapshot.json перезнято ($(wc -l < supabase/schema-snapshot.json) рядків) — перегляньте diff і закомітьте"
+  exit 0
+fi
+if ! diff -q supabase/schema-snapshot.json /tmp/schema-snapshot.regen.json >/dev/null; then
+  echo "✗ supabase/schema-snapshot.json розійшовся зі схемою, яку дають міграції"
+  echo "  (клієнтський код звіряється саме з ним — протухлий знімок означає, що"
+  echo "   колонку, якої вже немає, гард вважатиме існуючою, і навпаки)"
+  echo "  Перезніми: UPDATE_SCHEMA_SNAPSHOT=1 bash scripts/verify-migrations.sh"
+  diff supabase/schema-snapshot.json /tmp/schema-snapshot.regen.json | head -20
+  exit 1
+fi
+echo "✓ знімок схеми збігається з міграціями ($(grep -c '' supabase/schema-snapshot.json) рядків)"
+
 $PSQL -d shadow -f scripts/verify-behaviour.sql
 echo "✓ поведінкові перевірки пройдено"
 
@@ -506,38 +536,13 @@ if echo "$vr" | grep -qi MISSING; then
 fi
 echo "✓ легасі-стенд: пермісивні політики й відкритий грант знято, фікс 045 на місці"
 
-# ── Колонки, які ЧИТАЄ застосунок, існують у справжній схемі ──────────────────
-#
-# Невідома колонка в `select()` — це не порожнє поле, а PostgREST 400 на ВЕСЬ
-# запит. Для `USER_COLUMNS` це означає, що ламається ВХІД: `refreshSessionSilently`
-# і `loginViaTelegram` читають профіль саме ним. Урок уже коштував раунду (042:
-# `area_basis` довелось накочувати ПЕРЕД деплоєм фронта), і CLAUDE.md прямо
-# застерігає не додавати `public_phone` в цей список.
-#
-# Списки беруться З КОДУ, а не дублюються тут: копія розійшлася б за раунд.
-col_check() {  # $1 = таблиця, $2 = кома-список колонок
-  local missing
-  missing=$($PSQL -d shadow -t -A -c "
-    SELECT string_agg(c, ', ') FROM unnest(string_to_array('$2', ',')) AS c
-     WHERE c NOT IN (SELECT column_name FROM information_schema.columns
-                      WHERE table_schema='public' AND table_name='$1')")
-  if [ -n "$missing" ]; then
-    echo "✗ $1: застосунок читає неіснуючі колонки → PostgREST 400 на весь запит: $missing"
-    exit 1
-  fi
-}
-extract() {  # витягти рядок-константу з коду (лише літерал, без бектик-шаблонів)
-  grep -oP "(?<=$2 = ')[a-z_,0-9]+(?=')" "$1" | head -1
-}
-USER_COLS=$(extract src/lib/supabase.ts 'USER_COLUMNS')
-DB_COLS=$(extract src/hooks/useDatabases.ts 'DB_COLUMNS')
-RP_COLS=$(grep -A2 "RENT_PAYMENT_COLUMNS =" src/lib/rentPayments.ts | grep -oP "'\K[a-z_,0-9]+(?=')" | head -1)
-[ -z "$USER_COLS" ] && { echo "✗ не вдалось витягти USER_COLUMNS — формат константи змінився"; exit 1; }
-[ -z "$DB_COLS" ]   && { echo "✗ не вдалось витягти DB_COLUMNS — формат константи змінився"; exit 1; }
-col_check users "$USER_COLS"
-col_check databases "$DB_COLS"
-[ -n "$RP_COLS" ] && col_check rent_payments "$RP_COLS"
-echo "✓ колонки USER_COLUMNS/DB_COLUMNS існують у схемі (вхід не впаде на PostgREST 400)"
+# ── Колонки, які читає застосунок, існують у схемі ──────────────────────────
+# Це робить tests/unit/schema-contract.test.ts проти знімка схеми, а СВІЖІСТЬ
+# знімка тримає перевірка вище («знімок схеми збігається з міграціями»). Тут
+# стояв перелік із трьох списків (USER/DB/RENT_PAYMENT_COLUMNS); решта дев'ять
+# констант і вісімдесят інлайнових select не перевірялись ніким, а невідома
+# колонка — це 400 на весь запит.
+
 
 # ── Реєстрація НОВОГО користувача сумісна зі схемою ───────────────────────────
 #
