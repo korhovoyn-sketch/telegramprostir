@@ -83,7 +83,7 @@ const FIELDS = (): { id: Field; label: string; aliases: string[] }[] => ([
  *     (той самий клас, що вже дав $1 800 на екрані проти $2 160 у PDF);
  *   • ПАРКІНГ із пласкою ставкою ставав $/м² — 15 м² × 30 = $450 замість $30.
  *
- * Значення розпізнаються рівно ті, які пише `propertyRow` в ExportScreen.
+ * Значення розпізнаються рівно ті, які пише `propertyRow` (`lib/export/table.ts`).
  */
 const BASIS_ALIAS: Record<string, 'useful' | 'total'> = {
   'корисна': 'useful', 'useful': 'useful', 'usable': 'useful',
