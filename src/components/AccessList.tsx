@@ -127,6 +127,7 @@ export default function AccessList({ kind }: { kind: AccessKind }) {
     if (!targetId) return
     setLoading(true)
     const filterCol = kind === 'guest' ? (isProperty ? 'property_id' : 'db_id') : 'db_id'
+    // schema-ok: таблиця, колонки й фільтр залежать від kind (guest_links | db_members); пари звіряє tests/unit/schema-contract.test.ts («AccessList: пари»)
     const run = (columns: string) => supabase
       .from(c.table)
       .select(columns)

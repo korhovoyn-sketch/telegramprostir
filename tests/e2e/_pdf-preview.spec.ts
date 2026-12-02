@@ -133,9 +133,15 @@ async function setup(page: Page) {
     await page.route(`**/rest/v1/${t}**`, (r) => jsonRoute(r, []))
   }
   const PALETTE: [number, number, number][] = [[72, 118, 168], [168, 120, 72], [96, 152, 108], [150, 96, 160]]
-  let n = 0
-  await page.route('**/storage/v1/object/public/photos/**', (r) =>
-    r.fulfill({ status: 200, contentType: 'image/png', body: png(...PALETTE[n++ % PALETTE.length]) }))
+  // Колір — від URL, а не від ПОРЯДКУ запитів: фото тягнуться паралельно, тож
+  // порядок плаваючий, і два прогони давали різні байти того самого документа.
+  // Без цього PDF до й після рефакторингу не порівняти побайтово.
+  await page.route('**/storage/v1/object/public/photos/**', (r) => {
+    const url = r.request().url()
+    let h = 0
+    for (const ch of url) h = (h * 31 + ch.charCodeAt(0)) >>> 0
+    return r.fulfill({ status: 200, contentType: 'image/png', body: png(...PALETTE[h % PALETTE.length]) })
+  })
   // Перехоплюємо файл замість share: у headless-браузері шита немає.
   await page.addInitScript(() => {
     const w = window as unknown as { __pdf?: string }
@@ -155,10 +161,19 @@ async function setup(page: Page) {
   })
 }
 
-for (const theme of ['Класик', 'Нічний']) {
-  test(`ПРЕВʼЮ PDF: ${theme}`, async ({ page }) => {
+/** Окремі гілки документа — щоб побайтове порівняння «до/після» бачило й їх. */
+const VARIANTS = [
+  { suffix: '', themes: ['Класик', 'Модерн', 'Нічний'], onlyFree: false, contacts: true },
+  { suffix: '-вільні', themes: ['Класик'], onlyFree: true, contacts: true },
+  { suffix: '-без-контактів', themes: ['Класик'], onlyFree: false, contacts: false },
+]
+
+for (const v of VARIANTS) for (const theme of v.themes) {
+  test(`ПРЕВʼЮ PDF: ${theme}${v.suffix}`, async ({ page }) => {
     test.setTimeout(180_000)
     await setup(page)
+    // Дата на обкладинці PDF — `new Date()`; заморожений час робить документ відтворюваним.
+    await page.clock.setFixedTime(new Date('2026-12-02T10:00:00Z'))
     await page.goto('/')
     await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
     await page.getByText('БЦ Рубін').first().click()
@@ -167,16 +182,24 @@ for (const theme of ['Класик', 'Нічний']) {
     await page.waitForTimeout(420)
     await page.getByText('Експорт', { exact: true }).click()
     await page.getByText(theme, { exact: true }).click()
+    if (v.onlyFree) await page.locator('.fr', { hasText: 'Тільки вільні обʼєкти' }).getByRole('switch').click()
+    if (!v.contacts) await page.locator('.fr', { hasText: 'Контакти власника' }).getByRole('switch').click()
     await page.getByRole('button', { name: /Завантажити PDF/ }).click()
     await expect(page.getByText(/PDF збережено/)).toBeVisible({ timeout: 40_000 })
 
     const b64 = await page.evaluate(() => (window as unknown as { __pdf?: string }).__pdf)
     expect(b64, 'PDF не дійшов до share').toBeTruthy()
     fs.mkdirSync(OUT, { recursive: true })
-    const file = path.join(OUT, `${theme}.pdf`)
+    const file = path.join(OUT, `${theme}${v.suffix}.pdf`)
     fs.writeFileSync(file, Buffer.from(b64!, 'base64'))
     console.log(`PDF: ${file} (${(fs.statSync(file).size / 1024).toFixed(0)} КБ)`)
 
+    // PDF збережено вище, ДО рендера: для порівняння «до/після» рефакторингу
+    // (побайтово, див. CLAUDE.md → Testing) pdf.js не потрібен.
+    if (!fs.existsSync(PDFJS)) {
+      console.log(`pdf.js не знайдено (${PDFJS}) — рендер у PNG пропущено, PDF збережено`)
+      return
+    }
     // Рендер сторінок через pdf.js — прямо в цій же сторінці браузера.
     await page.addScriptTag({ path: PDFJS, type: 'module' })
     // pdf.js вимагає воркер навіть коли рендерить одну сторінку. Найдешевше —
@@ -210,8 +233,42 @@ for (const theme of ['Класик', 'Нічний']) {
     }, b64!)
 
     pngs.forEach((d, i) => {
-      fs.writeFileSync(path.join(OUT, `${theme}-p${i + 1}.png`), Buffer.from(d.split(',')[1], 'base64'))
+      fs.writeFileSync(path.join(OUT, `${theme}${v.suffix}-p${i + 1}.png`), Buffer.from(d.split(',')[1], 'base64'))
     })
     console.log(`сторінок відрендерено: ${pngs.length} → ${OUT}`)
+  })
+}
+
+/**
+ * CSV і Excel — той самий потік, інший формат. Потрібні для тієї ж мети:
+ * побайтово порівняти, що рефакторинг генераторів (`src/lib/export/*`) не змінив
+ * жодного значення у файлі, який власник надсилає далі. XLSX — це zip із
+ * часовими мітками в docProps, тож порівнювати треба розпаковані аркуші
+ * (`xl/worksheets/*.xml`, `xl/sharedStrings.xml`), а не сирий файл.
+ */
+for (const f of [
+  { name: 'Excel', label: 'Excel таблиця', ext: 'xlsx', button: /Завантажити Excel/, toast: /Excel збережено/ },
+  { name: 'CSV', label: 'CSV таблиця', ext: 'csv', button: /Завантажити CSV/, toast: /CSV збережено/ },
+]) {
+  test(`ЕКСПОРТ ${f.name}`, async ({ page }) => {
+    test.setTimeout(120_000)
+    await setup(page)
+    await page.clock.setFixedTime(new Date('2026-12-02T10:00:00Z'))
+    await page.goto('/')
+    await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
+    await page.getByText('БЦ Рубін').first().click()
+    await expect(page.getByText(/Всі \(/)).toBeVisible({ timeout: 15_000 })
+    await page.getByLabel('Меню бази').click()
+    await page.waitForTimeout(420)
+    await page.getByText('Експорт', { exact: true }).click()
+    await page.getByText(f.label, { exact: true }).click()
+    await page.getByRole('button', { name: f.button }).click()
+    await expect(page.getByText(f.toast)).toBeVisible({ timeout: 40_000 })
+    const b64 = await page.evaluate(() => (window as unknown as { __pdf?: string }).__pdf)
+    expect(b64, 'файл не дійшов до share').toBeTruthy()
+    fs.mkdirSync(OUT, { recursive: true })
+    const file = path.join(OUT, `export.${f.ext}`)
+    fs.writeFileSync(file, Buffer.from(b64!, 'base64'))
+    console.log(`${f.name}: ${file} (${fs.statSync(file).size} Б)`)
   })
 }

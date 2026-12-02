@@ -79,6 +79,36 @@ done
 if [ $fail -gt 0 ]; then echo "МІГРАЦІЙ ІЗ ПОМИЛКАМИ: $fail"; exit 1; fi
 echo "✓ усі міграції виконались"
 
+# ── Знімок схеми для гарда «клієнт ↔ схема» ─────────────────────────────────
+# tests/unit/schema-contract.test.ts звіряє КЛІЄНТСЬКИЙ код (select, фільтри,
+# тіла запису, RPC) із supabase/schema-snapshot.json — без Postgres, за секунди.
+# Щоб цей файл не міг протухнути, тут його знімає зі справжньої бази, зібраної
+# з УСІХ міграцій, і вимагає збігу БАЙТ У БАЙТ. Нова колонка без перезйомки
+# валить стенд, а перезйомка — один прогін (режим виходить одразу після дампу):
+#
+#     UPDATE_SCHEMA_SNAPSHOT=1 bash scripts/verify-migrations.sh
+#
+# Знімається ДО поведінкових перевірок: вони саджають дані й можуть лишати
+# по собі службові обʼєкти, а знімок мусить описувати чисту схему.
+$PSQL -d shadow -At -f scripts/dump-schema-snapshot.sql > /tmp/schema-snapshot.regen.json
+if [ ! -s /tmp/schema-snapshot.regen.json ] || [ "$(grep -c '"tables"' /tmp/schema-snapshot.regen.json)" != "1" ]; then
+  echo "✗ дамп схеми порожній або хибний — scripts/dump-schema-snapshot.sql не виконався"; exit 1
+fi
+if [ -n "${UPDATE_SCHEMA_SNAPSHOT:-}" ]; then
+  cp /tmp/schema-snapshot.regen.json supabase/schema-snapshot.json
+  echo "↻ supabase/schema-snapshot.json перезнято ($(wc -l < supabase/schema-snapshot.json) рядків) — перегляньте diff і закомітьте"
+  exit 0
+fi
+if ! diff -q supabase/schema-snapshot.json /tmp/schema-snapshot.regen.json >/dev/null; then
+  echo "✗ supabase/schema-snapshot.json розійшовся зі схемою, яку дають міграції"
+  echo "  (клієнтський код звіряється саме з ним — протухлий знімок означає, що"
+  echo "   колонку, якої вже немає, гард вважатиме існуючою, і навпаки)"
+  echo "  Перезніми: UPDATE_SCHEMA_SNAPSHOT=1 bash scripts/verify-migrations.sh"
+  diff supabase/schema-snapshot.json /tmp/schema-snapshot.regen.json | head -20
+  exit 1
+fi
+echo "✓ знімок схеми збігається з міграціями ($(grep -c '' supabase/schema-snapshot.json) рядків)"
+
 $PSQL -d shadow -f scripts/verify-behaviour.sql
 echo "✓ поведінкові перевірки пройдено"
 
@@ -95,6 +125,25 @@ if [ "$allowed" != "20" ]; then
 fi
 $PSQL -d shadow -c "DELETE FROM rate_limits WHERE ip = 'zz:par'" >/dev/null
 echo "✓ 077: лімітер тримає стелю під паралельними запитами (20 з 40)"
+
+# 078: два надходження ОДНОГО періоду одночасно. Вставка бере FOR KEY SHARE на
+# період, а тригер підсумку просить FOR UPDATE — без блокування періоду ДО
+# вставки дві сесії тримали слабше й чекали сильнішого: заміряно 16 deadlock-ів
+# із 20. В одній сесії цього не відтворити — потрібні окремі зʼєднання.
+$PSQL -d shadow -c "
+SELECT auth.shim_create_user(NULL, '780100@telegram.propspace.app');
+INSERT INTO users (id,tg_id,first_name,role) VALUES ('bbbbbbbb-0000-0000-0000-000000000780',780100,'Паралель','owner');
+INSERT INTO databases (id,owner_id,name,type) VALUES ('cccccccc-0000-0000-0000-000000000780','bbbbbbbb-0000-0000-0000-000000000780','Паралель','business_center');
+INSERT INTO properties (id,db_id,owner_id,name,status,rent_type,rent_rate) VALUES ('dddddddd-0000-0000-0000-000000000780','cccccccc-0000-0000-0000-000000000780','bbbbbbbb-0000-0000-0000-000000000780','Паралель','occupied','fixed',100);" >/dev/null
+par_err=$(seq 20 | xargs -P 20 -I{} psql -h "$SOCK" -p $PORT -U postgres -d shadow -tAq -c "
+SELECT set_config('request.jwt.claims','{\"email\":\"780100@telegram.propspace.app\"}',false), set_config('request.jwt.claim.role','authenticated',false);
+SET ROLE authenticated;
+SELECT record_rent_payment('dddddddd-0000-0000-0000-000000000780','2026-09-05',10,now(),NULL,100)" 2>&1 >/dev/null | grep -c "ERROR" || true)
+par_parts=$($PSQL -d shadow -At -c "SELECT count(*) FROM rent_payment_parts pp JOIN rent_payment_records r ON r.id=pp.record_id WHERE r.property_id='dddddddd-0000-0000-0000-000000000780'")
+if [ "$par_err" != "0" ] || [ "$par_parts" != "20" ]; then
+  echo "✗ 078: із 20 паралельних надходжень одного періоду помилок $par_err, записано $par_parts із 20 — період не блокується до вставки"; exit 1
+fi
+echo "✓ 078: 20 паралельних надходжень одного періоду — без deadlock, усі записані"
 
 # RLS ганяємо на ОКРЕМІЙ базі: попередній файл навмисно видаляє акаунти й
 # лишає по собі напівпорожній стан, а тут кожен count() має бути точним.
@@ -487,38 +536,13 @@ if echo "$vr" | grep -qi MISSING; then
 fi
 echo "✓ легасі-стенд: пермісивні політики й відкритий грант знято, фікс 045 на місці"
 
-# ── Колонки, які ЧИТАЄ застосунок, існують у справжній схемі ──────────────────
-#
-# Невідома колонка в `select()` — це не порожнє поле, а PostgREST 400 на ВЕСЬ
-# запит. Для `USER_COLUMNS` це означає, що ламається ВХІД: `refreshSessionSilently`
-# і `loginViaTelegram` читають профіль саме ним. Урок уже коштував раунду (042:
-# `area_basis` довелось накочувати ПЕРЕД деплоєм фронта), і CLAUDE.md прямо
-# застерігає не додавати `public_phone` в цей список.
-#
-# Списки беруться З КОДУ, а не дублюються тут: копія розійшлася б за раунд.
-col_check() {  # $1 = таблиця, $2 = кома-список колонок
-  local missing
-  missing=$($PSQL -d shadow -t -A -c "
-    SELECT string_agg(c, ', ') FROM unnest(string_to_array('$2', ',')) AS c
-     WHERE c NOT IN (SELECT column_name FROM information_schema.columns
-                      WHERE table_schema='public' AND table_name='$1')")
-  if [ -n "$missing" ]; then
-    echo "✗ $1: застосунок читає неіснуючі колонки → PostgREST 400 на весь запит: $missing"
-    exit 1
-  fi
-}
-extract() {  # витягти рядок-константу з коду (лише літерал, без бектик-шаблонів)
-  grep -oP "(?<=$2 = ')[a-z_,0-9]+(?=')" "$1" | head -1
-}
-USER_COLS=$(extract src/lib/supabase.ts 'USER_COLUMNS')
-DB_COLS=$(extract src/hooks/useDatabases.ts 'DB_COLUMNS')
-RP_COLS=$(grep -A2 "RENT_PAYMENT_COLUMNS =" src/lib/rentPayments.ts | grep -oP "'\K[a-z_,0-9]+(?=')" | head -1)
-[ -z "$USER_COLS" ] && { echo "✗ не вдалось витягти USER_COLUMNS — формат константи змінився"; exit 1; }
-[ -z "$DB_COLS" ]   && { echo "✗ не вдалось витягти DB_COLUMNS — формат константи змінився"; exit 1; }
-col_check users "$USER_COLS"
-col_check databases "$DB_COLS"
-[ -n "$RP_COLS" ] && col_check rent_payments "$RP_COLS"
-echo "✓ колонки USER_COLUMNS/DB_COLUMNS існують у схемі (вхід не впаде на PostgREST 400)"
+# ── Колонки, які читає застосунок, існують у схемі ──────────────────────────
+# Це робить tests/unit/schema-contract.test.ts проти знімка схеми, а СВІЖІСТЬ
+# знімка тримає перевірка вище («знімок схеми збігається з міграціями»). Тут
+# стояв перелік із трьох списків (USER/DB/RENT_PAYMENT_COLUMNS); решта дев'ять
+# констант і вісімдесят інлайнових select не перевірялись ніким, а невідома
+# колонка — це 400 на весь запит.
+
 
 # ── Реєстрація НОВОГО користувача сумісна зі схемою ───────────────────────────
 #

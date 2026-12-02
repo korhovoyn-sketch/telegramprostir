@@ -91,7 +91,7 @@ describe('SELECT покриває все, що пише форма', () => {
   })
 
   /**
-   * ДРУГИЙ, НЕЗАЛЕЖНИЙ список колонок `properties` живе в `ExportScreen` —
+   * ДРУГИЙ, НЕЗАЛЕЖНИЙ список колонок `properties` живе в експорті (`lib/export/select.ts`) —
    * гард вище його не бачив, бо читає лише `hooks/useProperties.ts`. Тобто два
    * списки могли розходитись вільно, а це рівно той клас, заради якого гард і
    * писався.
@@ -101,14 +101,21 @@ describe('SELECT покриває все, що пише форма', () => {
    * клієнту, не знаючи, що там дірка. Тому питання те саме: чи кожна колонка,
    * яку експорт ЧИТАЄ, є в його ВЛАСНІЙ вибірці.
    */
-  it('кожна колонка, яку читає ExportScreen, є в його власному select', () => {
-    const src = read('screens/ExportScreen.tsx')
+  it('кожна колонка, яку читає експорт, є в його власному select', () => {
+    // Вибірка живе в `lib/export/select.ts` (її ж знімає ретрай без опційних
+    // колонок), а читання `p.<колонка>` розсіяні по ВСІХ модулях експорту:
+    // рядки таблиці, PDF, XLSX. Тож і читаємо їх усі — гард, що дивиться лише на
+    // екран, після виносу генераторів із ExportScreen перевіряв би порожнечу.
+    const exportDir = resolve(SRC, 'lib/export')
+    const modules = readdirSync(exportDir).filter((f) => f.endsWith('.ts') && f !== 'select.ts')
+    expect(modules.length, 'модулі експорту зникли — гард втратив опору').toBeGreaterThanOrEqual(5)
+    const src = [...modules.map((f) => read(`lib/export/${f}`)), read('screens/ExportScreen.tsx')].join('\n')
 
-    // Вибірка живе в константі (її ж знімає ретрай без опційних колонок).
     // Якщо константу перейменують, гард мусить ВПАСТИ, а не перевіряти порожнечу.
-    const at = src.indexOf("const EXPORT_SELECT = '")
-    expect(at, 'ExportScreen більше не має EXPORT_SELECT — гард втратив опору').toBeGreaterThan(-1)
-    const sel = src.slice(at + "const EXPORT_SELECT = '".length)
+    const selSrc = read('lib/export/select.ts')
+    const at = selSrc.indexOf("export const EXPORT_SELECT = '")
+    expect(at, 'немає EXPORT_SELECT у lib/export/select.ts — гард втратив опору').toBeGreaterThan(-1)
+    const sel = selSrc.slice(at + "export const EXPORT_SELECT = '".length)
     const selected = sel.slice(0, sel.indexOf("'"))
       .replace(/photos:property_photos\([^)]*\)/, 'photos')
       .split(',').map((c) => c.trim()).filter(Boolean)
@@ -126,7 +133,7 @@ describe('SELECT покриває все, що пише форма', () => {
 
     const missing = [...readCols].filter((c) => !selected.includes(c))
     expect(missing,
-      'ExportScreen ЧИТАЄ ці колонки, але свій select їх не тягне — у документі буде порожньо')
+      'Експорт ЧИТАЄ ці колонки, але свій select їх не тягне — у документі буде порожньо')
       .toEqual([])
   })
 })

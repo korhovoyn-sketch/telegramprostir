@@ -40,7 +40,8 @@ describe('єдине імʼя продукту', () => {
     expect(files.length).toBeGreaterThan(80)
     expect(files.some((f) => f.endsWith('telegram-bot/index.ts'))).toBe(true)
     expect(files.some((f) => f.endsWith('send-reminders/index.ts'))).toBe(true)
-    expect(files.some((f) => f.endsWith('ExportScreen.tsx'))).toBe(true)
+    // Вордмарк PDF («PROSTIR») живе в генераторі, а не на екрані експорту.
+    expect(files.some((f) => f.endsWith('lib/export/pdf.ts'))).toBe(true)
   })
 
   it('старе імʼя не лишилось ні в застосунку, ні в повідомленнях бота й нагадувань', () => {

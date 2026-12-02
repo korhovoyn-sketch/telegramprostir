@@ -460,6 +460,7 @@ export function useAuth() {
       const currentRole = useAppStore.getState().user?.role
       if (!currentRole && _role) (safeUpdates as Partial<User>).role = _role
 
+      // schema-ok: match.col — це 'id' | 'tg_id' за типом `match` (let із анотацією); обидві колонки users звіряє tests/unit/schema-contract.test.ts
       const { data, error } = await supabase
         .from('users')
         .update({ ...safeUpdates, updated_at: new Date().toISOString() })
