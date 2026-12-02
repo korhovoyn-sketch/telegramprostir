@@ -348,175 +348,175 @@ export function drawSummaryTable(c: PdfCtx, cardY: number): void {
 /** Сторінка одного обʼєкта. */
 export function drawDetailPage(c: PdfCtx, p: Property, idx: number, shots: LoadedPhoto[]): void {
   const { doc, GState, db, rows, tpl, isFlatUtils, showContacts, ownerName, ownerPhone, ownerEmail, CARD, BORDER, TXPRI, TXSEC, TXMUT, isDark, ACC, ACD, STATUS_STYLE, W, H, M, money, rateOf, fillBg } = c
-    doc.addPage()
-    fillBg()
+  doc.addPage()
+  fillBg()
 
-    const { utils, total } = calcRentUtils(p.area_useful, p.area_total, p.rent_rate, p.rent_type, p.utilities_rate, p.area_basis, isFlatUtils)
-    const st    = STATUS_STYLE[p.status] ?? STATUS_STYLE.free
+  const { utils, total } = calcRentUtils(p.area_useful, p.area_total, p.rent_rate, p.rent_type, p.utilities_rate, p.area_basis, isFlatUtils)
+  const st    = STATUS_STYLE[p.status] ?? STATUS_STYLE.free
 
-    // Slim top bar
-    doc.setFillColor(...ACD)
-    doc.rect(0, 0, W, 12, 'F')
-    doc.setFont('Roboto', 'bold')
-    doc.setFontSize(7.5)
-    doc.setTextColor(255, 255, 255)
-    doc.text('PROSTIR  ·  ' + db.name.toUpperCase(), M, 8)
+  // Slim top bar
+  doc.setFillColor(...ACD)
+  doc.rect(0, 0, W, 12, 'F')
+  doc.setFont('Roboto', 'bold')
+  doc.setFontSize(7.5)
+  doc.setTextColor(255, 255, 255)
+  doc.text('PROSTIR  ·  ' + db.name.toUpperCase(), M, 8)
+  doc.setFont('Roboto', 'normal')
+  doc.setTextColor(...tpl.onAccent)
+  doc.setGState(new GState({ opacity: 0.7 }))
+  doc.text(tr('Обʼєкт {0} з {1}', idx + 1, rows.length), W - M, 8, { align: 'right' })
+  doc.setGState(new GState({ opacity: 1 }))
+
+  let y = 20
+
+  // ── Object title card ────────────────────────────────────────────────
+  doc.setFillColor(...CARD)
+  doc.roundedRect(M, y, W - M * 2, 22, 3, 3, 'F')
+  doc.setDrawColor(...BORDER)
+  doc.setLineWidth(0.3)
+  doc.roundedRect(M, y, W - M * 2, 22, 3, 3, 'S')
+
+  // Status pill
+  doc.setFillColor(...st.bg)
+  doc.roundedRect(M + 4, y + 6, 24, 10, 2, 2, 'F')
+  doc.setFont('Roboto', 'bold')
+  doc.setFontSize(7)
+  doc.setTextColor(...st.fg)
+  doc.text(STATUS_LABELS()[p.status] ?? p.status, M + 16, y + 12.5, { align: 'center' })
+
+  // Object name
+  doc.setFont('Roboto', 'bold')
+  doc.setFontSize(14)
+  doc.setTextColor(...TXPRI)
+  const objNameLines = doc.splitTextToSize(p.name, W - M * 2 - 40)
+  doc.text((objNameLines[0] as string), M + 32, y + 13)
+
+  // Updated date
+  doc.setFont('Roboto', 'normal')
+  doc.setFontSize(7.5)
+  doc.setTextColor(...TXMUT)
+  doc.text(new Date(p.updated_at).toLocaleDateString(locale()), W - M - 4, y + 8, { align: 'right' })
+
+  y += 28
+
+  // helper: draw a labelled field in a two-column grid
+  // `suffix` малюється ПІСЛЯ значення приглушеним і тонким — саме тому це
+  // не частина рядка значення: маркер бази розрахунку в тій самій жирній
+  // подачі читався як друге значення поля, а не як позначка на першому.
+  const drawField = (label: string, value: string, x: number, fy: number, w: number, suffix?: string): number => {
     doc.setFont('Roboto', 'normal')
-    doc.setTextColor(...tpl.onAccent)
-    doc.setGState(new GState({ opacity: 0.7 }))
-    doc.text(tr('Обʼєкт {0} з {1}', idx + 1, rows.length), W - M, 8, { align: 'right' })
-    doc.setGState(new GState({ opacity: 1 }))
-
-    let y = 20
-
-    // ── Object title card ────────────────────────────────────────────────
-    doc.setFillColor(...CARD)
-    doc.roundedRect(M, y, W - M * 2, 22, 3, 3, 'F')
-    doc.setDrawColor(...BORDER)
-    doc.setLineWidth(0.3)
-    doc.roundedRect(M, y, W - M * 2, 22, 3, 3, 'S')
-
-    // Status pill
-    doc.setFillColor(...st.bg)
-    doc.roundedRect(M + 4, y + 6, 24, 10, 2, 2, 'F')
-    doc.setFont('Roboto', 'bold')
     doc.setFontSize(7)
-    doc.setTextColor(...st.fg)
-    doc.text(STATUS_LABELS()[p.status] ?? p.status, M + 16, y + 12.5, { align: 'center' })
-
-    // Object name
-    doc.setFont('Roboto', 'bold')
-    doc.setFontSize(14)
-    doc.setTextColor(...TXPRI)
-    const objNameLines = doc.splitTextToSize(p.name, W - M * 2 - 40)
-    doc.text((objNameLines[0] as string), M + 32, y + 13)
-
-    // Updated date
-    doc.setFont('Roboto', 'normal')
-    doc.setFontSize(7.5)
     doc.setTextColor(...TXMUT)
-    doc.text(new Date(p.updated_at).toLocaleDateString(locale()), W - M - 4, y + 8, { align: 'right' })
-
-    y += 28
-
-    // helper: draw a labelled field in a two-column grid
-    // `suffix` малюється ПІСЛЯ значення приглушеним і тонким — саме тому це
-    // не частина рядка значення: маркер бази розрахунку в тій самій жирній
-    // подачі читався як друге значення поля, а не як позначка на першому.
-    const drawField = (label: string, value: string, x: number, fy: number, w: number, suffix?: string): number => {
+    doc.text(label.toUpperCase(), x, fy)
+    doc.setFont('Roboto', 'bold')
+    doc.setFontSize(9.5)
+    doc.setTextColor(...TXPRI)
+    const lines = doc.splitTextToSize(value || '—', w - 2)
+    doc.text(lines.slice(0, 2) as string[], x, fy + 5.5)
+    if (suffix && lines.length === 1) {
+      // Ширину значення міряємо ПОКИ активний його власний шрифт:
+      // `getTextWidth` рахує за поточним кеглем, тож замір після переходу на
+      // 7pt дав би ширину чужого рядка й підпис поїхав би на значення.
+      const vw = doc.getTextWidth(lines[0] as string)
       doc.setFont('Roboto', 'normal')
       doc.setFontSize(7)
       doc.setTextColor(...TXMUT)
-      doc.text(label.toUpperCase(), x, fy)
-      doc.setFont('Roboto', 'bold')
-      doc.setFontSize(9.5)
-      doc.setTextColor(...TXPRI)
-      const lines = doc.splitTextToSize(value || '—', w - 2)
-      doc.text(lines.slice(0, 2) as string[], x, fy + 5.5)
-      if (suffix && lines.length === 1) {
-        // Ширину значення міряємо ПОКИ активний його власний шрифт:
-        // `getTextWidth` рахує за поточним кеглем, тож замір після переходу на
-        // 7pt дав би ширину чужого рядка й підпис поїхав би на значення.
-        const vw = doc.getTextWidth(lines[0] as string)
-        doc.setFont('Roboto', 'normal')
-        doc.setFontSize(7)
-        doc.setTextColor(...TXMUT)
-        doc.text(suffix, x + vw + 5, fy + 5.5)
-      }
-      return fy + 5.5 + (lines.length > 1 ? 5 : 0)
+      doc.text(suffix, x + vw + 5, fy + 5.5)
     }
+    return fy + 5.5 + (lines.length > 1 ? 5 : 0)
+  }
 
-    // helper: section label with accent line
-    const drawSection = (label: string, sy: number) => {
-      doc.setFont('Roboto', 'bold')
-      doc.setFontSize(7.5)
-      doc.setTextColor(...ACC)
-      doc.text(label, M, sy)
-      doc.setDrawColor(...ACC)
-      doc.setGState(new GState({ opacity: 0.35 }))
-      doc.setLineWidth(0.3)
-      doc.line(M + doc.getTextWidth(label) + 3, sy - 1, W - M, sy - 1)
-      doc.setGState(new GState({ opacity: 1 }))
-    }
+  // helper: section label with accent line
+  const drawSection = (label: string, sy: number) => {
+    doc.setFont('Roboto', 'bold')
+    doc.setFontSize(7.5)
+    doc.setTextColor(...ACC)
+    doc.text(label, M, sy)
+    doc.setDrawColor(...ACC)
+    doc.setGState(new GState({ opacity: 0.35 }))
+    doc.setLineWidth(0.3)
+    doc.line(M + doc.getTextWidth(label) + 3, sy - 1, W - M, sy - 1)
+    doc.setGState(new GState({ opacity: 1 }))
+  }
 
-    const CL = M           // left col x
-    const CR = W / 2 + 2   // right col x
-    const CW = W / 2 - M - 2
-    // Ритм рядків. Було 3мм між парами, тобто підпис наступного поля стояв
-    // упритул під значенням попереднього і читався як його продовження
-    // («100 м²  /  ПОВЕРХ»). Секційний відступ мусить бути помітно більшим
-    // за внутрішній, інакше межі секцій зникають.
-    const ROW = 6.5
-    const SEC = 9
+  const CL = M           // left col x
+  const CR = W / 2 + 2   // right col x
+  const CW = W / 2 - M - 2
+  // Ритм рядків. Було 3мм між парами, тобто підпис наступного поля стояв
+  // упритул під значенням попереднього і читався як його продовження
+  // («100 м²  /  ПОВЕРХ»). Секційний відступ мусить бути помітно більшим
+  // за внутрішній, інакше межі секцій зникають.
+  const ROW = 6.5
+  const SEC = 9
 
-    // ── ПЛОЩА І РОЗТАШУВАННЯ ──────────────────────────────────────────
-    drawSection(tr('ПЛОЩА І РОЗТАШУВАННЯ'), y)
+  // ── ПЛОЩА І РОЗТАШУВАННЯ ──────────────────────────────────────────
+  drawSection(tr('ПЛОЩА І РОЗТАШУВАННЯ'), y)
+  y += 5
+  // Позначка бази розрахунку — не декор: саме вона каже, на яку з двох площ
+  // множиться ставка $/м². Без неї читач бачить дві площі й суму, і не може
+  // звести їх між собою.
+  // Маркер бази йде до ЗНАЧЕННЯ, а не в підпис: у підписі він читався як
+  // друга назва поля («КОРИСНА ПЛОЩА  БАЗА РОЗРАХУНКУ») і плутав.
+  const basis = p.area_basis ?? 'total'
+  const areaVal = (v: number | null | undefined) => (v ? tr('{0} м²', v) : '—')
+  const basisMark = (which: 'useful' | 'total') => (basis === which ? tr('база розрахунку') : undefined)
+  const yL1 = drawField(tr('Корисна площа'), areaVal(p.area_useful), CL, y, CW, basisMark('useful'))
+  const yR1 = drawField(tr('Розрахункова площа'), areaVal(p.area_total), CR, y, CW, basisMark('total'))
+  y = Math.max(yL1, yR1) + ROW
+  const yL2 = drawField(tr('Поверх'), p.floor ? tr('{0} поверх', p.floor) : '—', CL, y, CW)
+  const yR2 = p.address ? drawField(tr('Адреса'), p.address, CR, y, CW) : y
+  y = Math.max(yL2, yR2)
+  // Орендодавець — властивість ПРОСТОРУ, а не орендних відносин, тож рядок
+  // стоїть тут, а не в секції «ОРЕНДАР»: у обʼєкта на продаж тієї секції
+  // немає взагалі, а хто здає — питання, що лишається.
+  const landlord = effectiveLandlord(p.landlord_name, db.landlord_name)
+  if (landlord) y = drawField(tr('Орендодавець'), landlord, CL, y + ROW, CW)
+  y += SEC
+
+  // ── ОРЕНДАР І ДОГОВІР ─────────────────────────────────────────────
+  // Обʼєкт із орендарем без ІМЕНІ орендаря — це half-документ: у застосунку
+  // ця інформація на картці є, а в PDF її не було взагалі, як і дат
+  // договору. Секція йде ПЕРЕД грошима, бо це перше, що питають.
+  if (p.tenant_name || p.lease_start_date || p.lease_end_date) {
+    drawSection(tr('ОРЕНДАР'), y)
     y += 5
-    // Позначка бази розрахунку — не декор: саме вона каже, на яку з двох площ
-    // множиться ставка $/м². Без неї читач бачить дві площі й суму, і не може
-    // звести їх між собою.
-    // Маркер бази йде до ЗНАЧЕННЯ, а не в підпис: у підписі він читався як
-    // друга назва поля («КОРИСНА ПЛОЩА  БАЗА РОЗРАХУНКУ») і плутав.
-    const basis = p.area_basis ?? 'total'
-    const areaVal = (v: number | null | undefined) => (v ? tr('{0} м²', v) : '—')
-    const basisMark = (which: 'useful' | 'total') => (basis === which ? tr('база розрахунку') : undefined)
-    const yL1 = drawField(tr('Корисна площа'), areaVal(p.area_useful), CL, y, CW, basisMark('useful'))
-    const yR1 = drawField(tr('Розрахункова площа'), areaVal(p.area_total), CR, y, CW, basisMark('total'))
-    y = Math.max(yL1, yR1) + ROW
-    const yL2 = drawField(tr('Поверх'), p.floor ? tr('{0} поверх', p.floor) : '—', CL, y, CW)
-    const yR2 = p.address ? drawField(tr('Адреса'), p.address, CR, y, CW) : y
-    y = Math.max(yL2, yR2)
-    // Орендодавець — властивість ПРОСТОРУ, а не орендних відносин, тож рядок
-    // стоїть тут, а не в секції «ОРЕНДАР»: у обʼєкта на продаж тієї секції
-    // немає взагалі, а хто здає — питання, що лишається.
-    const landlord = effectiveLandlord(p.landlord_name, db.landlord_name)
-    if (landlord) y = drawField(tr('Орендодавець'), landlord, CL, y + ROW, CW)
-    y += SEC
+    const leaseStr = p.lease_start_date || p.lease_end_date
+      ? `${p.lease_start_date ? formatLeaseDate(p.lease_start_date) : '—'} – ${p.lease_end_date ? formatLeaseDate(p.lease_end_date) : '—'}`
+      : '—'
+    const yT1 = drawField(tr('Орендар'), p.tenant_name || '—', CL, y, CW)
+    const yT2 = leaseStr === '—' ? y : drawField(tr('Договір'), leaseStr, CR, y, CW)
+    y = Math.max(yT1, yT2) + SEC
+  }
 
-    // ── ОРЕНДАР І ДОГОВІР ─────────────────────────────────────────────
-    // Обʼєкт із орендарем без ІМЕНІ орендаря — це half-документ: у застосунку
-    // ця інформація на картці є, а в PDF її не було взагалі, як і дат
-    // договору. Секція йде ПЕРЕД грошима, бо це перше, що питають.
-    if (p.tenant_name || p.lease_start_date || p.lease_end_date) {
-      drawSection(tr('ОРЕНДАР'), y)
-      y += 5
-      const leaseStr = p.lease_start_date || p.lease_end_date
-        ? `${p.lease_start_date ? formatLeaseDate(p.lease_start_date) : '—'} – ${p.lease_end_date ? formatLeaseDate(p.lease_end_date) : '—'}`
-        : '—'
-      const yT1 = drawField(tr('Орендар'), p.tenant_name || '—', CL, y, CW)
-      const yT2 = leaseStr === '—' ? y : drawField(tr('Договір'), leaseStr, CR, y, CW)
-      y = Math.max(yT1, yT2) + SEC
-    }
+  // ── ПРОДАЖ ────────────────────────────────────────────────────────
+  // Обʼєкт на продаж раніше діставав секцію «Оренда» з суцільними «—» і
+  // великий блок «Разом на місяць: —», а ЦІНИ не показував ніде. Тобто
+  // сторінка продажу була порожньою — найгірший випадок усього документа.
+  if (p.status === 'for_sale' || p.sale_price) {
+    drawSection(tr('ПРОДАЖ'), y)
+    y += 5
+    doc.setFillColor(...ACD)
+    doc.setGState(new GState({ opacity: isDark ? 0.22 : 0.10 }))
+    doc.roundedRect(M, y - 1, W - M * 2, 16, 3, 3, 'F')
+    doc.setGState(new GState({ opacity: 1 }))
+    doc.setFont('Roboto', 'normal')
+    doc.setFontSize(8.5)
+    doc.setTextColor(...TXSEC)
+    doc.text(tr('Ціна продажу'), M + 5, y + 9)
+    doc.setFont('Roboto', 'bold')
+    doc.setFontSize(16)
+    doc.setTextColor(...ACC)
+    doc.text(p.sale_price ? money(p.sale_price) : '—', W - M - 4, y + 10, { align: 'right' })
+    y += 22
+  }
 
-    // ── ПРОДАЖ ────────────────────────────────────────────────────────
-    // Обʼєкт на продаж раніше діставав секцію «Оренда» з суцільними «—» і
-    // великий блок «Разом на місяць: —», а ЦІНИ не показував ніде. Тобто
-    // сторінка продажу була порожньою — найгірший випадок усього документа.
-    if (p.status === 'for_sale' || p.sale_price) {
-      drawSection(tr('ПРОДАЖ'), y)
-      y += 5
-      doc.setFillColor(...ACD)
-      doc.setGState(new GState({ opacity: isDark ? 0.22 : 0.10 }))
-      doc.roundedRect(M, y - 1, W - M * 2, 16, 3, 3, 'F')
-      doc.setGState(new GState({ opacity: 1 }))
-      doc.setFont('Roboto', 'normal')
-      doc.setFontSize(8.5)
-      doc.setTextColor(...TXSEC)
-      doc.text(tr('Ціна продажу'), M + 5, y + 9)
-      doc.setFont('Roboto', 'bold')
-      doc.setFontSize(16)
-      doc.setTextColor(...ACC)
-      doc.text(p.sale_price ? money(p.sale_price) : '—', W - M - 4, y + 10, { align: 'right' })
-      y += 22
-    }
-
-    // ── ОРЕНДА ────────────────────────────────────────────────────────
-    // Тільки якщо є ЩО показати. Обʼєкт на продаж не має ані ставки, ані
-    // експлуатаційних, тож раніше діставав секцію з чотирьох «—» і великий
-    // блок «Разом на місяць: —» — половину сторінки порожнечі під цінником,
-    // який щойно домалювали вище.
-    const hasRent = !!(p.rent_rate || p.utilities_rate)
-    if (hasRent) {
+  // ── ОРЕНДА ────────────────────────────────────────────────────────
+  // Тільки якщо є ЩО показати. Обʼєкт на продаж не має ані ставки, ані
+  // експлуатаційних, тож раніше діставав секцію з чотирьох «—» і великий
+  // блок «Разом на місяць: —» — половину сторінки порожнечі під цінником,
+  // який щойно домалювали вище.
+  const hasRent = !!(p.rent_rate || p.utilities_rate)
+  if (hasRent) {
     drawSection(tr('ОРЕНДА'), y)
     y += 5
     const rentRateStr = p.rent_rate ? rateOf(p.rent_rate, p.rent_type) : '—'
@@ -536,152 +536,152 @@ export function drawDetailPage(c: PdfCtx, p: Property, idx: number, shots: Loade
         p.utilities_rate ? rateOf(p.utilities_rate, 'per_m2') : '—', CL, y, CW)
       const yR4 = drawField(tr('Експлуатаційні на місяць'), utils ? money(utils) : '—', CR, y, CW)
       y = Math.max(yL4, yR4)
-    }
+  }
+  y += 5
+
+  // Total highlight box
+  doc.setFillColor(...ACD)
+  doc.setGState(new GState({ opacity: 0.22 }))
+  doc.roundedRect(M, y, W - M * 2, 16, 3, 3, 'F')
+  doc.setGState(new GState({ opacity: 1 }))
+  doc.setDrawColor(...ACC)
+  doc.setGState(new GState({ opacity: 0.4 }))
+  doc.setLineWidth(0.3)
+  doc.roundedRect(M, y, W - M * 2, 16, 3, 3, 'S')
+  doc.setGState(new GState({ opacity: 1 }))
+
+  doc.setFont('Roboto', 'normal')
+  doc.setFontSize(8.5)
+  doc.setTextColor(...TXSEC)
+  doc.text(tr('Разом на місяць (оренда + експлуатаційні)'), M + 5, y + 10)
+  doc.setFont('Roboto', 'bold')
+  doc.setFontSize(16)
+  doc.setTextColor(...ACC)
+  doc.text(total ? money(total) : '—', W - M - 4, y + 11, { align: 'right' })
+  y += 22
+  }
+
+  // ── ПАРКІНГ ───────────────────────────────────────────────────────
+  drawSection(tr('ПАРКІНГ'), y)
+  y += 5
+  const yL5 = drawField(tr('Наявність'),      p.has_parking ? tr('Так') : tr('Немає'), CL, y, CW)
+  const yR5 = p.has_parking
+    ? drawField(tr('Кількість місць'), String(p.parking_spaces || 0),    CR, y, CW)
+    : y
+  y = Math.max(yL5, yR5) + SEC
+
+  // ── ЕКСПЛУАТАЦІЙНІ ПОСЛУГИ ────────────────────────────────────────
+  // Список послуг є на картці обʼєкта в застосунку, але в документ не
+  // потрапляв — а це саме те, про що питає орендар («світло є? газ є?»).
+  const utilList = (p.utilities ?? [])
+    .map((uid) => UTILITY_META().find((m) => m.id === uid)?.label)
+    .filter((l): l is string => !!l)
+  if (utilList.length > 0) {
+    drawSection(tr('ЕКСПЛУАТАЦІЙНІ ПОСЛУГИ'), y)
     y += 5
-
-    // Total highlight box
-    doc.setFillColor(...ACD)
-    doc.setGState(new GState({ opacity: 0.22 }))
-    doc.roundedRect(M, y, W - M * 2, 16, 3, 3, 'F')
-    doc.setGState(new GState({ opacity: 1 }))
-    doc.setDrawColor(...ACC)
-    doc.setGState(new GState({ opacity: 0.4 }))
-    doc.setLineWidth(0.3)
-    doc.roundedRect(M, y, W - M * 2, 16, 3, 3, 'S')
-    doc.setGState(new GState({ opacity: 1 }))
-
+    let px = M
     doc.setFont('Roboto', 'normal')
-    doc.setFontSize(8.5)
-    doc.setTextColor(...TXSEC)
-    doc.text(tr('Разом на місяць (оренда + експлуатаційні)'), M + 5, y + 10)
-    doc.setFont('Roboto', 'bold')
-    doc.setFontSize(16)
-    doc.setTextColor(...ACC)
-    doc.text(total ? money(total) : '—', W - M - 4, y + 11, { align: 'right' })
-    y += 22
-    }
-
-    // ── ПАРКІНГ ───────────────────────────────────────────────────────
-    drawSection(tr('ПАРКІНГ'), y)
-    y += 5
-    const yL5 = drawField(tr('Наявність'),      p.has_parking ? tr('Так') : tr('Немає'), CL, y, CW)
-    const yR5 = p.has_parking
-      ? drawField(tr('Кількість місць'), String(p.parking_spaces || 0),    CR, y, CW)
-      : y
-    y = Math.max(yL5, yR5) + SEC
-
-    // ── ЕКСПЛУАТАЦІЙНІ ПОСЛУГИ ────────────────────────────────────────
-    // Список послуг є на картці обʼєкта в застосунку, але в документ не
-    // потрапляв — а це саме те, про що питає орендар («світло є? газ є?»).
-    const utilList = (p.utilities ?? [])
-      .map((uid) => UTILITY_META().find((m) => m.id === uid)?.label)
-      .filter((l): l is string => !!l)
-    if (utilList.length > 0) {
-      drawSection(tr('ЕКСПЛУАТАЦІЙНІ ПОСЛУГИ'), y)
-      y += 5
-      let px = M
-      doc.setFont('Roboto', 'normal')
-      doc.setFontSize(8)
-      for (const label of utilList) {
-        const wLbl = doc.getTextWidth(label) + 8
-        if (px + wLbl > W - M) { px = M; y += 8 }
-        doc.setFillColor(...CARD)
-        doc.roundedRect(px, y - 4, wLbl, 7, 2, 2, 'F')
-        doc.setDrawColor(...BORDER)
-        doc.setLineWidth(0.2)
-        doc.roundedRect(px, y - 4, wLbl, 7, 2, 2, 'S')
-        doc.setTextColor(...TXSEC)
-        doc.text(label, px + 4, y + 0.8)
-        px += wLbl + 3
-      }
-      y += 10
-    }
-
-    // ── ОПИС ──────────────────────────────────────────────────────────
-    if (p.description) {
-      drawSection(tr('ОПИС'), y)
-      y += 5
-      doc.setFont('Roboto', 'normal')
-      doc.setFontSize(9)
+    doc.setFontSize(8)
+    for (const label of utilList) {
+      const wLbl = doc.getTextWidth(label) + 8
+      if (px + wLbl > W - M) { px = M; y += 8 }
+      doc.setFillColor(...CARD)
+      doc.roundedRect(px, y - 4, wLbl, 7, 2, 2, 'F')
+      doc.setDrawColor(...BORDER)
+      doc.setLineWidth(0.2)
+      doc.roundedRect(px, y - 4, wLbl, 7, 2, 2, 'S')
       doc.setTextColor(...TXSEC)
-      const descLines = doc.splitTextToSize(p.description, W - M * 2)
-      doc.text(descLines.slice(0, 10) as string[], M, y)
-      y += descLines.slice(0, 10).length * 5 + 6
+      doc.text(label, px + 4, y + 0.8)
+      px += wLbl + 3
     }
+    y += 10
+  }
 
-    // ── ФОТО ──────────────────────────────────────────────────────────
-    // Фото тягнулись із БД разом з обʼєктом і мовчки викидались — документ
-    // про нерухомість без жодного знімка. Головне велике + до трьох у смужці:
-    // більше на А4 під рештою секцій просто не лишається місця.
-    if (shots.length > 0) {
-      drawSection(tr('ФОТО'), y)
-      y += 5
-      const gap = 3
-      const fullW = W - M * 2
-      const rest = shots.slice(1, 4)
-      // Місце під контакти й колонтитул лишається за ними — інакше фото
-      // налазить на підпис власника внизу сторінки.
-      const room = H - 30 - y
+  // ── ОПИС ──────────────────────────────────────────────────────────
+  if (p.description) {
+    drawSection(tr('ОПИС'), y)
+    y += 5
+    doc.setFont('Roboto', 'normal')
+    doc.setFontSize(9)
+    doc.setTextColor(...TXSEC)
+    const descLines = doc.splitTextToSize(p.description, W - M * 2)
+    doc.text(descLines.slice(0, 10) as string[], M, y)
+    y += descLines.slice(0, 10).length * 5 + 6
+  }
 
-      // Блок фото МАСШТАБУЄТЬСЯ під залишок сторінки, а не зникає по частинах.
-      // Жорсткі висоти давали найгірший з можливих результатів: на щільній
-      // сторінці смужка не влазила на кілька міліметрів і мовчки не малювалась
-      // узагалі — тобто обʼєкт із трьома фото показував одне, і причину цього
-      // не було видно ніде. Пропорції беруться з попереднього кропу, тож
-      // однаковий множник на ширину й висоту їх зберігає.
-      const wantH = fullW / HERO_ASPECT
-        + (rest.length > 0 ? gap + (fullW - gap * 2) / 3 / THUMB_ASPECT : 0)
-      const k = Math.min(1, room / wantH)
+  // ── ФОТО ──────────────────────────────────────────────────────────
+  // Фото тягнулись із БД разом з обʼєктом і мовчки викидались — документ
+  // про нерухомість без жодного знімка. Головне велике + до трьох у смужці:
+  // більше на А4 під рештою секцій просто не лишається місця.
+  if (shots.length > 0) {
+    drawSection(tr('ФОТО'), y)
+    y += 5
+    const gap = 3
+    const fullW = W - M * 2
+    const rest = shots.slice(1, 4)
+    // Місце під контакти й колонтитул лишається за ними — інакше фото
+    // налазить на підпис власника внизу сторінки.
+    const room = H - 30 - y
 
-      // Нижче 0.55 знімок перестає щось показувати — краще чесно не малювати
-      // блок, ніж лишити смужку висотою в рядок тексту.
-      if (k >= 0.55) {
-        const heroW = fullW * k
-        const heroH = heroW / HERO_ASPECT
-        // Зменшений блок ЦЕНТРУЄТЬСЯ: притиснутий до лівого поля, він читався
-        // не як менше фото, а як зʼїхала верстка — решта сторінки йде від
-        // краю до краю, і вужчий блок при лівому вирівнюванні лишає вирву
-        // саме праворуч, куди око йде за наступним рядком.
-        const hx = M + (fullW - heroW) / 2
-        doc.addImage(shots[0].hero, shots[0].fmt, hx, y, heroW, heroH)
-        doc.setDrawColor(...BORDER)
-        doc.setLineWidth(0.3)
-        doc.roundedRect(hx, y, heroW, heroH, 3, 3, 'S')
-        y += heroH + gap
+    // Блок фото МАСШТАБУЄТЬСЯ під залишок сторінки, а не зникає по частинах.
+    // Жорсткі висоти давали найгірший з можливих результатів: на щільній
+    // сторінці смужка не влазила на кілька міліметрів і мовчки не малювалась
+    // узагалі — тобто обʼєкт із трьома фото показував одне, і причину цього
+    // не було видно ніде. Пропорції беруться з попереднього кропу, тож
+    // однаковий множник на ширину й висоту їх зберігає.
+    const wantH = fullW / HERO_ASPECT
+      + (rest.length > 0 ? gap + (fullW - gap * 2) / 3 / THUMB_ASPECT : 0)
+    const k = Math.min(1, room / wantH)
 
-        if (rest.length > 0) {
-          // Смужка ЗАВЖДИ на три колонки, скільки б фото не було: при діленні
-          // на фактичну кількість одна мініатюра розтягувалась на всю ширину
-          // і ставала вищою за головне фото.
-          const tw = (heroW - gap * 2) / 3
-          const th = tw / THUMB_ASPECT
-          rest.forEach((sh, i) => {
-            const x = hx + i * (tw + gap)
-            doc.addImage(sh.thumb, sh.fmt, x, y, tw, th)
-            doc.setDrawColor(...BORDER)
-            doc.setLineWidth(0.3)
-            doc.roundedRect(x, y, tw, th, 2, 2, 'S')
-          })
-          y += th + 4
-        }
-      }
-    }
-
-    // ── Contacts ──────────────────────────────────────────────────────
-    if (showContacts && (ownerPhone || ownerEmail)) {
-      const fY = Math.max(y + 4, H - 26)
+    // Нижче 0.55 знімок перестає щось показувати — краще чесно не малювати
+    // блок, ніж лишити смужку висотою в рядок тексту.
+    if (k >= 0.55) {
+      const heroW = fullW * k
+      const heroH = heroW / HERO_ASPECT
+      // Зменшений блок ЦЕНТРУЄТЬСЯ: притиснутий до лівого поля, він читався
+      // не як менше фото, а як зʼїхала верстка — решта сторінки йде від
+      // краю до краю, і вужчий блок при лівому вирівнюванні лишає вирву
+      // саме праворуч, куди око йде за наступним рядком.
+      const hx = M + (fullW - heroW) / 2
+      doc.addImage(shots[0].hero, shots[0].fmt, hx, y, heroW, heroH)
       doc.setDrawColor(...BORDER)
       doc.setLineWidth(0.3)
-      doc.line(M, fY, W - M, fY)
-      doc.setFont('Roboto', 'bold')
-      doc.setFontSize(7.5)
-      doc.setTextColor(...ACC)
-      doc.text(tr('Контакти власника:'), M, fY + 7)
-      doc.setFont('Roboto', 'normal')
-      doc.setTextColor(...TXSEC)
-      const parts = [ownerName, ownerPhone, ownerEmail].filter(Boolean)
-      doc.text(parts.join('  ·  '), M + 42, fY + 7)
+      doc.roundedRect(hx, y, heroW, heroH, 3, 3, 'S')
+      y += heroH + gap
+
+      if (rest.length > 0) {
+        // Смужка ЗАВЖДИ на три колонки, скільки б фото не було: при діленні
+        // на фактичну кількість одна мініатюра розтягувалась на всю ширину
+        // і ставала вищою за головне фото.
+        const tw = (heroW - gap * 2) / 3
+        const th = tw / THUMB_ASPECT
+        rest.forEach((sh, i) => {
+          const x = hx + i * (tw + gap)
+          doc.addImage(sh.thumb, sh.fmt, x, y, tw, th)
+          doc.setDrawColor(...BORDER)
+          doc.setLineWidth(0.3)
+          doc.roundedRect(x, y, tw, th, 2, 2, 'S')
+        })
+        y += th + 4
+      }
     }
+  }
+
+  // ── Contacts ──────────────────────────────────────────────────────
+  if (showContacts && (ownerPhone || ownerEmail)) {
+    const fY = Math.max(y + 4, H - 26)
+    doc.setDrawColor(...BORDER)
+    doc.setLineWidth(0.3)
+    doc.line(M, fY, W - M, fY)
+    doc.setFont('Roboto', 'bold')
+    doc.setFontSize(7.5)
+    doc.setTextColor(...ACC)
+    doc.text(tr('Контакти власника:'), M, fY + 7)
+    doc.setFont('Roboto', 'normal')
+    doc.setTextColor(...TXSEC)
+    const parts = [ownerName, ownerPhone, ownerEmail].filter(Boolean)
+    doc.text(parts.join('  ·  '), M + 42, fY + 7)
+  }
 }
 
 /** Нумерація сторінок і підпис — ПІСЛЯ того, як відома їх кількість. */
