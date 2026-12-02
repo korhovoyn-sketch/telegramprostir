@@ -1,4 +1,4 @@
-import { defineConfig, devices } from '@playwright/test'
+import { defineConfig, devices, type ReporterDescription } from '@playwright/test'
 import { IN_SANDBOX, SANDBOX_CHROMIUM } from './tests/e2e/helpers/env'
 
 // Hermetic E2E: a dev server with dummy Supabase env (real network calls are
@@ -10,6 +10,14 @@ import { IN_SANDBOX, SANDBOX_CHROMIUM } from './tests/e2e/helpers/env'
 // резолвить браузер зі свого кешу (npx playwright install --with-deps chromium).
 // Наслідок цієї асиметрії для скріншотів — див. `IN_SANDBOX` у helpers/env.ts.
 const launchOptions = IN_SANDBOX ? { executablePath: SANDBOX_CHROMIUM } : {}
+
+// CI: шардований прогін (`PW_BLOB=1`, див. ci.yml) пише blob-звіт — окрема робота
+// зливає blob-и чотирьох шардів в один HTML. Усі інші CI-прогони (зокрема
+// update-snapshots.yml, якому потрібен `playwright-report/` із `-diff.png`)
+// лишаються на HTML, як і були.
+const ciReporter: ReporterDescription[] = process.env.PW_BLOB
+  ? [['blob'], ['list']]
+  : [['html', { open: 'never' }], ['list']]
 export default defineConfig({
   testDir: './tests/e2e',
   // Замірні спеки (`_*.spec.ts`) не входять у звичайний прогін: вони не гарди, а
@@ -20,7 +28,7 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
-  reporter: process.env.CI ? [['html', { open: 'never' }], ['list']] : 'list',
+  reporter: process.env.CI ? ciReporter : 'list',
   expect: {
     toHaveScreenshot: {
       // 1% пікселів — запас на дрейф набору шрифтів, не на «майже схоже».
