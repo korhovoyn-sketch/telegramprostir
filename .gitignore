@@ -8,6 +8,7 @@ out/
 # test artifacts
 coverage/
 playwright-report/
+blob-report/
 test-results/
 .playwright/
 screenshots/

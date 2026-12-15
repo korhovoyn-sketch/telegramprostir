@@ -1,0 +1,1299 @@
+{
+    "fks": [
+        {
+            "ref": "collections",
+            "table": "collection_properties",
+            "columns": [
+                "collection_id"
+            ]
+        },
+        {
+            "ref": "properties",
+            "table": "collection_properties",
+            "columns": [
+                "property_id"
+            ]
+        },
+        {
+            "ref": "users",
+            "table": "collections",
+            "columns": [
+                "realtor_id"
+            ]
+        },
+        {
+            "ref": "users",
+            "table": "databases",
+            "columns": [
+                "owner_id"
+            ]
+        },
+        {
+            "ref": "databases",
+            "table": "db_activity",
+            "columns": [
+                "db_id"
+            ]
+        },
+        {
+            "ref": "properties",
+            "table": "db_activity",
+            "columns": [
+                "property_id"
+            ]
+        },
+        {
+            "ref": "users",
+            "table": "db_activity",
+            "columns": [
+                "actor_id"
+            ]
+        },
+        {
+            "ref": "databases",
+            "table": "db_members",
+            "columns": [
+                "db_id"
+            ]
+        },
+        {
+            "ref": "users",
+            "table": "db_members",
+            "columns": [
+                "user_id"
+            ]
+        },
+        {
+            "ref": "users",
+            "table": "guest_links",
+            "columns": [
+                "owner_id"
+            ]
+        },
+        {
+            "ref": "properties",
+            "table": "guest_links",
+            "columns": [
+                "property_id"
+            ]
+        },
+        {
+            "ref": "databases",
+            "table": "guest_links",
+            "columns": [
+                "db_id"
+            ]
+        },
+        {
+            "ref": "users",
+            "table": "guest_links",
+            "columns": [
+                "guest_user_id"
+            ]
+        },
+        {
+            "ref": "users",
+            "table": "notifications",
+            "columns": [
+                "user_id"
+            ]
+        },
+        {
+            "ref": "property_folders",
+            "table": "properties",
+            "columns": [
+                "folder_id"
+            ]
+        },
+        {
+            "ref": "databases",
+            "table": "properties",
+            "columns": [
+                "db_id"
+            ]
+        },
+        {
+            "ref": "users",
+            "table": "properties",
+            "columns": [
+                "owner_id"
+            ]
+        },
+        {
+            "ref": "properties",
+            "table": "property_files",
+            "columns": [
+                "property_id"
+            ]
+        },
+        {
+            "ref": "users",
+            "table": "property_files",
+            "columns": [
+                "owner_id"
+            ]
+        },
+        {
+            "ref": "databases",
+            "table": "property_folders",
+            "columns": [
+                "db_id"
+            ]
+        },
+        {
+            "ref": "users",
+            "table": "property_folders",
+            "columns": [
+                "owner_id"
+            ]
+        },
+        {
+            "ref": "properties",
+            "table": "property_photos",
+            "columns": [
+                "property_id"
+            ]
+        },
+        {
+            "ref": "properties",
+            "table": "property_rent_terms",
+            "columns": [
+                "property_id"
+            ]
+        },
+        {
+            "ref": "properties",
+            "table": "property_views",
+            "columns": [
+                "property_id"
+            ]
+        },
+        {
+            "ref": "users",
+            "table": "property_views",
+            "columns": [
+                "viewer_id"
+            ]
+        },
+        {
+            "ref": "databases",
+            "table": "property_views",
+            "columns": [
+                "db_id"
+            ]
+        },
+        {
+            "ref": "collections",
+            "table": "property_views",
+            "columns": [
+                "collection_id"
+            ]
+        },
+        {
+            "ref": "users",
+            "table": "realtor_subscriptions",
+            "columns": [
+                "realtor_id"
+            ]
+        },
+        {
+            "ref": "databases",
+            "table": "realtor_subscriptions",
+            "columns": [
+                "db_id"
+            ]
+        },
+        {
+            "ref": "rent_payment_records",
+            "table": "rent_payment_parts",
+            "columns": [
+                "record_id"
+            ]
+        },
+        {
+            "ref": "users",
+            "table": "rent_payment_parts",
+            "columns": [
+                "created_by"
+            ]
+        },
+        {
+            "ref": "properties",
+            "table": "rent_payment_records",
+            "columns": [
+                "property_id"
+            ]
+        },
+        {
+            "ref": "users",
+            "table": "rent_payment_records",
+            "columns": [
+                "owner_id"
+            ]
+        },
+        {
+            "ref": "properties",
+            "table": "rent_payments",
+            "columns": [
+                "property_id"
+            ]
+        },
+        {
+            "ref": "users",
+            "table": "rent_payments",
+            "columns": [
+                "owner_id"
+            ]
+        },
+        {
+            "ref": "users",
+            "table": "tenancies",
+            "columns": [
+                "owner_id"
+            ]
+        },
+        {
+            "ref": "databases",
+            "table": "tenancies",
+            "columns": [
+                "db_id"
+            ]
+        },
+        {
+            "ref": "properties",
+            "table": "tenancies",
+            "columns": [
+                "property_id"
+            ]
+        }
+    ],
+    "tables": {
+        "users": [
+            "created_at",
+            "currency",
+            "email",
+            "first_name",
+            "id",
+            "language_code",
+            "last_name",
+            "notification_push",
+            "notification_views",
+            "notification_weekly",
+            "phone",
+            "plan",
+            "public_phone",
+            "role",
+            "tg_id",
+            "tg_username",
+            "updated_at"
+        ],
+        "audit_log": [
+            "action",
+            "created_at",
+            "id",
+            "ip_hint",
+            "new_data",
+            "old_data",
+            "record_id",
+            "table_name",
+            "user_id"
+        ],
+        "databases": [
+            "address",
+            "color",
+            "created_at",
+            "id",
+            "landlord_name",
+            "name",
+            "owner_id",
+            "share_expires_at",
+            "share_token",
+            "type",
+            "updated_at"
+        ],
+        "tenancies": [
+            "area_basis",
+            "area_total",
+            "area_useful",
+            "created_at",
+            "currency",
+            "db_id",
+            "ended_at",
+            "id",
+            "landlord_name",
+            "lease_end_date",
+            "lease_start_date",
+            "owner_id",
+            "property_id",
+            "property_name",
+            "rent_rate",
+            "rent_type",
+            "started_at",
+            "tenant_name",
+            "updated_at",
+            "utilities_rate"
+        ],
+        "db_members": [
+            "claimed_at",
+            "created_at",
+            "db_id",
+            "id",
+            "invite_token",
+            "label",
+            "member_name",
+            "role",
+            "status",
+            "user_id"
+        ],
+        "properties": [
+            "address",
+            "area_basis",
+            "area_total",
+            "area_useful",
+            "created_at",
+            "db_id",
+            "description",
+            "ev_charger",
+            "floor",
+            "folder_id",
+            "has_parking",
+            "id",
+            "landlord_name",
+            "lease_end_date",
+            "lease_start_date",
+            "name",
+            "owner_id",
+            "parking_spaces",
+            "parking_type",
+            "rent_rate",
+            "rent_type",
+            "sale_price",
+            "share_expires_at",
+            "share_token",
+            "sort_order",
+            "status",
+            "tenant_name",
+            "updated_at",
+            "utilities",
+            "utilities_rate"
+        ],
+        "collections": [
+            "created_at",
+            "id",
+            "is_draft",
+            "name",
+            "realtor_id",
+            "share_expires_at",
+            "share_token",
+            "updated_at"
+        ],
+        "db_activity": [
+            "actor_id",
+            "actor_name",
+            "created_at",
+            "db_id",
+            "details",
+            "id",
+            "kind",
+            "property_id",
+            "property_name"
+        ],
+        "guest_links": [
+            "claimed_at",
+            "created_at",
+            "db_id",
+            "guest_name",
+            "guest_user_id",
+            "id",
+            "invite_token",
+            "label",
+            "owner_id",
+            "property_id",
+            "status"
+        ],
+        "rate_limits": [
+            "count",
+            "ip",
+            "reset_at"
+        ],
+        "notifications": [
+            "body",
+            "created_at",
+            "data",
+            "id",
+            "is_read",
+            "title",
+            "type",
+            "user_id"
+        ],
+        "rent_payments": [
+            "created_at",
+            "due_day",
+            "id",
+            "is_active",
+            "notify_days_before",
+            "owner_id",
+            "property_id",
+            "updated_at"
+        ],
+        "property_files": [
+            "created_at",
+            "file_name",
+            "file_size",
+            "id",
+            "mime_type",
+            "owner_id",
+            "property_id",
+            "sort_order",
+            "storage_path"
+        ],
+        "property_views": [
+            "action",
+            "collection_id",
+            "created_at",
+            "db_id",
+            "id",
+            "property_id",
+            "viewer_id",
+            "viewer_name"
+        ],
+        "property_photos": [
+            "created_at",
+            "id",
+            "property_id",
+            "sort_order",
+            "storage_path"
+        ],
+        "property_folders": [
+            "created_at",
+            "db_id",
+            "id",
+            "name",
+            "owner_id",
+            "sort_order",
+            "updated_at"
+        ],
+        "rent_payment_parts": [
+            "amount",
+            "created_at",
+            "created_by",
+            "created_by_name",
+            "id",
+            "notes",
+            "paid_at",
+            "record_id"
+        ],
+        "property_rent_terms": [
+            "area_basis",
+            "area_total",
+            "area_useful",
+            "created_at",
+            "id",
+            "property_id",
+            "rent_rate",
+            "rent_type",
+            "utilities_rate",
+            "valid_until"
+        ],
+        "rent_payment_records": [
+            "amount",
+            "amount_due",
+            "created_at",
+            "due_date",
+            "id",
+            "notes",
+            "owner_id",
+            "paid_at",
+            "property_id",
+            "status",
+            "updated_at"
+        ],
+        "collection_properties": [
+            "added_at",
+            "collection_id",
+            "property_id"
+        ],
+        "realtor_subscriptions": [
+            "created_at",
+            "db_id",
+            "id",
+            "realtor_id"
+        ]
+    },
+    "functions": {
+        "hmac": [
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            },
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            }
+        ],
+        "armor": [
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            },
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            }
+        ],
+        "crypt": [
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            }
+        ],
+        "digest": [
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            },
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            }
+        ],
+        "dearmor": [
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            }
+        ],
+        "decrypt": [
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            }
+        ],
+        "encrypt": [
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            }
+        ],
+        "gen_salt": [
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            },
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            }
+        ],
+        "decrypt_iv": [
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            }
+        ],
+        "encrypt_iv": [
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            }
+        ],
+        "pgp_key_id": [
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            }
+        ],
+        "manage_share": [
+            {
+                "args": [
+                    "p_kind",
+                    "p_id",
+                    "p_action",
+                    "p_days"
+                ],
+                "required": [
+                    "p_kind",
+                    "p_id",
+                    "p_action"
+                ]
+            }
+        ],
+        "rate_limit_hit": [
+            {
+                "args": [
+                    "p_key",
+                    "p_max",
+                    "p_window_ms"
+                ],
+                "required": [
+                    "p_key",
+                    "p_max",
+                    "p_window_ms"
+                ]
+            }
+        ],
+        "gen_random_uuid": [
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            }
+        ],
+        "log_db_activity": [
+            {
+                "args": [
+                    "p_db_id",
+                    "p_property_id",
+                    "p_property_name",
+                    "p_kind",
+                    "p_details"
+                ],
+                "required": [
+                    "p_db_id",
+                    "p_property_id",
+                    "p_property_name",
+                    "p_kind",
+                    "p_details"
+                ]
+            }
+        ],
+        "pgp_pub_decrypt": [
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            },
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            },
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            }
+        ],
+        "pgp_pub_encrypt": [
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            },
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            }
+        ],
+        "pgp_sym_decrypt": [
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            },
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            }
+        ],
+        "pgp_sym_encrypt": [
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            },
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            }
+        ],
+        "claim_guest_link": [
+            {
+                "args": [
+                    "p_token"
+                ],
+                "required": [
+                    "p_token"
+                ]
+            }
+        ],
+        "gen_random_bytes": [
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            }
+        ],
+        "get_owner_db_ids": [
+            {
+                "args": [
+                    "p_uid"
+                ],
+                "required": [
+                    "p_uid"
+                ]
+            }
+        ],
+        "lookup_shared_db": [
+            {
+                "args": [
+                    "p_token"
+                ],
+                "required": [
+                    "p_token"
+                ]
+            }
+        ],
+        "claim_team_invite": [
+            {
+                "args": [
+                    "p_token"
+                ],
+                "required": [
+                    "p_token"
+                ]
+            }
+        ],
+        "delete_my_account": [
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            }
+        ],
+        "erase_frozen_name": [
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            }
+        ],
+        "get_editor_db_ids": [
+            {
+                "args": [
+                    "p_uid"
+                ],
+                "required": [
+                    "p_uid"
+                ]
+            }
+        ],
+        "pgp_armor_headers": [
+            {
+                "args": [
+                    ""
+                ],
+                "required": [
+                    ""
+                ]
+            }
+        ],
+        "update_updated_at": [
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            }
+        ],
+        "get_realtor_db_ids": [
+            {
+                "args": [
+                    "p_uid"
+                ],
+                "required": [
+                    "p_uid"
+                ]
+            }
+        ],
+        "record_public_view": [
+            {
+                "args": [
+                    "p_token",
+                    "p_kind"
+                ],
+                "required": [
+                    "p_token"
+                ]
+            }
+        ],
+        "current_app_user_id": [
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            }
+        ],
+        "guard_user_identity": [
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            }
+        ],
+        "record_rent_payment": [
+            {
+                "args": [
+                    "p_property_id",
+                    "p_due_date",
+                    "p_amount",
+                    "p_paid_at",
+                    "p_notes",
+                    "p_amount_due"
+                ],
+                "required": [
+                    "p_property_id",
+                    "p_due_date",
+                    "p_amount",
+                    "p_paid_at"
+                ]
+            }
+        ],
+        "set_rent_amount_due": [
+            {
+                "args": [
+                    "p_property_id",
+                    "p_due_date",
+                    "p_amount_due"
+                ],
+                "required": [
+                    "p_property_id",
+                    "p_due_date",
+                    "p_amount_due"
+                ]
+            }
+        ],
+        "stamp_property_view": [
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            }
+        ],
+        "trg_auto_overdue_fn": [
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            }
+        ],
+        "activity_on_property": [
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            }
+        ],
+        "is_guest_of_property": [
+            {
+                "args": [
+                    "p_prop_id"
+                ],
+                "required": [
+                    "p_prop_id"
+                ]
+            }
+        ],
+        "activity_on_rent_part": [
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            }
+        ],
+        "audit_users_sensitive": [
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            }
+        ],
+        "auth_user_id_by_email": [
+            {
+                "args": [
+                    "p_email"
+                ],
+                "required": [
+                    "p_email"
+                ]
+            }
+        ],
+        "get_public_db_preview": [
+            {
+                "args": [
+                    "p_token"
+                ],
+                "required": [
+                    "p_token"
+                ]
+            }
+        ],
+        "mark_overdue_payments": [
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            }
+        ],
+        "pgp_pub_decrypt_bytea": [
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            },
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            },
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            }
+        ],
+        "pgp_pub_encrypt_bytea": [
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            },
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            }
+        ],
+        "pgp_sym_decrypt_bytea": [
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            },
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            }
+        ],
+        "pgp_sym_encrypt_bytea": [
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            },
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            }
+        ],
+        "get_owner_property_ids": [
+            {
+                "args": [
+                    "p_uid"
+                ],
+                "required": [
+                    "p_uid"
+                ]
+            }
+        ],
+        "lookup_shared_property": [
+            {
+                "args": [
+                    "p_token"
+                ],
+                "required": [
+                    "p_token"
+                ]
+            }
+        ],
+        "stamp_rent_part_author": [
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            }
+        ],
+        "subscribe_to_shared_db": [
+            {
+                "args": [
+                    "p_token"
+                ],
+                "required": [
+                    "p_token"
+                ]
+            }
+        ],
+        "activity_on_rent_record": [
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            }
+        ],
+        "get_due_guest_reminders": [
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            }
+        ],
+        "get_due_lease_reminders": [
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            }
+        ],
+        "get_due_reminders_today": [
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            }
+        ],
+        "get_editor_property_ids": [
+            {
+                "args": [
+                    "p_uid"
+                ],
+                "required": [
+                    "p_uid"
+                ]
+            }
+        ],
+        "get_realtor_property_ids": [
+            {
+                "args": [
+                    "p_uid"
+                ],
+                "required": [
+                    "p_uid"
+                ]
+            }
+        ],
+        "guard_guest_claim_fields": [
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            }
+        ],
+        "lookup_shared_collection": [
+            {
+                "args": [
+                    "p_token"
+                ],
+                "required": [
+                    "p_token"
+                ]
+            }
+        ],
+        "record_rent_terms_change": [
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            }
+        ],
+        "activity_on_rent_schedule": [
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            }
+        ],
+        "guard_member_claim_fields": [
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            }
+        ],
+        "prune_expired_rate_limits": [
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            }
+        ],
+        "activity_on_property_media": [
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            }
+        ],
+        "get_guest_property_preview": [
+            {
+                "args": [
+                    "p_token"
+                ],
+                "required": [
+                    "p_token"
+                ]
+            }
+        ],
+        "get_realtor_collection_ids": [
+            {
+                "args": [
+                    "p_uid"
+                ],
+                "required": [
+                    "p_uid"
+                ]
+            }
+        ],
+        "get_public_property_preview": [
+            {
+                "args": [
+                    "p_token"
+                ],
+                "required": [
+                    "p_token"
+                ]
+            }
+        ],
+        "sync_rent_record_from_parts": [
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            }
+        ],
+        "prevent_privilege_escalation": [
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            }
+        ],
+        "purge_deleted_property_files": [
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            }
+        ],
+        "get_app_user_id_from_auth_uid": [
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            }
+        ],
+        "get_public_collection_preview": [
+            {
+                "args": [
+                    "p_token"
+                ],
+                "required": [
+                    "p_token"
+                ]
+            }
+        ],
+        "enforce_max_files_per_property": [
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            }
+        ],
+        "get_editor_db_ids_from_auth_uid": [
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            }
+        ],
+        "sync_tenancy_on_property_change": [
+            {
+                "args": [
+                ],
+                "required": [
+                ]
+            }
+        ]
+    }
+}

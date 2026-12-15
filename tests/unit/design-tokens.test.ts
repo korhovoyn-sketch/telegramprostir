@@ -89,7 +89,9 @@ function paletteByValue(): Map<string, string> {
 }
 
 // Файли з власною палітрою: публічна /v рендериться окремо від застосунку,
-// іконки/декор — це графіка з градієнтами, експорт малює PDF (не екран).
+// іконки/декор — це графіка з градієнтами. Палітри шаблонів PDF живуть у
+// `lib/export/theme.ts` (це `.ts`, гард дивиться лише на JSX), а сам екран
+// експорту з літералів кольору чистий — тож винятку для нього більше нема.
 const OWN_PALETTE = [
   // Нативний хром Telegram (setHeaderColor/setBackgroundColor) приймає ЛИШЕ hex,
   // var() там не працює — колір лежить у названій константі поряд із токеном.
@@ -97,7 +99,6 @@ const OWN_PALETTE = [
   'src/app/v/page.tsx',
   'src/components/Icons.tsx',
   'src/components/ProxMascot.tsx',
-  'src/screens/ExportScreen.tsx',
 ]
 
 describe('шкали дизайн-системи', () => {

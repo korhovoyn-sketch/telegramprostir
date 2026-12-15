@@ -413,7 +413,7 @@ test('справжня висота ПЕРЕТИРАЄ передбачену, �
   expect(await kbVar(page)).toBe(280)
 
   // Підміна РЕАЛІСТИЧНА: прямий запис у --keyboard-h стер би `applyKeyboardFromVV`,
-  // який рахує висоту з незміненого вʼюпорта (пастка вже в CLAUDE.md).
+  // який рахує висоту з незміненого вʼюпорта (пастка описана в docs/history/modal-era-keyboard.md).
   await page.evaluate(() => {
     const vv = window.visualViewport!
     Object.defineProperty(vv, 'height', { get: () => window.innerHeight - 310, configurable: true })
