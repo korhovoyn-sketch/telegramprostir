@@ -283,7 +283,7 @@ export default function PropertyDetailScreen() {
         </div>
 
         {/* Details grid */}
-        <div className="glass-s" style={{ margin: '16px 12px 12px', borderRadius: 'var(--r-md)', padding: '14px' }}>
+        <div className="glass-s" style={{ margin: 'var(--g4) var(--g3) var(--g3)', borderRadius: 'var(--r-md)', padding: '14px' }}>
           <div className="obj-grid">
             {hasArea(property.area_useful) && (
               <div className="obj-f">
@@ -378,7 +378,7 @@ export default function PropertyDetailScreen() {
               // градієнта (він темнішає догори), backdrop-filter карти семплить
               // саме її: підпис падав нижче WCAG AA (4.17:1). Темніший ґрунт —
               // той самий прийом, що вже підняв .obj-tot-l/v/sub.
-              <div className="obj-f" style={{ gridColumn: '1 / -1', background: 'var(--glass-card)', borderRadius: 'var(--r-sm)', padding: '8px 10px', margin: '2px 0 -4px' }}>
+              <div className="obj-f" style={{ gridColumn: '1 / -1', background: 'var(--glass-card)', borderRadius: 'var(--r-sm)', padding: 'var(--g2) var(--g2-5)', margin: '2px 0 -4px' }}>
                 <div className="obj-fl" style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
                   <IconKey size={14} color="var(--violet)" />{tr('Строк договору')}
                 </div>
@@ -394,7 +394,7 @@ export default function PropertyDetailScreen() {
         {property.address && (
           <div
             className="glass-s tap-card"
-            style={{ margin: '0 12px 12px', borderRadius: 'var(--r-md)', padding: '10px 14px', display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}
+            style={{ margin: '0 var(--g3) var(--g3)', borderRadius: 'var(--r-md)', padding: 'var(--g2-5) 14px', display: 'flex', alignItems: 'center', gap: 'var(--g2)', cursor: 'pointer' }}
             onClick={() => {
               const url = `https://maps.google.com/?q=${encodeURIComponent(property.address!)}`
               window.Telegram?.WebApp?.openLink?.(url)
@@ -408,14 +408,14 @@ export default function PropertyDetailScreen() {
 
         {/* Utilities */}
         {(property.utilities ?? []).length > 0 && (
-          <div style={{ margin: '0 12px 12px' }}>
-            <div style={{ fontSize: 'var(--fs-cap1)', color: 'var(--t3)', fontWeight: 'var(--fw-semi)', textTransform: 'uppercase', letterSpacing: '.04em', marginBottom: 10 }}>{tr('Експлуатаційні послуги')}</div>
+          <div style={{ margin: '0 var(--g3) var(--g3)' }}>
+            <div style={{ fontSize: 'var(--fs-cap1)', color: 'var(--t3)', fontWeight: 'var(--fw-semi)', textTransform: 'uppercase', letterSpacing: '.04em', marginBottom: 'var(--g2-5)' }}>{tr('Експлуатаційні послуги')}</div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7 }}>
               {(property.utilities ?? []).map(uid => {
                 const meta = UTILITY_META().find(m => m.id === uid)
                 if (!meta) return null
                 return (
-                  <div key={uid} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 13px', borderRadius: 'var(--r-pill)', background: 'var(--glass-2)', border: '.5px solid var(--glass-3)', fontSize: 'var(--fs-cap1)', fontWeight: 'var(--fw-med)', color: meta.color }}>
+                  <div key={uid} style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)', padding: 'var(--g1-5) 13px', borderRadius: 'var(--r-pill)', background: 'var(--glass-2)', border: '.5px solid var(--glass-3)', fontSize: 'var(--fs-cap1)', fontWeight: 'var(--fw-med)', color: meta.color }}>
                     <meta.Icon size={14} />
                     {meta.label}
                   </div>
@@ -427,13 +427,13 @@ export default function PropertyDetailScreen() {
 
         {/* Financial breakdown */}
         {total > 0 && (
-          <div className="glass-s" style={{ margin: '0 12px 12px', borderRadius: 'var(--r-md)', padding: '12px 14px' }}>
-            <div style={{ fontSize: 'var(--fs-cap2)', color: 'var(--t3)', fontWeight: 'var(--fw-semi)', textTransform: 'uppercase', letterSpacing: '.04em', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 6 }}>
+          <div className="glass-s" style={{ margin: '0 var(--g3) var(--g3)', borderRadius: 'var(--r-md)', padding: 'var(--g3) 14px' }}>
+            <div style={{ fontSize: 'var(--fs-cap2)', color: 'var(--t3)', fontWeight: 'var(--fw-semi)', textTransform: 'uppercase', letterSpacing: '.04em', marginBottom: 'var(--g3)', display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}>
               <IconCurrencyDollar size={12} color="var(--ok-fg)" />{tr('Фінанси')}
             </div>
             {rent > 0 && (
               <div className="cost-row">
-                <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}>
                   <span style={{ width: 24, height: 24, borderRadius: 8, background: 'var(--ok-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                     <IconKey size={12} color="var(--ok-fg)" />
                   </span>
@@ -444,7 +444,7 @@ export default function PropertyDetailScreen() {
             )}
             {utils > 0 && (
               <div className="cost-row">
-                <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}>
                   <span style={{ width: 24, height: 24, borderRadius: 8, background: 'var(--warn-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                     <IconBolt size={12} color="#fbbf24" />
                   </span>
@@ -454,8 +454,8 @@ export default function PropertyDetailScreen() {
               </div>
             )}
             {!isDaily && rent > 0 && utils > 0 && (
-              <div className="cost-row" style={{ marginTop: 4 }}>
-                <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 'var(--fw-semi)', color: 'var(--t1)' }}>
+              <div className="cost-row" style={{ marginTop: 'var(--g1)' }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)', fontWeight: 'var(--fw-semi)', color: 'var(--t1)' }}>
                   <span style={{ width: 24, height: 24, borderRadius: 8, background: 'var(--info-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                     <IconCalendar size={12} color="var(--info)" />
                   </span>
@@ -465,8 +465,8 @@ export default function PropertyDetailScreen() {
               </div>
             )}
             {!isDaily && (rent === 0 || utils === 0) && (
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 4 }}>
-                <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 'var(--fs-cap1)', color: 'var(--t3)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 'var(--g1)' }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)', fontSize: 'var(--fs-cap1)', color: 'var(--t3)' }}>
                   <span style={{ width: 24, height: 24, borderRadius: 8, background: 'var(--info-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                     <IconCalendar size={12} color="var(--info)" />
                   </span>
@@ -486,7 +486,7 @@ export default function PropertyDetailScreen() {
         {property.owner_id === user?.id && (
           <div
             className="glass-s tap-card"
-            style={{ margin: '0 12px 12px', borderRadius: 'var(--r-md)', padding: '11px 14px', display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}
+            style={{ margin: '0 var(--g3) var(--g3)', borderRadius: 'var(--r-md)', padding: '11px 14px', display: 'flex', alignItems: 'center', gap: 'var(--g2-5)', cursor: 'pointer' }}
             onClick={() => { hapticImpact('light'); navigate('manage-guests', { propertyId: property.id }) }}
           >
             <IconUser size={16} color="var(--violet)" />
@@ -502,7 +502,7 @@ export default function PropertyDetailScreen() {
         {(isOwner || isGuest) && property.status === 'occupied' && (
           <div
             className="glass-s tap-card"
-            style={{ margin: '0 12px 12px', borderRadius: 'var(--r-md)', padding: '11px 14px', display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}
+            style={{ margin: '0 var(--g3) var(--g3)', borderRadius: 'var(--r-md)', padding: '11px 14px', display: 'flex', alignItems: 'center', gap: 'var(--g2-5)', cursor: 'pointer' }}
             onClick={() => { hapticImpact('light'); navigate('payment-calendar', { propertyId: property.id, dbId: screenParams.dbId }) }}
           >
             <IconCalendar size={16} color="var(--info)" />
@@ -523,8 +523,8 @@ export default function PropertyDetailScreen() {
           const daysLeft = daysUntil(property.lease_end_date!)
           const barColor = daysLeft < 30 ? 'var(--warn)' : 'var(--ok-light)'
           return (
-            <div className="glass-s" style={{ margin: '0 12px 12px', borderRadius: 'var(--r-md)', padding: '12px 14px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+            <div className="glass-s" style={{ margin: '0 var(--g3) var(--g3)', borderRadius: 'var(--r-md)', padding: 'var(--g3) 14px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--g2-5)' }}>
                 <span style={{ fontSize: 'var(--fs-cap2)', color: 'var(--t3)', fontWeight: 'var(--fw-semi)', textTransform: 'uppercase', letterSpacing: '.04em' }}>{tr('Договір оренди')}</span>
                 <span style={{ fontSize: 'var(--fs-cap1)', color: daysLeft < 30 ? 'var(--warn)' : 'var(--t3)', fontWeight: 'var(--fw-semi)' }}>
                   {daysLeft > 0 ? tr('{0} дн.', daysLeft) : tr('Завершено')}
@@ -536,7 +536,7 @@ export default function PropertyDetailScreen() {
                   style={{ '--pw': `${progress}%`, height: '100%', borderRadius: 'var(--r-pill)', background: barColor } as React.CSSProperties}
                 />
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 6, fontSize: 'var(--fs-cap2)', color: 'var(--t4)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 'var(--g1-5)', fontSize: 'var(--fs-cap2)', color: 'var(--t4)' }}>
                 <span>{property.lease_start_date}</span>
                 <span>{property.lease_end_date}</span>
               </div>
@@ -546,7 +546,7 @@ export default function PropertyDetailScreen() {
 
         {/* Photo strip with real images + delete + add */}
         <div className="over">
-          <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}>
             <IconCamera size={14} color="var(--violet)" />
             {tr('Фотографії')}
           </span>
@@ -632,7 +632,7 @@ export default function PropertyDetailScreen() {
 
         {property.description && (
           <>
-            <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><IconFile size={14} color="var(--violet)" />{tr('Опис')}</span></div>
+            <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconFile size={14} color="var(--violet)" />{tr('Опис')}</span></div>
             <div className="descr glass-s">
               <div className="descr-t">{property.description}</div>
             </div>

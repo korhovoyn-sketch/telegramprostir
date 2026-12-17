@@ -139,7 +139,7 @@ const s = {
   } as React.CSSProperties,
   hdr: {
     display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-    padding: '14px 16px 10px',
+    padding: '14px var(--g4) var(--g2-5)',
     borderBottom: '.5px solid rgba(255,255,255,.08)',
     position: 'sticky', top: 0, zIndex: 'var(--z-header)',
     background: 'rgba(10,10,20,.88)',
@@ -147,7 +147,7 @@ const s = {
     WebkitBackdropFilter: 'blur(20px)',
   } as React.CSSProperties,
   logo: {
-    display: 'flex', alignItems: 'center', gap: 8,
+    display: 'flex', alignItems: 'center', gap: 'var(--g2)',
   } as React.CSSProperties,
   logoBox: {
     width: 32, height: 32, borderRadius: 9,
@@ -157,7 +157,7 @@ const s = {
   } as React.CSSProperties,
   logoName: { fontSize: 'var(--fs-sub)', fontWeight: 700, letterSpacing: '-.02em' } as React.CSSProperties,
   tgBtn: {
-    display: 'flex', alignItems: 'center', gap: 6,
+    display: 'flex', alignItems: 'center', gap: 'var(--g1-5)',
     padding: '7px 14px', borderRadius: 20,
     background: 'linear-gradient(135deg,#2AABEE,#229ED9)',
     color: '#fff', fontSize: 'var(--fs-foot)', fontWeight: 600,
@@ -186,21 +186,21 @@ const s = {
     boxShadow: '0 3px 14px rgba(34,158,217,.4), inset 0 1px 0 rgba(255,255,255,.28)',
   } as React.CSSProperties,
   card: {
-    margin: '12px', borderRadius: 16,
+    margin: 'var(--g3)', borderRadius: 16,
     background: 'rgba(255,255,255,.06)',
     border: '.5px solid rgba(255,255,255,.12)',
     backdropFilter: 'blur(20px)',
     WebkitBackdropFilter: 'blur(20px)',
     overflow: 'hidden',
   } as React.CSSProperties,
-  pad: { padding: '14px 16px' } as React.CSSProperties,
+  pad: { padding: '14px var(--g4)' } as React.CSSProperties,
   sectionTitle: {
     fontSize: 'var(--fs-cap2)', fontWeight: 700, color: 'rgba(255,255,255,.4)',
     letterSpacing: '.08em', textTransform: 'uppercase',
-    marginBottom: 10,
+    marginBottom: 'var(--g2-5)',
   } as React.CSSProperties,
   divider: {
-    height: .5, background: 'rgba(255,255,255,.08)', margin: '0 16px',
+    height: .5, background: 'rgba(255,255,255,.08)', margin: '0 var(--g4)',
   } as React.CSSProperties,
   bottomCta: {
     padding: '12px 16px calc(24px + env(safe-area-inset-bottom))',
@@ -212,7 +212,7 @@ const s = {
   } as React.CSSProperties,
   mainBtn: {
     display: 'block', width: '100%',
-    padding: '15px 24px', borderRadius: 15,
+    padding: '15px var(--g6)', borderRadius: 15,
     background: 'linear-gradient(135deg,#3BB7F5 0%,#2AABEE 45%,#1E96D2 100%)',
     color: '#fff', fontSize: 'var(--fs-call)', fontWeight: 700,
     textDecoration: 'none', textAlign: 'center',
@@ -221,7 +221,7 @@ const s = {
     letterSpacing: '-.01em',
   } as React.CSSProperties,
   contactBtn: {
-    flex: 1, padding: '12px 16px', borderRadius: 13,
+    flex: 1, padding: 'var(--g3) var(--g4)', borderRadius: 13,
     fontSize: 'var(--fs-note)', fontWeight: 600, textAlign: 'center',
     textDecoration: 'none', display: 'flex',
     alignItems: 'center', justifyContent: 'center', gap: 7,
@@ -389,7 +389,7 @@ function PhotoGallery({ paths }: { paths: string[] }) {
         )}
       </div>
       {paths.length > 1 && (
-        <div style={{ display: 'flex', gap: 6, padding: '8px 12px', overflowX: 'auto' }}>
+        <div style={{ display: 'flex', gap: 'var(--g1-5)', padding: 'var(--g2) var(--g3)', overflowX: 'auto' }}>
           {paths.map((p, i) => (
             <button key={i} className="v-thumb" onClick={() => setActive(i)}
               aria-label={tr('Фото {0} з {1}', i + 1, paths.length)}
@@ -437,10 +437,10 @@ function ContactRow({ firstName, lastName, phone, tgUsername, label }: {
   return (
     <div className="v-rise" style={{ ...s.card, ...s.pad, animationDelay: '280ms' }}>
       <div style={s.sectionTitle}>{label}</div>
-      <div style={{ fontSize: 'var(--fs-sub)', fontWeight: 600, color: 'rgba(255,255,255,.9)', marginBottom: 12 }}>
+      <div style={{ fontSize: 'var(--fs-sub)', fontWeight: 600, color: 'rgba(255,255,255,.9)', marginBottom: 'var(--g3)' }}>
         {fullName}
       </div>
-      <div style={{ display: 'flex', gap: 8 }}>
+      <div style={{ display: 'flex', gap: 'var(--g2)' }}>
         {phone && (
           <a href={`tel:${phone}`} className="v-btn v-contact" style={{
             ...s.contactBtn,
@@ -502,41 +502,41 @@ function PropertyView({ data, token }: { data: PropertyPreview; token: string })
       <PageHeader deepLink={deepLink} />
 
       {data.photos.length > 0 && (
-        <div className="v-rise" style={{ margin: 12, borderRadius: 16, overflow: 'hidden' }}>
+        <div className="v-rise" style={{ margin: 'var(--g3)', borderRadius: 16, overflow: 'hidden' }}>
           <PhotoGallery paths={data.photos} />
         </div>
       )}
 
       {/* Status + title */}
       <div className="v-rise" style={{ ...s.card, ...s.pad, animationDelay: '40ms' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--g2)', marginBottom: 'var(--g2-5)' }}>
           <span style={{
-            fontSize: 'var(--fs-cap1)', fontWeight: 700, padding: '4px 10px', borderRadius: 8,
+            fontSize: 'var(--fs-cap1)', fontWeight: 700, padding: 'var(--g1) var(--g2-5)', borderRadius: 8,
             background: STATUS_BG[status] ?? STATUS_BG.free,
             color: STATUS_COLOR[status] ?? STATUS_COLOR.free,
           }}>
             {STATUS_LABEL()[status] ?? status}
           </span>
           {data.property_floor && (
-            <span style={{ fontSize: 'var(--fs-foot)', color: 'rgba(255,255,255,.55)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+            <span style={{ fontSize: 'var(--fs-foot)', color: 'rgba(255,255,255,.55)', display: 'inline-flex', alignItems: 'center', gap: 'var(--g1)' }}>
               <IconBuilding size={12} color="rgba(255,255,255,.55)" />{tr('{0} поверх', data.property_floor)}
             </span>
           )}
         </div>
-        <div style={{ fontSize: 'var(--fs-t2)', fontWeight: 700, letterSpacing: '-.02em', marginBottom: 6 }}>
+        <div style={{ fontSize: 'var(--fs-t2)', fontWeight: 700, letterSpacing: '-.02em', marginBottom: 'var(--g1-5)' }}>
           {data.property_name}
         </div>
-        <div style={{ fontSize: 'var(--fs-foot)', color: 'rgba(255,255,255,.5)', display: 'flex', alignItems: 'center', gap: 6 }}>
+        <div style={{ fontSize: 'var(--fs-foot)', color: 'rgba(255,255,255,.5)', display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}>
           <IconMapPin size={14} color="rgba(255,255,255,.5)" />
           {[data.db_name, DB_TYPE_LABEL()[data.db_type]].filter(Boolean).join(' • ')}
         </div>
         {data.property_address && (
-          <div style={{ fontSize: 'var(--fs-foot)', color: 'rgba(255,255,255,.5)', marginTop: 4 }}>
+          <div style={{ fontSize: 'var(--fs-foot)', color: 'rgba(255,255,255,.5)', marginTop: 'var(--g1)' }}>
             {data.property_address}
           </div>
         )}
         {data.property_landlord_name && (
-          <div style={{ fontSize: 'var(--fs-foot)', color: 'rgba(255,255,255,.5)', marginTop: 4, display: 'flex', alignItems: 'center', gap: 6 }}>
+          <div style={{ fontSize: 'var(--fs-foot)', color: 'rgba(255,255,255,.5)', marginTop: 'var(--g1)', display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}>
             <IconBuilding size={14} color="rgba(255,255,255,.5)" />
             <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {tr('Орендодавець:')}{' '}{data.property_landlord_name}
@@ -550,14 +550,14 @@ function PropertyView({ data, token }: { data: PropertyPreview; token: string })
         <div className="v-rise" style={{ ...s.card, animationDelay: '80ms' }}>
           <div style={{ display: 'flex' }}>
             {hasArea(data.property_area_useful) && (
-              <div style={{ flex: 1, padding: '12px 16px', borderRight: '.5px solid rgba(255,255,255,.08)' }}>
-                <div style={{ fontSize: 'var(--fs-cap2)', color: 'rgba(255,255,255,.4)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 4 }}>{tr('Корисна площа')}</div>
+              <div style={{ flex: 1, padding: 'var(--g3) var(--g4)', borderRight: '.5px solid rgba(255,255,255,.08)' }}>
+                <div style={{ fontSize: 'var(--fs-cap2)', color: 'rgba(255,255,255,.4)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 'var(--g1)' }}>{tr('Корисна площа')}</div>
                 <div style={{ fontSize: 'var(--fs-t3)', fontWeight: 700 }}>{data.property_area_useful} <span style={{ fontSize: 'var(--fs-note)' }}>{tr('м²')}</span></div>
               </div>
             )}
             {hasArea(data.property_area_total) && (
-              <div style={{ flex: 1, padding: '12px 16px' }}>
-                <div style={{ fontSize: 'var(--fs-cap2)', color: 'rgba(255,255,255,.4)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 4 }}>{tr('Розрахункова площа')}</div>
+              <div style={{ flex: 1, padding: 'var(--g3) var(--g4)' }}>
+                <div style={{ fontSize: 'var(--fs-cap2)', color: 'rgba(255,255,255,.4)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 'var(--g1)' }}>{tr('Розрахункова площа')}</div>
                 <div style={{ fontSize: 'var(--fs-t3)', fontWeight: 700 }}>{data.property_area_total} <span style={{ fontSize: 'var(--fs-note)' }}>{tr('м²')}</span></div>
               </div>
             )}
@@ -576,11 +576,11 @@ function PropertyView({ data, token }: { data: PropertyPreview; token: string })
       ) : data.property_rent_rate ? (
         <div className="v-rise" style={{ ...s.card, ...s.pad, animationDelay: '120ms' }}>
           <div style={s.sectionTitle}>{tr('Орендна ставка')}</div>
-          <div style={{ fontSize: 'var(--fs-foot)', color: 'rgba(255,255,255,.5)', marginBottom: 6 }}>
+          <div style={{ fontSize: 'var(--fs-foot)', color: 'rgba(255,255,255,.5)', marginBottom: 'var(--g1-5)' }}>
             {data.property_rent_type === 'fixed' ? tr('Фіксована оплата')
               : data.property_rent_type === 'per_day' ? tr('Подобова оплата') : tr('За м²')}
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--g1-5)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ fontSize: 'var(--fs-foot)', color: 'rgba(255,255,255,.6)' }}>{tr('Оренда')}</span>
               <span style={{ fontSize: 'var(--fs-head)', fontWeight: 700 }}>
@@ -597,7 +597,7 @@ function PropertyView({ data, token }: { data: PropertyPreview; token: string })
             )}
             {rentTotal > 0 && data.property_rent_type !== 'per_day' && (
               <>
-                <div style={{ height: .5, background: 'rgba(255,255,255,.1)', margin: '4px 0' }} />
+                <div style={{ height: .5, background: 'rgba(255,255,255,.1)', margin: 'var(--g1) 0' }} />
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <span style={{ fontSize: 'var(--fs-note)', fontWeight: 600, color: 'rgba(255,255,255,.8)' }}>{tr('Разом / місяць')}</span>
                   <span className="num" style={{ fontSize: 'var(--fs-t2)', fontWeight: 800, color: 'var(--ok-bright)', letterSpacing: '-.02em' }}>
@@ -614,7 +614,7 @@ function PropertyView({ data, token }: { data: PropertyPreview; token: string })
       {(parkingTypeLabel(data.property_parking_type) || data.property_ev_charger) && (
         <div className="v-rise" style={{ ...s.card, ...s.pad, animationDelay: '160ms' }}>
           <div style={s.sectionTitle}>{tr('Паркомісце')}</div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--g2)' }}>
             {parkingTypeLabel(data.property_parking_type) && (
               <span style={{ fontSize: 'var(--fs-foot)', fontWeight: 600, padding: '5px 11px', borderRadius: 9, background: 'rgba(168,124,255,.15)', color: 'rgba(168,124,255,.95)' }}>
                 {parkingTypeLabel(data.property_parking_type)}
@@ -642,7 +642,7 @@ function PropertyView({ data, token }: { data: PropertyPreview; token: string })
       {/* Parking */}
       {data.property_has_parking && data.property_parking_spaces > 0 && (
         <div className="v-rise" style={{ ...s.card, ...s.pad, animationDelay: '240ms' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 'var(--fs-note)', color: 'rgba(255,255,255,.75)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--g2)', fontSize: 'var(--fs-note)', color: 'rgba(255,255,255,.75)' }}>
             <span style={{ fontSize: 'var(--fs-lead)' }}>🅟</span>
             {tr('Паркінг:')}{' '}{data.property_parking_spaces} {pluralUk(data.property_parking_spaces, tr('місце'), tr('місця'), tr('місць'))}
           </div>
@@ -687,7 +687,7 @@ function DatabaseView({ rows, token }: { rows: DbRow[]; token: string }) {
       <PageHeader deepLink={deepLink} />
 
       <div className="v-rise" style={{ ...s.card, ...s.pad }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 4 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--g3)', marginBottom: 'var(--g1)' }}>
           {/* db_color is a named token ('purple', 'pink', …) — resolve through
               DB_COLORS; interpolating it into a gradient produces invalid CSS
               ('pink88') and the whole background silently drops. */}
@@ -711,7 +711,7 @@ function DatabaseView({ rows, token }: { rows: DbRow[]; token: string }) {
       </div>
 
       {properties.length > 0 ? (
-        <div style={{ margin: '0 12px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div style={{ margin: '0 var(--g3) var(--g3)', display: 'flex', flexDirection: 'column', gap: 'var(--g2)' }}>
           {/* Per-property share tokens are deliberately NOT exposed here — the
               card leads into Telegram, where access is subscription-gated. */}
           {properties.map((p, i) => (
@@ -727,12 +727,12 @@ function DatabaseView({ rows, token }: { rows: DbRow[]; token: string }) {
                     />
                   </div>
                 )}
-                <div style={{ flex: 1, padding: '12px 16px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
+                <div style={{ flex: 1, padding: 'var(--g3) var(--g4)' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 'var(--g2)' }}>
                     <div style={{ fontSize: 'var(--fs-sub)', fontWeight: 600, flex: 1 }}>{p.property_name}</div>
                     {p.property_status && (
                       <span style={{
-                        fontSize: 'var(--fs-cap2)', fontWeight: 700, padding: '3px 8px', borderRadius: 'var(--r-xs)', flexShrink: 0,
+                        fontSize: 'var(--fs-cap2)', fontWeight: 700, padding: '3px var(--g2)', borderRadius: 'var(--r-xs)', flexShrink: 0,
                         background: STATUS_BG[p.property_status] ?? STATUS_BG.free,
                         color: STATUS_COLOR[p.property_status] ?? STATUS_COLOR.free,
                       }}>
@@ -740,7 +740,7 @@ function DatabaseView({ rows, token }: { rows: DbRow[]; token: string }) {
                       </span>
                     )}
                   </div>
-                  <div style={{ display: 'flex', gap: 12, marginTop: 6, flexWrap: 'wrap' }}>
+                  <div style={{ display: 'flex', gap: 'var(--g3)', marginTop: 'var(--g1-5)', flexWrap: 'wrap' }}>
                     {p.property_floor && <span style={{ fontSize: 'var(--fs-cap1)', color: 'rgba(255,255,255,.5)', display: 'inline-flex', alignItems: 'center', gap: 3 }}><IconBuilding size={12} color="rgba(255,255,255,.5)" />{tr('{0} пов.', p.property_floor)}</span>}
                     {areaPair(p.property_area_useful, p.property_area_total) && <span style={{ fontSize: 'var(--fs-cap1)', color: 'rgba(255,255,255,.5)', display: 'inline-flex', alignItems: 'center', gap: 3 }}><IconRuler size={12} color="rgba(255,255,255,.5)" />{areaPair(p.property_area_useful, p.property_area_total)} {tr('м²')}</span>}
                     {p.property_status === 'for_sale' && p.property_sale_price ? (
@@ -755,7 +755,7 @@ function DatabaseView({ rows, token }: { rows: DbRow[]; token: string }) {
                   </div>
                   {p.property_description && (
                     <div style={{
-                      fontSize: 'var(--fs-cap1)', color: 'rgba(255,255,255,.45)', marginTop: 6, lineHeight: 1.4,
+                      fontSize: 'var(--fs-cap1)', color: 'rgba(255,255,255,.45)', marginTop: 'var(--g1-5)', lineHeight: 1.4,
                       display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
                     }}>
                       {p.property_description}
@@ -768,7 +768,7 @@ function DatabaseView({ rows, token }: { rows: DbRow[]; token: string }) {
         </div>
       ) : (
         <div className="v-rise" style={{ ...s.card, ...s.pad, textAlign: 'center', animationDelay: '60ms' }}>
-          <div className="v-float" style={{ fontSize: 'var(--fs-t1)', marginBottom: 8 }}>🏢</div>
+          <div className="v-float" style={{ fontSize: 'var(--fs-t1)', marginBottom: 'var(--g2)' }}>🏢</div>
           <div style={{ fontSize: 'var(--fs-note)', color: 'rgba(255,255,255,.6)' }}>{tr('У базі поки немає обʼєктів')}</div>
         </div>
       )}
@@ -809,8 +809,8 @@ function CollectionView({ rows, token }: { rows: ColRow[]; token: string }) {
       <PageHeader deepLink={deepLink} />
 
       <div className="v-rise" style={{ ...s.card, ...s.pad }}>
-        <div style={{ fontSize: 'var(--fs-cap2)', fontWeight: 700, color: 'rgba(255,255,255,.4)', letterSpacing: '.08em', textTransform: 'uppercase', marginBottom: 6 }}>{tr('Підбірка')}</div>
-        <div style={{ fontSize: 'var(--fs-t3)', fontWeight: 700, letterSpacing: '-.02em', marginBottom: 6 }}>{info.collection_name}</div>
+        <div style={{ fontSize: 'var(--fs-cap2)', fontWeight: 700, color: 'rgba(255,255,255,.4)', letterSpacing: '.08em', textTransform: 'uppercase', marginBottom: 'var(--g1-5)' }}>{tr('Підбірка')}</div>
+        <div style={{ fontSize: 'var(--fs-t3)', fontWeight: 700, letterSpacing: '-.02em', marginBottom: 'var(--g1-5)' }}>{info.collection_name}</div>
         <div style={{ fontSize: 'var(--fs-foot)', color: 'rgba(255,255,255,.5)' }}>
           {[info.realtor_first_name, info.realtor_last_name].filter(Boolean).join(' ')} •{' '}
           {properties.length} {objectsWord(properties.length)}
@@ -818,7 +818,7 @@ function CollectionView({ rows, token }: { rows: ColRow[]; token: string }) {
       </div>
 
       {properties.length > 0 ? (
-        <div style={{ margin: '0 12px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div style={{ margin: '0 var(--g3) var(--g3)', display: 'flex', flexDirection: 'column', gap: 'var(--g2)' }}>
           {properties.map((p, i) => (
             <a key={p.property_id} href={deepLink} className="v-btn v-rise" style={{ ...s.card, display: 'block', textDecoration: 'none', color: 'inherit', animationDelay: `${Math.min(40 + i * 45, 320)}ms` }}>
               <div style={{ display: 'flex', gap: 0, overflow: 'hidden' }}>
@@ -832,8 +832,8 @@ function CollectionView({ rows, token }: { rows: ColRow[]; token: string }) {
                     />
                   </div>
                 )}
-                <div style={{ flex: 1, padding: '10px 12px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 6, marginBottom: 4 }}>
+                <div style={{ flex: 1, padding: 'var(--g2-5) var(--g3)' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 'var(--g1-5)', marginBottom: 'var(--g1)' }}>
                     <div style={{ fontSize: 'var(--fs-note)', fontWeight: 600 }}>{p.property_name}</div>
                     {p.property_status && (
                       <span style={{
@@ -858,14 +858,14 @@ function CollectionView({ rows, token }: { rows: ColRow[]; token: string }) {
                   </div>
                   {p.property_description && (
                     <div style={{
-                      fontSize: 'var(--fs-cap2)', color: 'rgba(255,255,255,.4)', marginTop: 4, lineHeight: 1.4,
+                      fontSize: 'var(--fs-cap2)', color: 'rgba(255,255,255,.4)', marginTop: 'var(--g1)', lineHeight: 1.4,
                       display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
                     }}>
                       {p.property_description}
                     </div>
                   )}
                   {p.db_name && (
-                    <div style={{ fontSize: 'var(--fs-cap2)', color: 'rgba(255,255,255,.35)', marginTop: 4 }}>{p.db_name}</div>
+                    <div style={{ fontSize: 'var(--fs-cap2)', color: 'rgba(255,255,255,.35)', marginTop: 'var(--g1)' }}>{p.db_name}</div>
                   )}
                 </div>
               </div>
@@ -874,7 +874,7 @@ function CollectionView({ rows, token }: { rows: ColRow[]; token: string }) {
         </div>
       ) : (
         <div className="v-rise" style={{ ...s.card, ...s.pad, textAlign: 'center', animationDelay: '60ms' }}>
-          <div className="v-float" style={{ fontSize: 'var(--fs-t1)', marginBottom: 8 }}>🔖</div>
+          <div className="v-float" style={{ fontSize: 'var(--fs-t1)', marginBottom: 'var(--g2)' }}>🔖</div>
           <div style={{ fontSize: 'var(--fs-note)', color: 'rgba(255,255,255,.6)' }}>{tr('У підбірці поки немає обʼєктів')}</div>
         </div>
       )}
@@ -902,7 +902,7 @@ function CollectionView({ rows, token }: { rows: ColRow[]; token: string }) {
 function Loader() {
   return (
     <div style={{ ...s.wrap, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
-      <div className="v-pulse" style={{ width: 44, height: 44, borderRadius: 14, background: 'linear-gradient(135deg,#7AB3FF,#A87CFF,#FF7AB8)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--fs-t2)', fontWeight: 700, marginBottom: 20 }}>P</div>
+      <div className="v-pulse" style={{ width: 44, height: 44, borderRadius: 14, background: 'linear-gradient(135deg,#7AB3FF,#A87CFF,#FF7AB8)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--fs-t2)', fontWeight: 700, marginBottom: 'var(--g5)' }}>P</div>
       <div className="v-spin" style={{ width: 22, height: 22, borderRadius: '50%', border: '2.5px solid rgba(255,255,255,.15)', borderTopColor: '#A87CFF', marginBottom: 14 }} />
       <div style={{ fontSize: 'var(--fs-note)', color: 'rgba(255,255,255,.5)' }}>{tr('Завантаження...')}</div>
     </div>
@@ -911,17 +911,17 @@ function Loader() {
 
 function ErrorView({ msg, icon, title, onRetry }: { msg: string; icon?: string; title?: string; onRetry?: () => void }) {
   return (
-    <div style={{ ...s.wrap, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', padding: 24, textAlign: 'center' }}>
-      <div className="v-float" style={{ fontSize: 48, marginBottom: 16 }}>{icon ?? '🔗'}</div>
-      <div style={{ fontSize: 'var(--fs-lead)', fontWeight: 700, marginBottom: 8 }}>{title ?? tr('Посилання недійсне')}</div>
+    <div style={{ ...s.wrap, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', padding: 'var(--g6)', textAlign: 'center' }}>
+      <div className="v-float" style={{ fontSize: 48, marginBottom: 'var(--g4)' }}>{icon ?? '🔗'}</div>
+      <div style={{ fontSize: 'var(--fs-lead)', fontWeight: 700, marginBottom: 'var(--g2)' }}>{title ?? tr('Посилання недійсне')}</div>
       <div style={{ fontSize: 'var(--fs-note)', color: 'rgba(255,255,255,.5)', lineHeight: 1.5 }}>{msg}</div>
       {onRetry && (
-        <button className="v-btn v-cta" onClick={onRetry} style={{ ...s.mainBtn, marginTop: 24, cursor: 'pointer' }}>
+        <button className="v-btn v-cta" onClick={onRetry} style={{ ...s.mainBtn, marginTop: 'var(--g6)', cursor: 'pointer' }}>
           {tr('Спробувати ще раз')}
         </button>
       )}
       {TG_BOT && (
-        <a href={`https://t.me/${TG_BOT}`} className="v-btn" style={{ ...s.tgBtn, marginTop: 12 }}>
+        <a href={`https://t.me/${TG_BOT}`} className="v-btn" style={{ ...s.tgBtn, marginTop: 'var(--g3)' }}>
           {tr('Відкрити prostir')}
         </a>
       )}

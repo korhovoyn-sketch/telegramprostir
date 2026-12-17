@@ -334,16 +334,16 @@ export default function ImportObjectsScreen() {
       <div className="body has-flow-cta">
         {!rows ? (
           <>
-            <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><IconFile size={14} color="var(--info)" />{tr('Файл')}</span></div>
+            <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconFile size={14} color="var(--info)" />{tr('Файл')}</span></div>
             <div
               className={`fg glass-s drop-zone${csvDrop.dropping ? ' dropping' : ''}`}
               {...csvDrop.dropProps}
-              style={{ margin: '0 12px 16px', padding: 'var(--pad-card)' }}
+              style={{ margin: '0 var(--g3) var(--g4)', padding: 'var(--pad-card)' }}
             >
               <div style={{ fontSize: 'var(--fs-foot)', color: 'var(--t2)', lineHeight: 'var(--lh-relax)' }}>
                 {tr('Перший рядок — заголовки колонок. Якщо файл вивантажено з цього застосунку, колонки зіставляться самі. Файл можна перетягнути сюди.')}
               </div>
-              <div style={{ fontSize: 'var(--fs-cap1)', color: 'var(--t3)', marginTop: 8 }}>
+              <div style={{ fontSize: 'var(--fs-cap1)', color: 'var(--t3)', marginTop: 'var(--g2)' }}>
                 {tr('Обовʼязкова лише «Назва». Обʼєкти з назвами, які вже є в базі, буде пропущено.')}
               </div>
             </div>
@@ -362,10 +362,10 @@ export default function ImportObjectsScreen() {
         ) : (
           <>
             <div className="over">
-              <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><IconLayoutGrid size={14} color="var(--violet)" />{tr('Колонки')}</span>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconLayoutGrid size={14} color="var(--violet)" />{tr('Колонки')}</span>
               <span className="over-a">{fileName}</span>
             </div>
-            <div className="fg glass-s" style={{ margin: '0 12px 16px' }}>
+            <div className="fg glass-s" style={{ margin: '0 var(--g3) var(--g4)' }}>
               {headers.map((h, i) => (
                 <div className="fr" key={i}>
                   <span className="fr-l" style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{h || tr('Колонка {0}', i + 1)}</span>
@@ -386,10 +386,10 @@ export default function ImportObjectsScreen() {
               ))}
             </div>
 
-            <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><IconCheck size={14} color="var(--ok-fg)" />{tr('Буде імпортовано')}</span></div>
-            <div className="fg glass-s" style={{ margin: '0 12px 16px', padding: 'var(--pad-card)' }}>
+            <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconCheck size={14} color="var(--ok-fg)" />{tr('Буде імпортовано')}</span></div>
+            <div className="fg glass-s" style={{ margin: '0 var(--g3) var(--g4)', padding: 'var(--pad-card)' }}>
               {nameCol < 0 ? (
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--err-fg)', fontSize: 'var(--fs-foot)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)', color: 'var(--err-fg)', fontSize: 'var(--fs-foot)' }}>
                   <IconBan size={14} />{tr('Вкажіть, яка колонка містить назву')}
                 </div>
               ) : (
@@ -400,30 +400,30 @@ export default function ImportObjectsScreen() {
                   {/* Пропуски перелічуються ПОІМЕННО, а не числом: «пропущено 7»
                       не дає жодного шляху дізнатись, що саме не заїхало. */}
                   {parsed.skipped.length > 0 && (
-                    <div style={{ fontSize: 'var(--fs-cap1)', color: 'var(--t3)', marginTop: 6 }}>
+                    <div style={{ fontSize: 'var(--fs-cap1)', color: 'var(--t3)', marginTop: 'var(--g1-5)' }}>
                       {tr('Пропущено (назва вже є):')}{' '}{parsed.skipped.slice(0, 8).join(', ')}
                       {parsed.skipped.length > 8 ? tr(' та ще {0}', parsed.skipped.length - 8) : ''}
                     </div>
                   )}
                   {parsed.tooLong.length > 0 && (
-                    <div style={{ fontSize: 'var(--fs-cap1)', color: 'var(--t3)', marginTop: 4 }}>
+                    <div style={{ fontSize: 'var(--fs-cap1)', color: 'var(--t3)', marginTop: 'var(--g1)' }}>
                       {tr('Пропущено (задовге значення):')}{' '}{parsed.tooLong.slice(0, 8).join(', ')}
                       {parsed.tooLong.length > 8 ? tr(' та ще {0}', parsed.tooLong.length - 8) : ''}
                     </div>
                   )}
                   {parsed.badArea.length > 0 && (
-                    <div style={{ fontSize: 'var(--fs-cap1)', color: 'var(--t3)', marginTop: 4 }}>
+                    <div style={{ fontSize: 'var(--fs-cap1)', color: 'var(--t3)', marginTop: 'var(--g1)' }}>
                       {tr('Пропущено (корисна площа більша за розрахункову):')}{' '}{parsed.badArea.slice(0, 8).join(', ')}
                       {parsed.badArea.length > 8 ? tr(' та ще {0}', parsed.badArea.length - 8) : ''}
                     </div>
                   )}
                   {parsed.noName > 0 && (
-                    <div style={{ fontSize: 'var(--fs-cap1)', color: 'var(--t3)', marginTop: 4 }}>
+                    <div style={{ fontSize: 'var(--fs-cap1)', color: 'var(--t3)', marginTop: 'var(--g1)' }}>
                       {tr('Рядків без назви:')}{' '}{parsed.noName}
                     </div>
                   )}
                   {parsed.ok.length > 0 && (
-                    <div style={{ fontSize: 'var(--fs-cap1)', color: 'var(--t3)', marginTop: 8 }}>
+                    <div style={{ fontSize: 'var(--fs-cap1)', color: 'var(--t3)', marginTop: 'var(--g2)' }}>
                       {tr('Перший:')}{' '}{parsed.ok[0].name}
                       {parsed.ok[0].floor ? tr(' · {0} поверх', parsed.ok[0].floor) : ''}
                       {` · ${STATUS_LABELS()[parsed.ok[0].status]}`}
@@ -433,7 +433,7 @@ export default function ImportObjectsScreen() {
               )}
             </div>
 
-            <div style={{ display: 'flex', gap: 8, margin: '0 12px 8px' }}>
+            <div style={{ display: 'flex', gap: 'var(--g2)', margin: '0 var(--g3) var(--g2)' }}>
               <button
                 className="mbtn mbtn-flow"
                 style={{ flex: 1 }}

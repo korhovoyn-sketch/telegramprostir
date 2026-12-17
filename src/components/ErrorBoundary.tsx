@@ -55,7 +55,7 @@ export class ErrorBoundary extends Component<Props, State> {
           background: 'var(--bg)',
           display: 'flex', flexDirection: 'column',
           alignItems: 'center', justifyContent: 'center',
-          padding: 32, gap: 20, color: 'var(--t1)', textAlign: 'center'
+          padding: 'var(--g8)', gap: 'var(--g5)', color: 'var(--t1)', textAlign: 'center'
         }}>
           <div style={{ fontSize: 64 }}>⚠️</div>
           <div style={{ fontSize: 'var(--fs-t3)', fontWeight: 'var(--fw-bold)' }}>
@@ -75,7 +75,7 @@ export class ErrorBoundary extends Component<Props, State> {
               window.location.reload()
             }}
             style={{
-              marginTop: 8, padding: '12px 28px', borderRadius: 14,
+              marginTop: 'var(--g2)', padding: 'var(--g3) 28px', borderRadius: 14,
               background: 'linear-gradient(135deg, #7B30EB, #3478F6)',
               border: 'none', color: 'var(--t1)', fontSize: 'var(--fs-sub)', fontWeight: 'var(--fw-semi)',
               cursor: 'pointer'

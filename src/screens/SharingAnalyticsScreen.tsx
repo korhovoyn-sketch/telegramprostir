@@ -170,7 +170,7 @@ export default function SharingAnalyticsScreen() {
         </div>
 
         {/* Chart */}
-        <div className="chart-box glass-s" style={{ margin: '0 12px 16px' }}>
+        <div className="chart-box glass-s" style={{ margin: '0 var(--g3) var(--g4)' }}>
           <div className="chart-h">
             <span className="chart-t">
               <IconChartLine size={14} color="var(--info-fg)" />
@@ -232,26 +232,26 @@ export default function SharingAnalyticsScreen() {
 
         {/* Recent viewers */}
         <div className="over">
-          <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><IconEye size={14} color="var(--info)" />{tr('Останні перегляди')}</span>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconEye size={14} color="var(--info)" />{tr('Останні перегляди')}</span>
           <span className="over-a">
             <IconEye size={12} /> {last7Views.length} {tr('за 7 днів')}
           </span>
         </div>
 
         {loading ? (
-          <div className="loader-wrap" style={{ paddingTop: 24 }}>
+          <div className="loader-wrap" style={{ paddingTop: 'var(--g6)' }}>
             <div className="loader" />
           </div>
         ) : loadErr ? (
           <RetryState onRetry={() => setReloadKey((k) => k + 1)} subtitle={loadErr} />
         ) : views.length === 0 ? (
-          <div className="empty-state" style={{ paddingTop: 24 }}>
+          <div className="empty-state" style={{ paddingTop: 'var(--g6)' }}>
             <div className="empty-ic">👁️</div>
             <div className="empty-h">{tr('Немає переглядів')}</div>
             <div className="empty-s">{COPY.empty}</div>
           </div>
         ) : (
-          <div className="view-l glass-s" style={{ margin: '0 12px 16px' }}>
+          <div className="view-l glass-s" style={{ margin: '0 var(--g3) var(--g4)' }}>
             {views.slice(0, 15).map((v) => (
               <div key={v.id} className="view-i">
                 <div className="view-av av-grad-2">

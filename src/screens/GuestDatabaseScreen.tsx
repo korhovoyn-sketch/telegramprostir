@@ -174,7 +174,7 @@ export default function GuestDatabaseScreen() {
               ? tr('Посилання застаріло, видалено або відкликано. Зверніться до власника.')
               : tr('Не вдалося завантажити дані. Перевірте підключення.')}
           </div>
-          <div style={{ display: 'flex', gap: 8, marginTop: 20 }}>
+          <div style={{ display: 'flex', gap: 'var(--g2)', marginTop: 'var(--g5)' }}>
             {!isLinkProblem && (
               <button
                 className="mbtn-flow mbtn"
@@ -185,7 +185,7 @@ export default function GuestDatabaseScreen() {
               </button>
             )}
             <button
-              style={{ padding: '10px 24px', borderRadius: 'var(--r-pill)', background: 'var(--glass-2)', border: 'var(--bd)', color: 'var(--t2)', fontSize: 'var(--fs-note)', cursor: 'pointer' }}
+              style={{ padding: 'var(--g2-5) var(--g6)', borderRadius: 'var(--r-pill)', background: 'var(--glass-2)', border: 'var(--bd)', color: 'var(--t2)', fontSize: 'var(--fs-note)', cursor: 'pointer' }}
               onClick={handleClose}
             >
               {tr('Закрити')}
@@ -212,11 +212,11 @@ export default function GuestDatabaseScreen() {
 
         <div className="body" style={{ paddingBottom: 96 }}>
           {/* Invite header */}
-          <div className="glass" style={{ margin: '12px 12px 8px', padding: '16px' }}>
-            <div style={{ fontSize: 'var(--fs-foot)', color: 'var(--t3)', marginBottom: 6 }}>
+          <div className="glass" style={{ margin: 'var(--g3) var(--g3) var(--g2)', padding: 'var(--g4)' }}>
+            <div style={{ fontSize: 'var(--fs-foot)', color: 'var(--t3)', marginBottom: 'var(--g1-5)' }}>
               {guestPreview.owner_first} {tr('надає вам доступ до:')}
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--g2-5)' }}>
               <div style={{
                 width: 40, height: 40, borderRadius: 12, flexShrink: 0,
                 background: dbColor
@@ -236,21 +236,21 @@ export default function GuestDatabaseScreen() {
               <span style={{
                 marginLeft: 'auto', fontSize: 'var(--fs-cap2)', fontWeight: 'var(--fw-semi)',
                 color: '#0e9c92', background: 'rgba(14,156,146,.15)',
-                borderRadius: 6, padding: '3px 8px',
+                borderRadius: 6, padding: '3px var(--g2)',
               }}>
                 {tr('Гостьовий доступ')}
               </span>
             </div>
 
             {isProperty && p && (
-              <div style={{ marginTop: 12, display: 'flex', gap: 16, flexWrap: 'wrap' }}>
+              <div style={{ marginTop: 'var(--g3)', display: 'flex', gap: 'var(--g4)', flexWrap: 'wrap' }}>
                 {p.floor && (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 'var(--fs-foot)', color: 'var(--t2)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1)', fontSize: 'var(--fs-foot)', color: 'var(--t2)' }}>
                     <IconBuilding size={14} color="var(--t3)" />{tr('{0} поверх', p.floor)}
                   </div>
                 )}
                 {areaPair(p.area_useful, p.area_total) && (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 'var(--fs-foot)', color: 'var(--t2)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1)', fontSize: 'var(--fs-foot)', color: 'var(--t2)' }}>
                     <IconRuler size={14} color="var(--t3)" />{areaPair(p.area_useful, p.area_total)} {tr('м²')}
                   </div>
                 )}
@@ -264,21 +264,21 @@ export default function GuestDatabaseScreen() {
           </div>
 
           {/* What guest gets */}
-          <div style={{ margin: '0 12px 12px', padding: '14px 16px', background: 'var(--glass-1)', borderRadius: 'var(--r-md)', border: 'var(--bd)' }}>
-            <div style={{ fontSize: 'var(--fs-foot)', fontWeight: 'var(--fw-semi)', color: 'var(--t1)', marginBottom: 8 }}>{tr('Що ви отримаєте:')}</div>
+          <div style={{ margin: '0 var(--g3) var(--g3)', padding: '14px var(--g4)', background: 'var(--glass-1)', borderRadius: 'var(--r-md)', border: 'var(--bd)' }}>
+            <div style={{ fontSize: 'var(--fs-foot)', fontWeight: 'var(--fw-semi)', color: 'var(--t1)', marginBottom: 'var(--g2)' }}>{tr('Що ви отримаєте:')}</div>
             {[
               tr('Перегляд усієї інформації про обʼєкт'),
               tr('Доступ до документів та файлів'),
               tr('Нагадування про строки оплати'),
             ].map((item) => (
-              <div key={item} style={{ fontSize: 'var(--fs-foot)', color: 'var(--t2)', marginBottom: 6 }}>{item}</div>
+              <div key={item} style={{ fontSize: 'var(--fs-foot)', color: 'var(--t2)', marginBottom: 'var(--g1-5)' }}>{item}</div>
             ))}
           </div>
 
           {/* DB-level: list of properties */}
           {!isProperty && guestPreview.properties && guestPreview.properties.length > 0 && (
             <>
-              <div style={{ padding: '0 16px 8px', fontSize: 'var(--fs-cap1)', color: 'var(--t3)' }}>
+              <div style={{ padding: '0 var(--g4) var(--g2)', fontSize: 'var(--fs-cap1)', color: 'var(--t3)' }}>
                 {guestPreview.properties.length} {tr('обʼєктів у базі')}
               </div>
               <div className="list cards">
@@ -331,8 +331,8 @@ export default function GuestDatabaseScreen() {
       </div>
 
       <div className="body" style={{ paddingBottom: 96 }}>
-        <div className="glass" style={{ margin: '12px 12px 8px', padding: '14px 16px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div className="glass" style={{ margin: 'var(--g3) var(--g3) var(--g2)', padding: '14px var(--g4)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--g2-5)' }}>
             <div style={{
               width: 36, height: 36, borderRadius: 'var(--r-xs)',
               // db_color is a named token — a raw `${color}99` interpolation is
@@ -347,14 +347,14 @@ export default function GuestDatabaseScreen() {
               </div>
             </div>
             <div style={{ marginLeft: 'auto' }}>
-              <span style={{ fontSize: 'var(--fs-cap2)', fontWeight: 'var(--fw-semi)', color: 'var(--accent)', background: 'rgba(168,124,255,.15)', borderRadius: 6, padding: '3px 8px' }}>
+              <span style={{ fontSize: 'var(--fs-cap2)', fontWeight: 'var(--fw-semi)', color: 'var(--accent)', background: 'rgba(168,124,255,.15)', borderRadius: 6, padding: '3px var(--g2)' }}>
                 {tr('Публічний перегляд')}
               </span>
             </div>
           </div>
         </div>
 
-        <div style={{ padding: '0 16px 8px', fontSize: 'var(--fs-cap1)', color: 'var(--t3)' }}>
+        <div style={{ padding: '0 var(--g4) var(--g2)', fontSize: 'var(--fs-cap1)', color: 'var(--t3)' }}>
           {properties.length === 0
             ? tr('Обʼєктів поки немає')
             : `${properties.length} ${objectsWord(properties.length)}`}

@@ -261,12 +261,12 @@ export default function AccessList({ kind }: { kind: AccessKind }) {
     const dim = r.status === 'revoked'
     return (
       <div key={r.id} className="glass-s acc-card" style={{ opacity: dim ? .72 : 1 }}>
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--g2-5)' }}>
           <div className="acc-av" style={{ background: kind === 'guest' ? 'var(--info-bg)' : 'var(--ok-bg)' }}>
             <Ic size={16} color={kind === 'guest' ? 'var(--info)' : 'var(--ok)'} />
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 3 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)', marginBottom: 3 }}>
               <span className="acc-name">{nameOf(r)}</span>
               <span className="acc-badge" style={{ background: `${STATUS_COLOR[r.status]}22`, color: STATUS_COLOR[r.status] }}>
                 {c.statusLabel[r.status] ?? r.status}
@@ -281,14 +281,14 @@ export default function AccessList({ kind }: { kind: AccessKind }) {
                 : tr('Створено {0}', new Date(r.created_at).toLocaleDateString(locale()))}
             </div>
             {r.status === 'revoked' && (
-              <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
+              <div style={{ display: 'flex', gap: 'var(--g1-5)', marginTop: 'var(--g2)' }}>
                 <button className="acc-act revoke" disabled={revoking === r.id} onClick={() => handleDelete(r)}>
                   <IconTrash size={14} />{tr('Прибрати')}
                 </button>
               </div>
             )}
             {r.status !== 'revoked' && (
-              <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
+              <div style={{ display: 'flex', gap: 'var(--g1-5)', marginTop: 'var(--g2)' }}>
                 {/* Дії з лінком — ІКОНКОВІ, і це вимушено, а не стилістично:
                     три текстові підписи в рядку при 375px вилазять за свої
                     кнопки на 22–31px (заміряно `Range` по вмісту). Підпис
@@ -348,13 +348,13 @@ export default function AccessList({ kind }: { kind: AccessKind }) {
             <div className="empty-s">{c.emptyHint}</div>
           </div>
         ) : (
-          <div style={{ paddingTop: 6 }}>
+          <div style={{ paddingTop: 'var(--g1-5)' }}>
             {active.map(renderRow)}
 
             {/* Порожньо може бути і тут — коли ВСІ доступи відкликані. Без цього
                 рядка екран виглядав би так, ніби список не завантажився. */}
             {active.length === 0 && (
-              <div className="empty-state" style={{ paddingTop: 24, paddingBottom: 8 }}>
+              <div className="empty-state" style={{ paddingTop: 'var(--g6)', paddingBottom: 'var(--g2)' }}>
                 <div className="empty-h">{tr('Активних доступів немає')}</div>
               </div>
             )}

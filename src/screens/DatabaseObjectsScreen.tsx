@@ -441,7 +441,7 @@ export default function DatabaseObjectsScreen() {
           onClick={() => navigate('property-detail', { propertyId: p.id, dbId: db.id })}
         >
           <div className="row-mn">
-            <div className="row-t" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <div className="row-t" style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}>
               {/* На змішаній вкладці «Всі» рядки без статусної крапки нерозрізненні */}
               {tab === 'all' && <span className="fdot" style={{ background: STATUS_COLORS[p.status].color, flexShrink: 0 }} />}
               {/* minWidth:0 обовʼязковий: інлайновий `display:flex` вище перебиває
@@ -549,7 +549,7 @@ export default function DatabaseObjectsScreen() {
         {/* Card content */}
         {reorderMode ? (
           /* Simplified row in reorder mode */
-          <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', padding: '0 12px', gap: 8, height: 52 }}>
+          <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', padding: '0 var(--g3)', gap: 'var(--g2)', height: 52 }}>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontSize: 'var(--fs-note)', fontWeight: 'var(--fw-semi)', color: 'var(--t1)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', lineHeight: 1.2 }}>
                 {p.name}
@@ -645,7 +645,7 @@ export default function DatabaseObjectsScreen() {
             )}
             {dispVal > 0 && (
               <div className="obj-tot">
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}>
                   <span style={{ width: 22, height: 22, borderRadius: 'var(--r-xs)', background: 'var(--ok-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                     <IconCurrencyDollar size={12} color="var(--ok-fg)" />
                   </span>
@@ -718,9 +718,9 @@ export default function DatabaseObjectsScreen() {
 
         {/* Sort + view toggle — one row: chips scroll left, toggle pinned right */}
         {!reorderMode && !selectMode && filtered.length > 0 && (
-          <div style={{ margin: '0 12px 8px', display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div style={{ margin: '0 var(--g3) var(--g2)', display: 'flex', alignItems: 'center', gap: 'var(--g2)' }}>
             {properties.length > 1 ? (
-              <div className="sort-scroll" style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 6, overflowX: 'auto', paddingBottom: 2 }}>
+              <div className="sort-scroll" style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 'var(--g1-5)', overflowX: 'auto', paddingBottom: 2 }}>
                 <span style={{ display: 'flex', flexShrink: 0 }}><IconActivity size={12} color="var(--t4)" /></span>
                 {([
                   { id: 'default', label: tr('За порядком') },
@@ -734,7 +734,7 @@ export default function DatabaseObjectsScreen() {
                     onClick={() => setSortBy(opt.id)}
                     style={{
                       flexShrink: 0,
-                      padding: '4px 10px', borderRadius: 8,
+                      padding: 'var(--g1) var(--g2-5)', borderRadius: 8,
                       background: sortBy === opt.id ? 'var(--info-bg)' : 'var(--glass-1)',
                       color:      sortBy === opt.id ? 'var(--info)' : 'var(--t3)',
                       border:     sortBy === opt.id ? '.5px solid rgba(122,179,255,.4)' : 'var(--bd)',
@@ -766,12 +766,12 @@ export default function DatabaseObjectsScreen() {
 
         {/* Mode hints */}
         {reorderMode && (
-          <div style={{ padding: '8px 16px', fontSize: 'var(--fs-cap1)', color: 'var(--t3)', textAlign: 'center' }}>
+          <div style={{ padding: 'var(--g2) var(--g4)', fontSize: 'var(--fs-cap1)', color: 'var(--t3)', textAlign: 'center' }}>
             {tr('Натисніть ↑ або ↓ щоб змінити позицію обʼєкта')}
           </div>
         )}
         {selectMode && (
-          <div style={{ padding: '6px 16px', fontSize: 'var(--fs-cap1)', color: 'var(--t3)', textAlign: 'center', display: 'flex', justifyContent: 'center', gap: 12 }}>
+          <div style={{ padding: 'var(--g1-5) var(--g4)', fontSize: 'var(--fs-cap1)', color: 'var(--t3)', textAlign: 'center', display: 'flex', justifyContent: 'center', gap: 'var(--g3)' }}>
             <span>{tr('Оберіть обʼєкти для дії')}</span>
             {filtered.length > 0 && (
               <button
@@ -794,7 +794,7 @@ export default function DatabaseObjectsScreen() {
         ) : error && properties.length === 0 ? (
           <RetryState subtitle={error} onRetry={() => loadProperties(screenParams.dbId)} />
         ) : filtered.length === 0 && properties.length === 0 ? (
-          <div className="empty-state" style={{ paddingTop: 24 }}>
+          <div className="empty-state" style={{ paddingTop: 'var(--g6)' }}>
             <div className="empty-ic">🏢</div>
             <div className="empty-h">{tr('Немає обʼєктів')}</div>
             <div className="empty-s">{isOwner ? tr('Додай перший обʼєкт, щоб почати облік') : tr('У цій базі поки немає обʼєктів')}</div>
@@ -808,12 +808,12 @@ export default function DatabaseObjectsScreen() {
             )}
           </div>
         ) : filtered.length === 0 && search ? (
-          <div className="empty-state" style={{ paddingTop: 24 }}>
+          <div className="empty-state" style={{ paddingTop: 'var(--g6)' }}>
             <div className="empty-ic">🔍</div>
             <div className="empty-h">{tr('Нічого не знайдено')}</div>
             <div className="empty-s">{tr('Немає результатів для "{0}"', search)}</div>
             <button
-              style={{ marginTop: 16, padding: '8px 20px', borderRadius: 'var(--r-pill)', background: 'var(--glass-2)', border: 'var(--bd)', color: 'var(--t2)', fontSize: 'var(--fs-foot)', cursor: 'pointer' }}
+              style={{ marginTop: 'var(--g4)', padding: 'var(--g2) var(--g5)', borderRadius: 'var(--r-pill)', background: 'var(--glass-2)', border: 'var(--bd)', color: 'var(--t2)', fontSize: 'var(--fs-foot)', cursor: 'pointer' }}
               onClick={() => setSearch('')}
             >
               {tr('Очистити пошук')}
@@ -822,14 +822,14 @@ export default function DatabaseObjectsScreen() {
         ) : filtered.length === 0 ? (
           // Empty because of the status tab, not search — a status-specific
           // message + a way back to all, instead of the misleading "no results".
-          <div className="empty-state" style={{ paddingTop: 24 }}>
+          <div className="empty-state" style={{ paddingTop: 'var(--g6)' }}>
             <div className="empty-ic">{tab === 'free' ? '🟢' : tab === 'occupied' ? '🔑' : '🏷️'}</div>
             <div className="empty-h">
               {tab === 'free' ? tr('Немає вільних обʼєктів') : tab === 'occupied' ? tr('Немає зайнятих обʼєктів') : tr('Немає обʼєктів на продаж')}
             </div>
             <div className="empty-s">{tr('Усього в базі —')}{' '}{properties.length} {objectsWord(properties.length)}</div>
             <button
-              style={{ marginTop: 16, padding: '8px 20px', borderRadius: 'var(--r-pill)', background: 'var(--glass-2)', border: 'var(--bd)', color: 'var(--t2)', fontSize: 'var(--fs-foot)', cursor: 'pointer' }}
+              style={{ marginTop: 'var(--g4)', padding: 'var(--g2) var(--g5)', borderRadius: 'var(--r-pill)', background: 'var(--glass-2)', border: 'var(--bd)', color: 'var(--t2)', fontSize: 'var(--fs-foot)', cursor: 'pointer' }}
               onClick={() => { hapticSelection(); setTab('all') }}
             >
               {tr('Показати всі')}

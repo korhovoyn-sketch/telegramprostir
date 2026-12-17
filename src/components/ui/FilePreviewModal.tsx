@@ -102,7 +102,7 @@ export default function FilePreviewModal({ url, mime, name, onClose }: FilePrevi
     >
       {/* Top bar */}
       <div style={{
-        display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0,
+        display: 'flex', alignItems: 'center', gap: 'var(--g2-5)', flexShrink: 0,
         padding: 'calc(12px + env(safe-area-inset-top, 0px)) 12px 12px',
         background: 'linear-gradient(to bottom, rgba(0,0,0,.9), transparent)',
       }}>
@@ -138,7 +138,7 @@ export default function FilePreviewModal({ url, mime, name, onClose }: FilePrevi
               zoom
               style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
               fallback={
-                <div role="status" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, color: 'var(--t3)', fontSize: 'var(--fs-foot)' }}>
+                <div role="status" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'var(--g2-5)', color: 'var(--t3)', fontSize: 'var(--fs-foot)' }}>
                   <IconAlertTriangle size={24} />
                   {tr('Не вдалося завантажити фото')}
                 </div>
@@ -163,9 +163,9 @@ export default function FilePreviewModal({ url, mime, name, onClose }: FilePrevi
               background: 'var(--glass-2)',
               backdropFilter: 'blur(20px)',
               WebkitBackdropFilter: 'blur(20px)',
-              borderRadius: 20, padding: '28px 24px',
+              borderRadius: 20, padding: '28px var(--g6)',
               border: '.5px solid rgba(255,255,255,.15)',
-              display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16,
+              display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'var(--g4)',
             }}
           >
             <div style={{
@@ -179,7 +179,7 @@ export default function FilePreviewModal({ url, mime, name, onClose }: FilePrevi
             </div>
             <div style={{ textAlign: 'center' }}>
               <div style={{
-                fontSize: 'var(--fs-sub)', fontWeight: 'var(--fw-bold)', color: 'var(--t1)', marginBottom: 6,
+                fontSize: 'var(--fs-sub)', fontWeight: 'var(--fw-bold)', color: 'var(--t1)', marginBottom: 'var(--g1-5)',
                 wordBreak: 'break-all', lineHeight: 1.4,
               }}>
                 {name}
@@ -188,12 +188,12 @@ export default function FilePreviewModal({ url, mime, name, onClose }: FilePrevi
                 {isPdf ? tr('PDF документ') : tr('Word документ')}
               </div>
             </div>
-            <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 'var(--g2-5)' }}>
               <button
                 onClick={handleOpen}
                 style={{
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-                  width: '100%', padding: '14px 20px', borderRadius: 14,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 'var(--g2)',
+                  width: '100%', padding: '14px var(--g5)', borderRadius: 14,
                   background: 'linear-gradient(135deg,rgba(122,179,255,.25),rgba(167,139,250,.25))',
                   border: '.5px solid rgba(122,179,255,.4)',
                   color: 'var(--info)', fontSize: 'var(--fs-sub)', fontWeight: 'var(--fw-semi)', cursor: 'pointer',
@@ -206,8 +206,8 @@ export default function FilePreviewModal({ url, mime, name, onClose }: FilePrevi
               <button
                 onClick={handleDownload}
                 style={{
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-                  width: '100%', padding: '13px 20px', borderRadius: 14,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 'var(--g2)',
+                  width: '100%', padding: '13px var(--g5)', borderRadius: 14,
                   background: 'var(--glass-0)',
                   border: '.5px solid rgba(255,255,255,.18)',
                   color: 'var(--t2)', fontSize: 'var(--fs-note)', fontWeight: 'var(--fw-med)', cursor: 'pointer',

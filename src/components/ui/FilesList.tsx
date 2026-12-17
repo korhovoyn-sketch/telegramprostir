@@ -125,13 +125,13 @@ export default function FilesList({ propertyId, isOwner }: FilesListProps) {
     <>
       {/* ── Section header ── */}
       <div className="over">
-        <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}>
           <IconFile size={14} color="var(--violet)" />
           {tr('Файли')}
           {files.length > 0 && (
             <span style={{
               fontSize: 'var(--fs-cap2)', fontWeight: 'var(--fw-semi)', color: 'var(--t3)',
-              background: 'var(--glass-2)', borderRadius: 8, padding: '1px 6px',
+              background: 'var(--glass-2)', borderRadius: 8, padding: '1px var(--g1-5)',
             }}>
               {files.length}/{maxFiles}
             </span>
@@ -141,11 +141,11 @@ export default function FilesList({ propertyId, isOwner }: FilesListProps) {
           <button
             onClick={() => fileInputRef.current?.click()}
             style={{
-              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4,
+              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 'var(--g1)',
               background: 'var(--info-bg)',
               border: '.5px solid rgba(122,179,255,.3)',
               // minHeight — комфортна ціль тапу (було 22px, нижче за WCAG-мінімум)
-              borderRadius: 'var(--r-xs)', padding: '0 12px', minHeight: 32,
+              borderRadius: 'var(--r-xs)', padding: '0 var(--g3)', minHeight: 32,
               color: 'var(--info)', fontSize: 'var(--fs-cap1)', fontWeight: 'var(--fw-semi)', cursor: 'pointer',
             }}
           >
@@ -165,10 +165,10 @@ export default function FilesList({ propertyId, isOwner }: FilesListProps) {
           className={`drop-zone${docDrop.dropping ? ' dropping' : ''}`}
           {...docDrop.dropProps}
           style={{
-            margin: '0 12px 16px',
+            margin: '0 var(--g3) var(--g4)',
             border: '.5px dashed rgba(255,255,255,.18)',
-            borderRadius: 'var(--r-md)', padding: '18px 16px',
-            display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8,
+            borderRadius: 'var(--r-md)', padding: '18px var(--g4)',
+            display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'var(--g2)',
           }}
         >
           <IconCloudUpload size={26} color="var(--t4)" />
@@ -181,10 +181,10 @@ export default function FilesList({ propertyId, isOwner }: FilesListProps) {
             <button
               onClick={() => fileInputRef.current?.click()}
               style={{
-                marginTop: 4, background: 'var(--glass-2)', border: 'var(--bd)',
+                marginTop: 'var(--g1)', background: 'var(--glass-2)', border: 'var(--bd)',
                 borderRadius: 'var(--r-pill)', color: 'var(--t1)',
-                fontSize: 'var(--fs-foot)', fontWeight: 'var(--fw-semi)', padding: '8px 20px', cursor: 'pointer',
-                display: 'flex', alignItems: 'center', gap: 6,
+                fontSize: 'var(--fs-foot)', fontWeight: 'var(--fw-semi)', padding: 'var(--g2) var(--g5)', cursor: 'pointer',
+                display: 'flex', alignItems: 'center', gap: 'var(--g1-5)',
               }}
             >
               <IconPlus size={14} />{tr('Завантажити файл')}
@@ -195,7 +195,7 @@ export default function FilesList({ propertyId, isOwner }: FilesListProps) {
 
       {/* ── Skeleton ── */}
       {loading && (
-        <div style={{ margin: '0 12px 16px', display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <div style={{ margin: '0 var(--g3) var(--g4)', display: 'flex', flexDirection: 'column', gap: 'var(--g1-5)' }}>
           {[1, 2].map(i => (
             <div key={i} className="skel" style={{ height: 58, borderRadius: 'var(--r-sm)' }} />
           ))}
@@ -207,12 +207,12 @@ export default function FilesList({ propertyId, isOwner }: FilesListProps) {
         <div
           className={`drop-zone${docDrop.dropping ? ' dropping' : ''}`}
           {...docDrop.dropProps}
-          style={{ margin: '0 12px 16px', display: 'flex', flexDirection: 'column', gap: 6 }}
+          style={{ margin: '0 var(--g3) var(--g4)', display: 'flex', flexDirection: 'column', gap: 'var(--g1-5)' }}
         >
           {files.map(file => (
             <div key={file.id} style={{
-              display: 'flex', alignItems: 'center', gap: 10,
-              padding: '9px 12px', borderRadius: 'var(--r-sm)',
+              display: 'flex', alignItems: 'center', gap: 'var(--g2-5)',
+              padding: '9px var(--g3)', borderRadius: 'var(--r-sm)',
               background: 'var(--glass-1)', border: 'var(--bd)',
             }}>
               <FileBadge mime={file.mime_type} />
@@ -267,14 +267,14 @@ export default function FilesList({ propertyId, isOwner }: FilesListProps) {
           {/* Upload progress row */}
           {uploading && uploadProgress && (
             <div style={{
-              display: 'flex', alignItems: 'center', gap: 10,
-              padding: '10px 12px', borderRadius: 'var(--r-sm)',
+              display: 'flex', alignItems: 'center', gap: 'var(--g2-5)',
+              padding: 'var(--g2-5) var(--g3)', borderRadius: 'var(--r-sm)',
               background: 'var(--info-bg)',
               border: '.5px solid rgba(122,179,255,.25)',
             }}>
               <div className="loader" style={{ width: 16, height: 16, borderWidth: 2, flexShrink: 0 }} />
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 'var(--fs-cap1)', fontWeight: 'var(--fw-semi)', color: 'var(--info)', marginBottom: 4 }}>
+                <div style={{ fontSize: 'var(--fs-cap1)', fontWeight: 'var(--fw-semi)', color: 'var(--info)', marginBottom: 'var(--g1)' }}>
                   {tr('Завантаження')}{' '}{uploadProgress.done + 1}/{uploadProgress.total}
                 </div>
                 {currentUploadFile && (
@@ -283,7 +283,7 @@ export default function FilesList({ propertyId, isOwner }: FilesListProps) {
                   </div>
                 )}
                 {/* Progress bar */}
-                <div style={{ marginTop: 6, height: 3, borderRadius: 2, background: 'var(--glass-2)' }}>
+                <div style={{ marginTop: 'var(--g1-5)', height: 3, borderRadius: 2, background: 'var(--glass-2)' }}>
                   <div style={{
                     height: '100%', borderRadius: 2,
                     background: 'linear-gradient(90deg,#7AB3FF,#a78bfa)',
@@ -300,8 +300,8 @@ export default function FilesList({ propertyId, isOwner }: FilesListProps) {
             <button
               onClick={() => fileInputRef.current?.click()}
               style={{
-                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-                padding: '9px 12px', borderRadius: 'var(--r-sm)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 'var(--g1-5)',
+                padding: '9px var(--g3)', borderRadius: 'var(--r-sm)',
                 border: '.5px dashed rgba(255,255,255,.2)',
                 background: 'transparent', color: 'var(--t3)',
                 fontSize: 'var(--fs-foot)', fontWeight: 'var(--fw-med)', cursor: 'pointer',
@@ -312,7 +312,7 @@ export default function FilesList({ propertyId, isOwner }: FilesListProps) {
           )}
 
           {files.length >= maxFiles && (
-            <div style={{ fontSize: 'var(--fs-cap2)', color: 'var(--t3)', textAlign: 'center', padding: '4px 0 2px' }}>
+            <div style={{ fontSize: 'var(--fs-cap2)', color: 'var(--t3)', textAlign: 'center', padding: 'var(--g1) 0 2px' }}>
               {tr('Досягнуто ліміту {0} файлів', maxFiles)}
             </div>
           )}

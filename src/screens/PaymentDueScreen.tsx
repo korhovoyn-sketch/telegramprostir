@@ -170,7 +170,7 @@ export default function PaymentDueScreen() {
       <Header title={tr('Сума за період')} subtitle={subtitle} backLabel={tr('Назад')} />
 
       <div className="body has-flow-cta" onFocusCapture={scrollFocusedIntoView}>
-        <div style={{ margin: '0 12px 16px' }}>
+        <div style={{ margin: '0 var(--g3) var(--g4)' }}>
           <div className="fld">
             <div className="fld-l">{tr('Сума до сплати за період')}</div>
             <div className="fld-v">

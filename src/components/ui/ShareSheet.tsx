@@ -181,7 +181,7 @@ export default function ShareSheet({ open, kind, id, name, shareText, onClose }:
   return (
     <ActionSheet open={open} title={resolvedName ?? latchedName} subtitle={tr('Поділитися')} onClose={onClose}>
       {/* QR + link */}
-      <div className="qr-hero glass-s" style={{ margin: '0 0 12px' }}>
+      <div className="qr-hero glass-s" style={{ margin: '0 0 var(--g3)' }}>
         <div className="qr-wrap">
           {!loading && url ? (
             <>
@@ -227,7 +227,7 @@ export default function ShareSheet({ open, kind, id, name, shareText, onClose }:
           вгорі, а sticky-дно тут займали б кнопки шаринга над небезпечними
           рядками керування. Клас — з `modalBtnClass`, інакше «У Telegram»
           лишається без заливки (див. коментар до хелпера в ActionSheet). */}
-      <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
+      <div style={{ display: 'flex', gap: 'var(--g2)', marginBottom: 'var(--g3)' }}>
         <button className={`${modalBtnClass('secondary')} sm`} disabled={loading || !url || isExpired} onClick={handleCopy}>
           {tr('Скопіювати')}
         </button>
@@ -245,7 +245,7 @@ export default function ShareSheet({ open, kind, id, name, shareText, onClose }:
             {isExpired ? tr('закінчився') : expiresAt ? tr('до {0}', formatLeaseDate(expiresAt)) : tr('безстрокове')}
           </span>
         </div>
-        <div style={{ padding: '10px 14px 12px' }}>
+        <div style={{ padding: 'var(--g2-5) 14px var(--g3)' }}>
           <div className="fr-seg">
             {([
               { label: tr('7 днів'),  action: 'set_expiry' as const,   days: 7,          on: daysLeft !== null && daysLeft > 0 && daysLeft <= 7 },
@@ -273,7 +273,7 @@ export default function ShareSheet({ open, kind, id, name, shareText, onClose }:
       </div>
 
       {/* Management */}
-      <div className="sheet-group" style={{ marginBottom: 16 }}>
+      <div className="sheet-group" style={{ marginBottom: 'var(--g4)' }}>
         <button type="button" className="sheet-row" disabled={busy} onClick={() => askManage('rotate')}>
           <span className="sheet-ic"><IconRefresh size={16} /></span>
           <span className="sheet-lbl">{tr('Оновити посилання')}</span>

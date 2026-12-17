@@ -133,7 +133,7 @@ export default function QRScannerScreen() {
     <div className="scr" style={{ background: '#000' }}>
       <Header title={tr('Сканер QR')} backLabel={tr('Назад')} />
 
-      <div className="col-read" onFocusCapture={scrollFocusedIntoView} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '0 32px', gap: 24 }}>
+      <div className="col-read" onFocusCapture={scrollFocusedIntoView} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '0 var(--g8)', gap: 'var(--g6)' }}>
         {/* Scanner frame */}
         <div style={{ position: 'relative', width: 240, height: 240 }}>
           <div style={{
@@ -180,7 +180,7 @@ export default function QRScannerScreen() {
         </div>
 
         <div style={{ textAlign: 'center' }}>
-          <div style={{ color: 'var(--t1)', fontWeight: 'var(--fw-semi)', fontSize: 'var(--fs-call)', marginBottom: 6 }}>
+          <div style={{ color: 'var(--t1)', fontWeight: 'var(--fw-semi)', fontSize: 'var(--fs-call)', marginBottom: 'var(--g1-5)' }}>
             {tr('Відскануйте QR-код')}
           </div>
           <div style={{ color: 'var(--t3)', fontSize: 'var(--fs-foot)' }}>
@@ -189,9 +189,9 @@ export default function QRScannerScreen() {
         </div>
 
         {/* Manual input — accepts URL, db_ prefix, or raw token */}
-        <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 'var(--g2-5)' }}>
           <div style={{ color: 'var(--t3)', fontSize: 'var(--fs-cap1)', textAlign: 'center' }}>{tr('або вставте посилання / токен')}</div>
-          <div style={{ display: 'flex', gap: 8 }}>
+          <div style={{ display: 'flex', gap: 'var(--g2)' }}>
             <input
               aria-label={tr('Код запрошення')}
               type="text"
@@ -227,7 +227,7 @@ export default function QRScannerScreen() {
               disabled={submitting || !manualToken.trim()}
               style={{
                 height: 44,
-                paddingInline: 16,
+                paddingInline: 'var(--g4)',
                 borderRadius: 12,
                 background: submitting ? 'rgba(167,139,250,.3)' : 'rgba(167,139,250,.85)',
                 border: 'none',

@@ -147,7 +147,7 @@ export default function RealtorDashboardScreen() {
         ) : loadError && subscriptions.length === 0 && memberDatabases.length === 0 ? (
           <RetryState subtitle={loadError} onRetry={load} />
         ) : filtered.length === 0 && filteredMemberDbs.length === 0 ? (
-          <div className="empty-state" style={{ paddingTop: 32 }}>
+          <div className="empty-state" style={{ paddingTop: 'var(--g8)' }}>
             <div className="empty-ic">🏢</div>
             <div className="empty-h">
               {search ? tr('Нічого не знайдено') : tr('Немає підписок')}

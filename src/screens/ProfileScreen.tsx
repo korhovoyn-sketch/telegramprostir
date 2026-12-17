@@ -178,7 +178,7 @@ export default function ProfileScreen() {
 
       <div className="body" onFocusCapture={scrollFocusedIntoView}>
         {/* Profile card */}
-        <div className="profile-c glass-s" style={{ margin: '0 12px 12px' }}>
+        <div className="profile-c glass-s" style={{ margin: '0 var(--g3) var(--g3)' }}>
           <div className="profile-av">{initials}</div>
           <div className="profile-mn">
             <div className="profile-n">{user.first_name} {user.last_name}</div>
@@ -220,26 +220,26 @@ export default function ProfileScreen() {
         )}
 
         {/* Contacts */}
-        <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><IconMail size={14} color="var(--info)" />{tr('Контакти')}</span></div>
-        <div className="fg glass-s" style={{ margin: '0 12px 16px' }}>
+        <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconMail size={14} color="var(--info)" />{tr('Контакти')}</span></div>
+        <div className="fg glass-s" style={{ margin: '0 var(--g3) var(--g4)' }}>
           <div className="fr">
             <IconMail size={16} color="var(--t3)" />
-            <span className="fr-l" style={{ marginLeft: 6 }}>Email</span>
+            <span className="fr-l" style={{ marginLeft: 'var(--g1-5)' }}>Email</span>
             <input aria-label="Email" ref={emailRef} className="fr-i" type="email" autoComplete="email" maxLength={EMAIL_MAX} placeholder={tr('Не вказано')} defaultValue={user.email ?? ''} onBlur={(e) => void saveContact('email', e.target.value)} />
           </div>
           <div className="fr">
             <IconPhone size={16} color="var(--t3)" />
-            <span className="fr-l" style={{ marginLeft: 6 }}>{tr('Телефон')}</span>
+            <span className="fr-l" style={{ marginLeft: 'var(--g1-5)' }}>{tr('Телефон')}</span>
             <input aria-label={tr('Телефон')} ref={phoneRef} className="fr-i" type="tel" inputMode="tel" autoComplete="tel" maxLength={PHONE_MAX} placeholder={tr('Не вказано')} defaultValue={user.phone ?? ''} onBlur={(e) => void saveContact('phone', e.target.value)} />
           </div>
         </div>
 
         {/* Settings */}
-        <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><IconAdjustments size={14} color="var(--violet)" />{tr('Налаштування')}</span></div>
-        <div className="fg glass-s" style={{ margin: '0 12px 16px' }}>
+        <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconAdjustments size={14} color="var(--violet)" />{tr('Налаштування')}</span></div>
+        <div className="fg glass-s" style={{ margin: '0 var(--g3) var(--g4)' }}>
           <div className="fr">
             <IconLanguage size={16} color="var(--t3)" />
-            <span className="fr-l" style={{ marginLeft: 6 }}>{tr('Мова')}</span>
+            <span className="fr-l" style={{ marginLeft: 'var(--g1-5)' }}>{tr('Мова')}</span>
             <div className="fr-seg" style={{ maxWidth: 130, opacity: savingLang ? 0.5 : 1, pointerEvents: savingLang ? 'none' : 'auto' }}>
               {(['uk', 'en'] as const).map(lang => (
                 <button
@@ -258,7 +258,7 @@ export default function ProfileScreen() {
           </div>
           <div className="fr">
             <IconCurrencyDollar size={16} color="var(--t3)" />
-            <span className="fr-l" style={{ marginLeft: 6 }}>{tr('Валюта')}</span>
+            <span className="fr-l" style={{ marginLeft: 'var(--g1-5)' }}>{tr('Валюта')}</span>
             <div className="fr-seg" style={{ maxWidth: 180, opacity: savingCur ? 0.5 : 1, pointerEvents: savingCur ? 'none' : 'auto' }}>
               {(['USD', 'UAH', 'EUR'] as const).map(cur => (
                 <button
@@ -276,28 +276,28 @@ export default function ProfileScreen() {
         </div>
 
         {/* Notifications */}
-        <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><IconBell size={14} color="#fbbf24" />{tr('Сповіщення')}</span></div>
-        <div className="fg glass-s" style={{ margin: '0 12px 16px' }}>
+        <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconBell size={14} color="#fbbf24" />{tr('Сповіщення')}</span></div>
+        <div className="fg glass-s" style={{ margin: '0 var(--g3) var(--g4)' }}>
           <div className="fr">
-            <span className="fr-l" style={{ display: 'flex', alignItems: 'center', gap: 6 }}><IconBellRing size={14} color="var(--t3)" />Telegram Push</span>
+            <span className="fr-l" style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconBellRing size={14} color="var(--t3)" />Telegram Push</span>
             <Toggle value={pushEnabled} onChange={handlePushToggle} />
           </div>
           <div className="fr">
-            <span className="fr-l" style={{ display: 'flex', alignItems: 'center', gap: 6 }}><IconChartLine size={14} color="var(--t3)" />{tr('Щотижневий звіт')}</span>
+            <span className="fr-l" style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconChartLine size={14} color="var(--t3)" />{tr('Щотижневий звіт')}</span>
             <Toggle value={weeklyReport} onChange={handleWeeklyToggle} />
           </div>
           <div className="fr">
-            <span className="fr-l" style={{ display: 'flex', alignItems: 'center', gap: 6 }}><IconEye size={14} color="var(--t3)" />{tr('Нові перегляди')}</span>
+            <span className="fr-l" style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconEye size={14} color="var(--t3)" />{tr('Нові перегляди')}</span>
             <Toggle value={newViews} onChange={handleNewViewsToggle} />
           </div>
         </div>
 
         {/* Privacy */}
         {phoneOptAvailable && (<>
-        <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><IconEye size={14} color="var(--info)" />{tr('Приватність')}</span></div>
-        <div className="fg glass-s" style={{ margin: '0 12px 16px' }}>
+        <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconEye size={14} color="var(--info)" />{tr('Приватність')}</span></div>
+        <div className="fg glass-s" style={{ margin: '0 var(--g3) var(--g4)' }}>
           <div className="fr">
-            <span className="fr-l" style={{ display: 'flex', alignItems: 'center', gap: 6 }}><IconPhone size={14} color="var(--t3)" />{tr('Показувати телефон на публічних сторінках')}</span>
+            <span className="fr-l" style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconPhone size={14} color="var(--t3)" />{tr('Показувати телефон на публічних сторінках')}</span>
             <Toggle value={publicPhone} onChange={handlePublicPhoneToggle} />
           </div>
           <div style={{ padding: '0 var(--pad-card) var(--pad-card)', fontSize: 'var(--fs-cap1)', color: 'var(--t4)' }}>
@@ -307,8 +307,8 @@ export default function ProfileScreen() {
         </>)}
 
         {/* Support */}
-        <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><IconMessage size={14} color="var(--info)" />{tr('Підтримка')}</span></div>
-        <div className="fg glass-s" style={{ margin: '0 12px 16px' }}>
+        <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconMessage size={14} color="var(--info)" />{tr('Підтримка')}</span></div>
+        <div className="fg glass-s" style={{ margin: '0 var(--g3) var(--g4)' }}>
           <div
             className="fr fr-tap" style={{ cursor: 'pointer' }}
             onClick={() => window.Telegram?.WebApp?.openTelegramLink(`https://t.me/${TG_BOT}`)}
@@ -338,12 +338,12 @@ export default function ProfileScreen() {
 
         {/* Юридичні документи мають лишатись досяжними і ПІСЛЯ входу — на
             welcome-екрані користувач їх уже не побачить. */}
-        <div style={{ textAlign: 'center', fontSize: 'var(--fs-cap1)', paddingTop: 4, display: 'flex', justifyContent: 'center', gap: 14 }}>
+        <div style={{ textAlign: 'center', fontSize: 'var(--fs-cap1)', paddingTop: 'var(--g1)', display: 'flex', justifyContent: 'center', gap: 14 }}>
           <a href="/privacy/" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--t3)', textDecoration: 'none' }}>{tr('Конфіденційність')}</a>
           <a href="/terms/" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--t3)', textDecoration: 'none' }}>{tr('Умови')}</a>
         </div>
 
-        <div className="num" style={{ textAlign: 'center', fontSize: 'var(--fs-cap1)', color: 'var(--t4)', paddingTop: 10, paddingBottom: 80 }}>
+        <div className="num" style={{ textAlign: 'center', fontSize: 'var(--fs-cap1)', color: 'var(--t4)', paddingTop: 'var(--g2-5)', paddingBottom: 80 }}>
           prostir v1.0.0 · {process.env.NEXT_PUBLIC_BUILD_SHA}
         </div>
       </div>

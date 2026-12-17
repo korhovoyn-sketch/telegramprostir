@@ -113,7 +113,7 @@ export default function ExportScreen() {
       <div className="body">
         {/* Format */}
         <div className="over">
-          <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}>
             <IconFileExport size={14} color="var(--info)" />{tr('Формат файлу')}
           </span>
         </div>
@@ -139,8 +139,8 @@ export default function ExportScreen() {
         {/* Template — PDF only */}
         {format === 'pdf' && (
           <>
-            <div className="over" style={{ marginTop: 8 }}>
-              <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <div className="over" style={{ marginTop: 'var(--g2)' }}>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}>
                 <IconFile size={14} color="#fb923c" />{tr('Стиль PDF')}
               </span>
             </div>
@@ -161,7 +161,7 @@ export default function ExportScreen() {
                     <div className="tmpl-bar" style={{ width: '80%', background: rgbCss(t.tx3) }} />
                     <div className="tmpl-bar" style={{ width: '60%', background: rgbCss(t.tx3) }} />
                     <div className="tmpl-block" style={{ background: rgbCss(t.card), border: `.5px solid ${rgbCss(t.border)}` }} />
-                    <div className="tmpl-bar" style={{ width: '70%', marginTop: 4, background: rgbCss(t.tx3) }} />
+                    <div className="tmpl-bar" style={{ width: '70%', marginTop: 'var(--g1)', background: rgbCss(t.tx3) }} />
                     <div className="tmpl-bar" style={{ width: '45%', background: rgbCss(t.tx3) }} />
                   </div>
                   <div className="tmpl-l">{t.label}</div>
@@ -172,12 +172,12 @@ export default function ExportScreen() {
         )}
 
         {/* Options */}
-        <div className="over" style={{ marginTop: 8 }}>
-          <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        <div className="over" style={{ marginTop: 'var(--g2)' }}>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}>
             <IconAdjustments size={14} color="var(--violet)" />{tr('Налаштування')}
           </span>
         </div>
-        <div className="fg glass-s" style={{ margin: '0 12px 16px' }}>
+        <div className="fg glass-s" style={{ margin: '0 var(--g3) var(--g4)' }}>
           <div className="fr">
             <span className="fr-l">{tr('Тільки вільні обʼєкти')}</span>
             <Toggle value={onlyFree} onChange={setOnlyFree} />
@@ -192,8 +192,8 @@ export default function ExportScreen() {
 
         {/* Preview hint */}
         <div style={{
-          margin: '0 12px 16px',
-          padding: '12px 14px',
+          margin: '0 var(--g3) var(--g4)',
+          padding: 'var(--g3) 14px',
           borderRadius: 12,
           background: 'rgba(90,200,250,.08)',
           border: '0.5px solid rgba(90,200,250,.25)',

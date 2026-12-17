@@ -205,7 +205,7 @@ export default function DatabaseListScreen() {
 
         {/* Cross-database property search results */}
         {showPropResults && (
-          <div style={{ marginBottom: 8 }}>
+          <div style={{ marginBottom: 'var(--g2)' }}>
             <div className="over">
               <span>{tr('Обʼєкти по всіх базах')}</span>
               {propSearching
@@ -216,15 +216,15 @@ export default function DatabaseListScreen() {
               }
             </div>
             {propSearching ? (
-              <div style={{ padding: '8px 16px' }}>
+              <div style={{ padding: 'var(--g2) var(--g4)' }}>
                 <div className="skel" style={{ height: 44, borderRadius: 'var(--r-xs)' }} />
               </div>
             ) : propError ? (
-              <div style={{ padding: '8px 16px', fontSize: 'var(--fs-foot)', color: 'var(--t3)' }}>
+              <div style={{ padding: 'var(--g2) var(--g4)', fontSize: 'var(--fs-foot)', color: 'var(--t3)' }}>
                 {tr('Пошук не вдався — перевірте зʼєднання. Це НЕ означає, що обʼєкта немає.')}
               </div>
             ) : propResults.length === 0 ? (
-              <div style={{ padding: '8px 16px', fontSize: 'var(--fs-foot)', color: 'var(--t3)' }}>{tr('Нічого не знайдено')}</div>
+              <div style={{ padding: 'var(--g2) var(--g4)', fontSize: 'var(--fs-foot)', color: 'var(--t3)' }}>{tr('Нічого не знайдено')}</div>
             ) : (
               <div className="list">
                 {propResults.map(p => {
@@ -253,7 +253,7 @@ export default function DatabaseListScreen() {
             )}
             {/* Divider before DB results */}
             {filtered.length > 0 && (
-              <div className="over" style={{ marginTop: 4 }}><span>{tr('Бази')}</span></div>
+              <div className="over" style={{ marginTop: 'var(--g1)' }}><span>{tr('Бази')}</span></div>
             )}
           </div>
         )}
@@ -264,13 +264,13 @@ export default function DatabaseListScreen() {
         ) : error && databases.length === 0 ? (
           <RetryState subtitle={error} onRetry={loadDatabases} />
         ) : !showPropResults && filtered.length === 0 && search ? (
-          <div className="empty-state" style={{ paddingTop: 32 }}>
+          <div className="empty-state" style={{ paddingTop: 'var(--g8)' }}>
             <div className="empty-ic">🔍</div>
             <div className="empty-h">{tr('Нічого не знайдено')}</div>
             <div className="empty-s">{tr('Немає баз за запитом "{0}"', search)}</div>
           </div>
         ) : filtered.length === 0 && !showPropResults ? (
-          <div className="empty-state" style={{ paddingTop: 32 }}>
+          <div className="empty-state" style={{ paddingTop: 'var(--g8)' }}>
             <div className="empty-ic">🏢</div>
             <div className="empty-h">{tr('Немає баз')}</div>
             <div className="empty-s">{tr('Створи першу базу обʼєктів')}</div>

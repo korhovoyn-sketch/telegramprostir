@@ -453,7 +453,7 @@ export default function PaymentCalendarScreen() {
         ) : activeTab === 'current' && occupied.length === 0 ? (
           // Лише на вкладці «Поточні»: архів — історія, і він лишається
           // досяжним, навіть коли зараз не здано нічого.
-          <div className="empty-state" style={{ paddingTop: 32 }}>
+          <div className="empty-state" style={{ paddingTop: 'var(--g8)' }}>
             <div className="empty-ic">📅</div>
             <div className="empty-h">{tr('Немає орендованих обʼєктів')}</div>
             <div className="empty-s">{tr('Встановіть орендарів для відстеження платежів')}</div>
@@ -462,7 +462,7 @@ export default function PaymentCalendarScreen() {
         ) : activeTab === 'current' ? (
           <div key="current" className="tab-content-anim">
             {/* Horizon selector + filter toggle */}
-            <div style={{ margin: '0 12px 8px', display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+            <div style={{ margin: '0 var(--g3) var(--g2)', display: 'flex', alignItems: 'center', gap: 'var(--g1-5)', flexWrap: 'wrap' }}>
               <span style={{ fontSize: 'var(--fs-cap1)', color: 'var(--t3)', flexShrink: 0 }}>{tr('Показати:')}</span>
               {([1, 2, 3, 6] as MonthCount[]).map(n => (
                 <button
@@ -470,7 +470,7 @@ export default function PaymentCalendarScreen() {
                   className="range-chip"
                   onClick={() => setMonthsAhead(n)}
                   style={{
-                    padding: '9px 10px', borderRadius: 8,
+                    padding: '9px var(--g2-5)', borderRadius: 8,
                     background: monthsAhead === n ? 'var(--info-bg)' : 'var(--glass-1)',
                     color:      monthsAhead === n ? 'var(--info)' : 'var(--t3)',
                     border:     monthsAhead === n ? '.5px solid rgba(122,179,255,.4)' : 'var(--bd)',
@@ -484,7 +484,7 @@ export default function PaymentCalendarScreen() {
                 className="range-chip"
                 onClick={() => setShowOnlyUnpaid(v => !v)}
                 style={{
-                  marginLeft: 'auto', padding: '9px 10px', borderRadius: 8,
+                  marginLeft: 'auto', padding: '9px var(--g2-5)', borderRadius: 8,
                   background: showOnlyUnpaid ? 'var(--err-bg)' : 'var(--glass-1)',
                   color:      showOnlyUnpaid ? 'var(--err)'              : 'var(--t3)',
                   border:     showOnlyUnpaid ? '.5px solid rgba(255,107,97,.4)' : 'var(--bd)',
@@ -501,7 +501,7 @@ export default function PaymentCalendarScreen() {
             {arrears.length > 0 && (
               <div>
                 <div className="over">
-                  <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}>
                     <IconAlertTriangle size={14} color="var(--err)" />
                     {tr('Заборгованість')}
                   </span>
@@ -509,7 +509,7 @@ export default function PaymentCalendarScreen() {
                     {arrears.length}
                   </span>
                 </div>
-                <div className="list" style={{ marginBottom: 12 }}>
+                <div className="list" style={{ marginBottom: 'var(--g3)' }}>
                   {arrears.map(item => (
                     <PaymentItemCard
                       key={`${item.property.id}-${item.dueDate}`}
@@ -534,7 +534,7 @@ export default function PaymentCalendarScreen() {
               (section.items.length > 0 || section.totalCount > 0) && (
                 <div key={section.label}>
                   <div className="over">
-                    <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}>
                       {section.isFirst
                         ? <IconCalendar size={14} color="var(--info)" />
                         : <IconClock size={14} color="var(--t3)" />
@@ -554,7 +554,7 @@ export default function PaymentCalendarScreen() {
                       </span>
                     )}
                   </div>
-                  <div className="list" style={{ marginBottom: 12 }}>
+                  <div className="list" style={{ marginBottom: 'var(--g3)' }}>
                     {section.items.map(item => (
                       <PaymentItemCard
                         key={`${item.property.id}-${item.dueDate}`}
@@ -571,7 +571,7 @@ export default function PaymentCalendarScreen() {
                       />
                     ))}
                     {section.items.length === 0 && section.paidCount === section.totalCount && section.totalCount > 0 && (
-                      <div className="pay-card" style={{ padding: '12px 14px', textAlign: 'center', fontSize: 'var(--fs-foot)', color: 'var(--ok-fg)', fontWeight: 'var(--fw-semi)' }}>
+                      <div className="pay-card" style={{ padding: 'var(--g3) 14px', textAlign: 'center', fontSize: 'var(--fs-foot)', color: 'var(--ok-fg)', fontWeight: 'var(--fw-semi)' }}>
                         <IconCheck size={14} /> {tr('Всі платежі за цей місяць підтверджено')}
                       </div>
                     )}
@@ -588,12 +588,12 @@ export default function PaymentCalendarScreen() {
             {propsWithoutSchedule.length > 0 && (
               <>
                 <div className="over">
-                  <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><IconFile size={14} color="#fb923c" />{tr('Немає розкладу')}</span>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconFile size={14} color="#fb923c" />{tr('Немає розкладу')}</span>
                   <span className="over-a">{propsWithoutSchedule.length} {objectsWord(propsWithoutSchedule.length)}</span>
                 </div>
-                <div className="list" style={{ marginBottom: 12 }}>
+                <div className="list" style={{ marginBottom: 'var(--g3)' }}>
                   {propsWithoutSchedule.map(prop => (
-                    <div key={prop.id} className="glass-s" style={{ borderRadius: 'var(--r-md)', padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <div key={prop.id} className="glass-s" style={{ borderRadius: 'var(--r-md)', padding: 'var(--g3) 14px', display: 'flex', alignItems: 'center', gap: 'var(--g2-5)' }}>
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ fontSize: 'var(--fs-note)', fontWeight: 'var(--fw-semi)', color: 'var(--t1)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{prop.name}</div>
                         {prop.tenant_name && <div style={{ fontSize: 'var(--fs-cap1)', color: 'var(--t3)', marginTop: 2 }}>{prop.tenant_name}</div>}
@@ -607,7 +607,7 @@ export default function PaymentCalendarScreen() {
                            градієнтом, що світлішає донизу); лікує щільніша
                            темна підкладка — той самий рецепт, що підняв
                            `.obj-tot-*` і первинну кнопку. */
-                        style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 5, padding: '6px 12px', borderRadius: 'var(--r-pill)', background: 'var(--glass-off)', border: '.5px solid var(--info-bd)', color: 'var(--info-fg)', fontSize: 'var(--fs-cap1)', fontWeight: 'var(--fw-semi)', cursor: 'pointer', whiteSpace: 'nowrap' }}
+                        style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 5, padding: 'var(--g1-5) var(--g3)', borderRadius: 'var(--r-pill)', background: 'var(--glass-off)', border: '.5px solid var(--info-bd)', color: 'var(--info-fg)', fontSize: 'var(--fs-cap1)', fontWeight: 'var(--fw-semi)', cursor: 'pointer', whiteSpace: 'nowrap' }}
                       >
                         <IconPlus size={12} /> {tr('Налаштувати')}
                       </button>
@@ -618,7 +618,7 @@ export default function PaymentCalendarScreen() {
             )}
 
             {monthSections.every(s => s.items.length === 0 && s.totalCount === 0) && propsWithoutSchedule.length === 0 && (
-              <div className="empty-state" style={{ paddingTop: 24 }}>
+              <div className="empty-state" style={{ paddingTop: 'var(--g6)' }}>
                 <div className="empty-ic">📅</div>
                 <div className="empty-h">{tr('Платежів немає')}</div>
                 <div className="empty-s">{tr('Всі розклади налаштовано — тут зʼявляться майбутні платежі')}</div>
@@ -637,7 +637,7 @@ export default function PaymentCalendarScreen() {
                 onRetry={() => { setArchiveError(false); setArchiveLoaded(false) }}
               />
             ) : archiveRecords.length === 0 ? (
-              <div className="empty-state" style={{ paddingTop: 32 }}>
+              <div className="empty-state" style={{ paddingTop: 'var(--g8)' }}>
                 <div className="empty-ic">🗂</div>
                 <div className="empty-h">{tr('Архів порожній')}</div>
                 <div className="empty-s">{tr('Підтверджені платежі зʼявляться тут')}</div>
@@ -646,8 +646,8 @@ export default function PaymentCalendarScreen() {
               <>
                 {/* Archive total card */}
                 {archiveTotal > 0 && (
-                  <div style={{ margin: '0 12px 4px', padding: '14px 16px', borderRadius: 'var(--r-md)', background: 'var(--ok-bg)', border: '.5px solid var(--ok-bd)' }}>
-                    <div style={{ fontSize: 'var(--fs-cap1)', color: 'var(--t3)', marginBottom: 4 }}>{tr('Всього отримано за весь час')}</div>
+                  <div style={{ margin: '0 var(--g3) var(--g1)', padding: '14px var(--g4)', borderRadius: 'var(--r-md)', background: 'var(--ok-bg)', border: '.5px solid var(--ok-bd)' }}>
+                    <div style={{ fontSize: 'var(--fs-cap1)', color: 'var(--t3)', marginBottom: 'var(--g1)' }}>{tr('Всього отримано за весь час')}</div>
                     <div style={{ fontSize: 'var(--fs-t2)', fontWeight: 'var(--fw-bold)', color: 'var(--ok-fg)' }}>
                       {formatPrice(archiveTotal, user?.currency)}
                     </div>
@@ -661,14 +661,14 @@ export default function PaymentCalendarScreen() {
                 {archiveByMonth.map(group => (
                   <div key={group.label}>
                     <div className="over">
-                      <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><IconCalendar size={14} color="var(--info)" />{group.label}</span>
+                      <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconCalendar size={14} color="var(--info)" />{group.label}</span>
                       {group.total > 0 && (
                         <span className="pay-count" style={{ fontSize: 'var(--fs-cap1)', fontWeight: 'var(--fw-bold)', color: 'var(--ok-fg)' }}>
                           {formatPrice(group.total, user?.currency)}
                         </span>
                       )}
                     </div>
-                    <div className="list" style={{ marginBottom: 12 }}>
+                    <div className="list" style={{ marginBottom: 'var(--g3)' }}>
                       {group.records.map(rec => {
                         const prop = properties.find(p => p.id === rec.property_id)
                         const payer = tenantOnDate(rec.property_id, rec.due_date, spans, prop)
@@ -676,8 +676,8 @@ export default function PaymentCalendarScreen() {
                         const dot = partial ? 'var(--warn)' : 'var(--ok)'
                         return (
                           <div key={rec.id} className="pay-card">
-                            <div style={{ padding: '12px 14px' }}>
-                            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+                            <div style={{ padding: 'var(--g3) 14px' }}>
+                            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--g2-5)' }}>
                               <div style={{ width: 8, height: 8, borderRadius: '50%', background: dot, marginTop: 5, flexShrink: 0, boxShadow: `0 0 6px ${dot}` }} />
                               <div style={{ flex: 1, minWidth: 0 }}>
                                 <div style={{ fontSize: 'var(--fs-note)', fontWeight: 'var(--fw-semi)', color: 'var(--t1)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -686,7 +686,7 @@ export default function PaymentCalendarScreen() {
                                 {payer && (
                                   <div style={{ fontSize: 'var(--fs-cap1)', color: 'var(--t3)', marginTop: 1 }}>{payer}</div>
                                 )}
-                                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 5, flexWrap: 'wrap' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--g2)', marginTop: 5, flexWrap: 'wrap' }}>
                                   <span style={{ fontSize: 'var(--fs-cap1)', color: 'var(--t3)' }}>{tr('за')}{' '}{fmtDueDate(rec.due_date)}</span>
                                   {rec.paid_at && (
                                     <span style={{ fontSize: 'var(--fs-cap2)', color: 'var(--t4)' }}>
@@ -793,7 +793,7 @@ function PaymentItemCard({ item, statusColor, textColor, label, onMarkPaid, onEd
 
   return (
     <div className="pay-card">
-      <div style={{ padding: '12px 14px', display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+      <div style={{ padding: 'var(--g3) 14px', display: 'flex', alignItems: 'flex-start', gap: 'var(--g2-5)' }}>
         <div style={{ width: 8, height: 8, borderRadius: '50%', background: statusColor, marginTop: 5, flexShrink: 0, boxShadow: `0 0 6px ${statusColor}` }} />
 
         <div style={{ flex: 1, minWidth: 0 }}>
@@ -803,7 +803,7 @@ function PaymentItemCard({ item, statusColor, textColor, label, onMarkPaid, onEd
           {item.property.tenant_name && (
             <div style={{ fontSize: 'var(--fs-cap1)', color: 'var(--t3)', marginTop: 1 }}>{item.property.tenant_name}</div>
           )}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 5, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--g2)', marginTop: 5, flexWrap: 'wrap' }}>
             <span style={{ fontSize: 'var(--fs-cap1)', fontWeight: 'var(--fw-semi)', color: textColor }}>{label}</span>
             <span style={{ fontSize: 'var(--fs-cap1)', color: 'var(--t3)' }}>{fmtDueDate(item.dueDate)}</span>
             {displayAmt != null && displayAmt > 0 && (
@@ -829,7 +829,7 @@ function PaymentItemCard({ item, statusColor, textColor, label, onMarkPaid, onEd
               : <><IconCheckCircle size={12} /> {tr('Отримано')}</>}
           </button>
         ) : (
-          <div style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 4 }}>
+          <div style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 'var(--g1)' }}>
             <button type="button" className="pay-pill" onClick={onEditPaid}>
               <IconCheck size={14} /> {tr('Сплачено')}
             </button>

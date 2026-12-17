@@ -108,7 +108,7 @@ export default function PhotoGalleryScreen() {
       {/* Top bar */}
       <div style={{
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        padding: '12px 16px',
+        padding: 'var(--g3) var(--g4)',
         paddingTop: 'calc(12px + var(--safe-top))',
         background: 'linear-gradient(to bottom, rgba(0,0,0,.8), transparent)',
         position: 'absolute', top: 0, left: 0, right: 0, zIndex: 'var(--z-content)',
@@ -129,7 +129,7 @@ export default function PhotoGalleryScreen() {
         <div style={{ color: 'var(--t2)', fontSize: 'var(--fs-note)' }}>
           {current + 1} / {photos.length}
         </div>
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div style={{ display: 'flex', gap: 'var(--g2)' }}>
           <button
             aria-label={tr('Завантажити фото')}
             onClick={handleDownload}
@@ -184,7 +184,7 @@ export default function PhotoGalleryScreen() {
             style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
             fallback={
               // Порожня чорна сцена без слова читається як «зависло».
-              <div role="status" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, color: 'var(--t3)', fontSize: 'var(--fs-foot)', padding: '0 32px', textAlign: 'center' }}>
+              <div role="status" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'var(--g2-5)', color: 'var(--t3)', fontSize: 'var(--fs-foot)', padding: '0 var(--g8)', textAlign: 'center' }}>
                 <IconAlertTriangle size={24} />
                 {tr('Не вдалося завантажити фото')}
               </div>
@@ -231,8 +231,8 @@ export default function PhotoGalleryScreen() {
         <div
           ref={thumbStripRef}
           style={{
-            display: 'flex', gap: 6,
-            padding: '12px 16px',
+            display: 'flex', gap: 'var(--g1-5)',
+            padding: 'var(--g3) var(--g4)',
             paddingBottom: 'calc(12px + var(--safe-bottom))',
             overflowX: 'auto',
             scrollbarWidth: 'none',

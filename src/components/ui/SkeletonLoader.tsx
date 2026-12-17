@@ -21,7 +21,7 @@ export function SkeletonRow({ height }: { height?: number }) {
 
 export function SkeletonList({ count = 3, rowHeight }: { count?: number; rowHeight?: number }) {
   return (
-    <div style={{ padding: '0 12px' }}>
+    <div style={{ padding: '0 var(--g3)' }}>
       {Array.from({ length: count }).map((_, i) => (
         <SkeletonRow key={i} height={rowHeight} />
       ))}
