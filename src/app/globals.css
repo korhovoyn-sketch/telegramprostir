@@ -35,7 +35,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
      Префікс `rc-`, а не `r-`, навмисно: гард шкали парсить `--r-*` і брав би
      службовий відступ за легальний радіус контейнера. */
   --rc-out:var(--r-sm);--rc-pad:2px;--rc-in:calc(var(--rc-out) - var(--rc-pad));
-  --g1:4px;--g1-5:6px;--g2:8px;--g2-5:10px;--g3:12px;--g4:16px;--g5:20px;--g6:24px;--g8:32px;
+  --g1:4px;--g1-5:6px;--g2:8px;--g2-5:10px;--g3:12px;--g4:16px;--g5:20px;--g6:24px;--g8:32px;--hdr-h:52px;--line-in:calc(var(--g3) + .5px + var(--pad-card));
   --pad-card:14px;--row-h:52px;--btn-h:52px;--input-h:48px;
   /* ── Apple HIG type scale (compact web, 1px ≈ 1pt) ── */
   --fs-cap3:10px;   /* Caption 3  — micro labels, dot counters */
@@ -358,7 +358,7 @@ body{
    Content never scrolls under it (screens are flex columns), so the header
    needs no glass/blur — just a soft top-down gradient scrim behind the icons,
    plus a thin top specular line, echoing the screen's own gradient. */
-.hdr{padding:calc(var(--g2-5) + var(--safe-top)) var(--g3) var(--g2);display:flex;align-items:center;gap:var(--g2);flex-shrink:0;position:relative;z-index:var(--z-header);min-height:44px}
+.hdr{padding:calc(var(--g1) + var(--safe-top)) var(--g3) var(--g1);display:flex;align-items:center;gap:var(--g2);flex-shrink:0;position:relative;z-index:var(--z-header);min-height:calc(var(--hdr-h) + var(--safe-top))}
 .hdr::before{content:'';position:absolute;left:0;right:0;top:0;bottom:-18px;background:linear-gradient(180deg,rgba(6,5,18,.38) 0%,rgba(6,5,18,.16) 60%,transparent 100%);pointer-events:none;z-index:var(--z-under)}
 .hdr::after{content:'';position:absolute;left:0;right:0;top:0;height:1.5px;background:linear-gradient(90deg,transparent 6%,rgba(255,255,255,.30) 50%,transparent 94%);pointer-events:none;z-index:var(--z-under)}
 .hdr-back{display:flex;align-items:center;gap:var(--g1);padding:7px var(--g3) 7px var(--g2-5);color:var(--t1);font-size:var(--fs-note);font-weight:500;background:none;border:none;cursor:pointer;transition:transform var(--dur-xs),filter var(--dur-sm),opacity .15s}
@@ -474,7 +474,7 @@ body{
 .subt{font-size:var(--fs-foot);color:var(--t2);margin:-6px var(--g3) var(--g3);line-height:var(--lh-norm)}
 
 /* Section over-line — Caption 2 Semibold uppercase (Apple uses this pattern exactly) */
-.over{padding:var(--g2-5) var(--g3) 7px;font-size:var(--fs-cap2);color:var(--t3);font-weight:var(--fw-semi);text-transform:uppercase;letter-spacing:.07em;display:flex;justify-content:space-between;align-items:center;line-height:1}
+.over{padding:var(--g2-5) var(--line-in) 7px;font-size:var(--fs-cap2);color:var(--t3);font-weight:var(--fw-semi);text-transform:uppercase;letter-spacing:.07em;display:flex;justify-content:space-between;align-items:center;line-height:1}
 
 /* Linked action in over-line — Caption 1 */
 /* БЕЗ cursor:pointer: це ЛІЧИЛЬНИК («3 обʼєкти», «5 знайдено», «2 за 7 днів»)
@@ -1057,7 +1057,7 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 .info-act{width:36px;height:36px;border-radius:50%;background:var(--glass-3);display:flex;align-items:center;justify-content:center;color:var(--t1);font-size:var(--fs-note);flex-shrink:0;border:var(--bd);cursor:pointer}
 
 /* ── OWNER CARD ── */
-.owner-c{margin:0 var(--g3) var(--g3);border-radius:var(--r-md);padding:13px;display:flex;align-items:center;gap:11px}
+.owner-c{margin:0 var(--g3) var(--g3);border-radius:var(--r-md);padding:var(--pad-card);display:flex;align-items:center;gap:var(--g3)}
 .owner-av{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#7AB3FF,#A87CFF);display:flex;align-items:center;justify-content:center;font-size:var(--fs-sub);color:#fff;font-weight:var(--fw-semi);flex-shrink:0;border:var(--bd)}
 .owner-mn{flex:1;min-width:0}
 /* Owner name — Subhead Semibold */
@@ -1122,7 +1122,7 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 .tmpl-l{font-size:var(--fs-cap2);color:var(--t1);margin-top:var(--g1-5);text-align:center;font-weight:500}
 
 /* ── CHART ── */
-.chart-box{margin:0 var(--g3) var(--g3);border-radius:var(--r-md);padding:13px}
+.chart-box{margin:0 var(--g3) var(--g3);border-radius:var(--r-md);padding:var(--pad-card)}
 .chart-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--g2)}
 .chart-t{font-size:var(--fs-foot);font-weight:600;color:var(--t1)}
 .chart-s{font-size:var(--fs-cap2);color:var(--t3)}
@@ -1142,7 +1142,7 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 .view-t{font-size:var(--fs-cap2);color:var(--t2)}
 
 /* ── PROFILE ── */
-.profile-c{margin:0 var(--g3) 14px;padding:var(--g4);border-radius:var(--r-md);display:flex;align-items:center;gap:14px}
+.profile-c{margin:0 var(--g3) var(--g4);padding:var(--pad-card);border-radius:var(--r-md);display:flex;align-items:center;gap:var(--g3)}
 .profile-av{width:62px;height:62px;border-radius:50%;background:linear-gradient(135deg,#7AB3FF,#A87CFF);display:flex;align-items:center;justify-content:center;font-size:var(--fs-t2);color:#fff;font-weight:var(--fw-semi);flex-shrink:0;border:var(--bd)}
 .profile-mn{flex:1;min-width:0}
 /* Profile name — Headline Bold (Apple HIG profile name tier) */
@@ -1150,7 +1150,7 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 /* Profile role/handle — Caption 1 */
 .profile-r{font-size:var(--fs-cap1);color:var(--t3);margin-top:var(--g1);display:flex;align-items:center;gap:5px;flex-wrap:wrap;line-height:var(--lh-snug)}
 .profile-edit{width:36px;height:36px;border-radius:50%;background:var(--glass-3);display:flex;align-items:center;justify-content:center;color:var(--t1);font-size:var(--fs-note);flex-shrink:0;border:var(--bd);cursor:pointer}
-.pro-card{margin:0 var(--g3) 14px;padding:13px 14px;border-radius:var(--r-md);background:linear-gradient(135deg,rgba(255,200,100,.22),rgba(255,80,170,.18));border:.5px solid rgba(255,200,100,.32);display:flex;align-items:center;gap:11px;cursor:pointer}
+.pro-card{margin:0 var(--g3) var(--g4);padding:var(--pad-card);border-radius:var(--r-md);background:linear-gradient(135deg,rgba(255,200,100,.22),rgba(255,80,170,.18));border:.5px solid rgba(255,200,100,.32);display:flex;align-items:center;gap:11px;cursor:pointer}
 .pro-ic{width:40px;height:40px;border-radius:var(--r-icon);background:linear-gradient(135deg,#FFD700,#FF8FCB);display:flex;align-items:center;justify-content:center;font-size:var(--fs-lead);color:#fff;flex-shrink:0;box-shadow:0 4px 12px rgba(255,140,180,.32)}
 .pro-mn{flex:1;min-width:0}
 /* Pro plan name — Footnote Semibold */
