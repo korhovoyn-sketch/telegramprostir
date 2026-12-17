@@ -55,19 +55,19 @@ export default function ProfileSetupScreen() {
             fontWeight: 'var(--fw-semi)',
             letterSpacing: '.06em',
             textTransform: 'uppercase',
-            marginBottom: 16,
+            marginBottom: 'var(--g4)',
           }}>
             {tr('Крок 2 з 2')}
           </div>
           <div className="display" style={{ textAlign: 'center' }}>{tr('Контакти')}</div>
-          <div className="subt" style={{ textAlign: 'center', marginBottom: 24 }}>
+          <div className="subt" style={{ textAlign: 'center', marginBottom: 'var(--g6)' }}>
             {tr('Необовʼязково — для сповіщень і звітів')}
           </div>
         </div>
 
         {/* Telegram data (locked) */}
-        <div style={{ margin: '0 12px 16px' }}>
-          <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><IconTelegram size={14} color="var(--info)" />{tr('Дані Telegram')}</span></div>
+        <div style={{ margin: '0 var(--g3) var(--g4)' }}>
+          <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconTelegram size={14} color="var(--info)" />{tr('Дані Telegram')}</span></div>
           <div className="fg glass-s">
             <div className="fr">
               <span className="fr-l">{tr('Імʼя')}</span>
@@ -88,8 +88,8 @@ export default function ProfileSetupScreen() {
         </div>
 
         {/* Optional contacts */}
-        <div style={{ margin: '0 12px 16px' }}>
-          <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><IconPhone size={14} color="var(--ok-bright)" />{tr('Додаткові контакти')}</span></div>
+        <div style={{ margin: '0 var(--g3) var(--g4)' }}>
+          <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconPhone size={14} color="var(--ok-bright)" />{tr('Додаткові контакти')}</span></div>
           <div className="fg glass-s">
             <div className="fr">
               <IconMail size={16} color="var(--t3)" />

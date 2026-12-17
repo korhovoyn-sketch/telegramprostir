@@ -20,8 +20,12 @@ for (const group of ALL_GROUPS) {
   test(`композиція · ${group.role}`, async ({ browser }: { browser: Browser }) => {
     test.setTimeout(400_000)
     mkdirSync(OUT, { recursive: true })
-    const ctx = await browser.newContext({ viewport: { width: 375, height: 667 }, deviceScaleFactor: 1, hasTouch: true })
+    // Детермінізм — щоб прогін «до» і «після» правки можна було порівняти
+    // ПОБАЙТОВО: без замороженого часу привітання міняється з «Добрий день» на
+    // «Добрий вечір», а анімації потрапляють у кадр у різних фазах.
+    const ctx = await browser.newContext({ viewport: { width: 375, height: 667 }, deviceScaleFactor: 1, hasTouch: true, reducedMotion: 'reduce' })
     const page = await ctx.newPage()
+    await page.clock.setFixedTime(new Date('2025-09-01T09:00:00.000Z'))
     page.setDefaultTimeout(25_000)
     const report: Record<string, unknown> = {}
     try {

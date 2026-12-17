@@ -412,3 +412,42 @@ describe('акордеон папок: тіло і стрілка — один �
   })
 })
 
+
+describe('сітка відступів', () => {
+  // Шкала: --g1 4 · --g1-5 6 · --g2 8 · --g2-5 10 · --g3 12 · --g4 16 · --g5 20 ·
+  // --g6 24 · --g8 32 (+ --pad-card 14 для карток). Замір грудня 2026: у CSS
+  // відступи токенами задавались ~120 разів проти ~480 числами, а в інлайнах
+  // екранів — понад 700 чисел і майже жодного токена. Числа з однаковим
+  // значенням не розходились, доки їх не правили поодинці — і тоді «12 тут»
+  // ставало «13 там», звідки 7 різних внутрішніх полів карток.
+  const TOKENABLE = '(?:4|6|8|10|12|16|20|24|32)'
+  const SPACING_CSS = /((?<![\w-])(?:margin|padding)(?:-(?:top|bottom|left|right|inline|block)(?:-(?:start|end))?)?|(?<![\w-])(?:row-|column-)?gap)\s*:\s*([^;}]+)/g
+
+  it('у CSS значення, що є у шкалі, пишеться токеном', () => {
+    const bad = [...stripComments(css).matchAll(SPACING_CSS)]
+      .filter((m) => new RegExp(`(?<![\\w.\\-])${TOKENABLE}px(?!\\w)`).test(m[2]))
+      .map((m) => `${m[1]}: ${m[2].trim()}`)
+    expect(bad, 'відступ зі шкали — var(--g*), а не число').toEqual([])
+  })
+
+  it('інлайнових чисел зі шкали не більшає (лишились лише вирази й тернарники)', () => {
+    // Прості значення (`padding: 12`, `'0 12px 16px'`) переведені на токени
+    // механічно; ці 12 — усередині виразів, які заміна не чіпала свідомо.
+    // Число можна лише ЗМЕНШУВАТИ.
+    const FROZEN = 12
+    const prop = /(?<![\w$.])((?:margin|padding)(?:Top|Bottom|Left|Right|Inline|Block)?|(?:row|column)?[gG]ap)\s*:\s*([^,}\n]+)/g
+    let n = 0
+    for (const f of files.filter((p) => p.endsWith('.tsx'))) {
+      for (const m of stripComments(readFileSync(f, 'utf8')).matchAll(prop)) {
+        n += [...m[2].matchAll(new RegExp(`(?<![\\w.\\-$])${TOKENABLE}(?:px)?(?=[\\s'"\`,}:)]|$)`, 'g'))].length
+      }
+    }
+    expect(n).toBeLessThanOrEqual(FROZEN)
+  })
+
+  it('шкала відступів оголошена рівно раз і зростає', () => {
+    const root = stripComments(css).match(/:root\{([\s\S]*?)\n\}/)![1]
+    const steps = [...root.matchAll(/--g(\d+(?:-5)?)\s*:\s*(\d+)px/g)].map((m) => Number(m[2]))
+    expect(steps).toEqual([4, 6, 8, 10, 12, 16, 20, 24, 32])
+  })
+})

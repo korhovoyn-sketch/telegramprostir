@@ -89,7 +89,7 @@ export default function GuestHomeScreen() {
         ) : loadError ? (
           <RetryState subtitle={loadError} onRetry={load} />
         ) : links.length === 0 && otherCount ? null : links.length === 0 ? (
-          <div className="empty-state" style={{ paddingTop: 32 }}>
+          <div className="empty-state" style={{ paddingTop: 'var(--g8)' }}>
             <div className="empty-ic">🏠</div>
             <div className="empty-h">{tr('Немає доступних обʼєктів')}</div>
             <div className="empty-s">{tr('Власник надішле вам запрошення-посилання')}</div>
@@ -107,7 +107,7 @@ export default function GuestHomeScreen() {
                 <div
                   key={link.id}
                   className="glass-s"
-                  style={{ margin: '0 12px 10px', borderRadius: 'var(--r-md)', padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 12, cursor: 'pointer' }}
+                  style={{ margin: '0 var(--g3) var(--g2-5)', borderRadius: 'var(--r-md)', padding: 'var(--g3) 14px', display: 'flex', alignItems: 'center', gap: 'var(--g3)', cursor: 'pointer' }}
                   onClick={() => {
                     if (isProperty) {
                       navigate('property-detail', { propertyId: link.property_id!, dbId: link.property?.db_id })
@@ -130,7 +130,7 @@ export default function GuestHomeScreen() {
                         {link.label}
                       </div>
                     )}
-                    {status && <div style={{ marginTop: 4 }}><StatusBadge status={status} /></div>}
+                    {status && <div style={{ marginTop: 'var(--g1)' }}><StatusBadge status={status} /></div>}
                     {!isProperty && (
                       <div style={{ fontSize: 'var(--fs-cap1)', color: 'var(--t3)', marginTop: 2 }}>{tr('База обʼєктів')}</div>
                     )}

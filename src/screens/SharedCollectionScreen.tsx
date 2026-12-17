@@ -243,7 +243,7 @@ export default function SharedCollectionScreen() {
 
       <div className="body">
         {data.properties.length === 0 ? (
-          <div className="empty-state" style={{ paddingTop: 32 }}>
+          <div className="empty-state" style={{ paddingTop: 'var(--g8)' }}>
             <div className="empty-ic">🏢</div>
             <div className="empty-h">{tr('Підбірка порожня')}</div>
             <div className="empty-s">{tr('Ріелтор ще не додав обʼєктів')}</div>
@@ -257,7 +257,7 @@ export default function SharedCollectionScreen() {
                 : 0
 
               return (
-                <div key={p.id} className="row glass-s" style={{ alignItems: 'flex-start', gap: 10 }}>
+                <div key={p.id} className="row glass-s" style={{ alignItems: 'flex-start', gap: 'var(--g2-5)' }}>
                   <div
                     className="row-ic"
                     // ОДИН shorthand, а не `backgroundImage` + `background: undefined`:
@@ -270,7 +270,7 @@ export default function SharedCollectionScreen() {
 
                   <div className="row-mn" style={{ flex: 1, minWidth: 0 }}>
                     <div className="row-t">{p.name}</div>
-                    <div className="row-s" style={{ gap: 6, flexWrap: 'wrap', marginTop: 3 }}>
+                    <div className="row-s" style={{ gap: 'var(--g1-5)', flexWrap: 'wrap', marginTop: 3 }}>
                       <StatusBadge status={p.status} />
                       {areaPair(p.area_useful, p.area_total) && (
                         <span>{areaPair(p.area_useful, p.area_total)} {tr('м²')}</span>

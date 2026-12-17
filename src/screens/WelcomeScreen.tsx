@@ -179,11 +179,11 @@ export default function WelcomeScreen() {
           filter: 'blur(32px)', animation: 'glowPulse 3s ease-in-out infinite',
         }} />
 
-        <div style={{ position: 'relative', marginBottom: 24 }}>
+        <div style={{ position: 'relative', marginBottom: 'var(--g6)' }}>
           <ProxMascot mood="neutral" size={110} />
         </div>
 
-        <div style={{ fontSize: 'var(--fs-t3)', fontWeight: 'var(--fw-bold)', color: 'var(--t1)', marginBottom: 8, textAlign: 'center', letterSpacing: '-.01em' }}>
+        <div style={{ fontSize: 'var(--fs-t3)', fontWeight: 'var(--fw-bold)', color: 'var(--t1)', marginBottom: 'var(--g2)', textAlign: 'center', letterSpacing: '-.01em' }}>
           {tr('Авторизація')}
         </div>
         <div style={{
@@ -195,7 +195,7 @@ export default function WelcomeScreen() {
         </div>
 
         {/* Animated dots */}
-        <div style={{ display: 'flex', gap: 8, marginBottom: 32 }}>
+        <div style={{ display: 'flex', gap: 'var(--g2)', marginBottom: 'var(--g8)' }}>
           {AUTH_STEPS().map((_, i) => (
             <div key={i} style={{
               width: i === stepIdx ? 20 : 8,
@@ -207,14 +207,14 @@ export default function WelcomeScreen() {
         </div>
 
         {showRetry ? (
-          <div style={{ textAlign: 'center', padding: '0 32px' }}>
-            <div style={{ fontSize: 'var(--fs-foot)', color: 'var(--t3)', marginBottom: 16, lineHeight: 1.5 }}>
+          <div style={{ textAlign: 'center', padding: '0 var(--g8)' }}>
+            <div style={{ fontSize: 'var(--fs-foot)', color: 'var(--t3)', marginBottom: 'var(--g4)', lineHeight: 1.5 }}>
               {tr('Авторизація займає довше, ніж зазвичай.\nПеревірте підключення до інтернету.')}
             </div>
             <button
               onClick={handleLogin}
               style={{
-                padding: '12px 32px', borderRadius: 'var(--r-pill)',
+                padding: 'var(--g3) var(--g8)', borderRadius: 'var(--r-pill)',
                 background: 'var(--glass-2)', border: 'var(--bd)',
                 color: 'var(--t1)', fontSize: 'var(--fs-note)', fontWeight: 'var(--fw-semi)',
                 cursor: 'pointer', letterSpacing: '.01em',
@@ -286,7 +286,7 @@ export default function WelcomeScreen() {
         <button className="diag-btn" onClick={handleDiag} disabled={diagLoading} aria-busy={diagLoading}>
           {diagLoading ? tr('Перевірка...') : <><IconAdjustments size={14} /> {tr('Діагностика підключення')}</>}
         </button>
-        <div style={{ textAlign: 'center', fontSize: 'var(--fs-cap1)', color: 'var(--t3)', padding: '10px 28px 6px', lineHeight: 1.5 }}>
+        <div style={{ textAlign: 'center', fontSize: 'var(--fs-cap1)', color: 'var(--t3)', padding: 'var(--g2-5) 28px var(--g1-5)', lineHeight: 1.5 }}>
           {tx('Натискаючи «Увійти», ви погоджуєтесь з {0} та {1}',
             <a href="/terms/" target="_blank" rel="noopener noreferrer" className="legal-a">{tr('Умовами використання')}</a>,
             <a href="/privacy/" target="_blank" rel="noopener noreferrer" className="legal-a">{tr('Політикою конфіденційності')}</a>)}

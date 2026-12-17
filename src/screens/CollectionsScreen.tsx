@@ -332,7 +332,7 @@ function CollectionDetail({
             <div style={{ fontSize: 'var(--fs-cap1)', color: 'var(--t3)' }}>{tr('Чернетка')}</div>
           )}
         </div>
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div style={{ display: 'flex', gap: 'var(--g2)' }}>
           <button
             className="hdr-a"
             aria-label={tr('Видалити підбірку')}
@@ -362,7 +362,7 @@ function CollectionDetail({
         <button
           className="row glass-s"
           onClick={() => { navigate('sharing-analytics', { collectionId: collection.id }) }}
-          style={{ width: 'calc(100% - 24px)', margin: '0 12px 12px', textAlign: 'left' }}
+          style={{ width: 'calc(100% - 24px)', margin: '0 var(--g3) var(--g3)', textAlign: 'left' }}
         >
           <div className="row-ic" style={{ background: 'var(--info-bg)', flexShrink: 0 }}>
             <IconChartBar size={18} color="var(--info-fg)" />
@@ -379,7 +379,7 @@ function CollectionDetail({
         ) : propsError ? (
           <RetryState subtitle={propsError} onRetry={() => void loadCollectionProperties()} />
         ) : collectionProps.length === 0 ? (
-          <div className="empty-state" style={{ paddingTop: 32 }}>
+          <div className="empty-state" style={{ paddingTop: 'var(--g8)' }}>
             <div className="empty-ic">🏢</div>
             <div className="empty-h">{tr('Немає обʼєктів')}</div>
             <div className="empty-s">{tr('Додай перший обʼєкт до підбірки')}</div>
@@ -393,7 +393,7 @@ function CollectionDetail({
               const thumbUrl = firstPhoto ? photoUrl(firstPhoto.storage_path) : null
 
               return (
-                <div key={cp.property_id} className="row glass-s" style={{ alignItems: 'flex-start', gap: 10 }}>
+                <div key={cp.property_id} className="row glass-s" style={{ alignItems: 'flex-start', gap: 'var(--g2-5)' }}>
                   {/* Thumbnail */}
                   <div
                     className="row-ic"
@@ -405,7 +405,7 @@ function CollectionDetail({
                   {/* Info */}
                   <div className="row-mn" style={{ flex: 1, minWidth: 0 }}>
                     <div className="row-t">{p.name}</div>
-                    <div className="row-s" style={{ gap: 6, flexWrap: 'wrap' }}>
+                    <div className="row-s" style={{ gap: 'var(--g1-5)', flexWrap: 'wrap' }}>
                       <StatusBadge status={p.status} />
                       {areaPair(p.area_useful, p.area_total) && (
                         <span>{areaPair(p.area_useful, p.area_total)} {tr('м²')}</span>
@@ -452,23 +452,23 @@ function CollectionDetail({
           { label: tr('Закрити'), variant: 'secondary', onClick: () => setShowAddModal(false) },
         ]}
       >
-          <div style={{ marginTop: 4 }}>
+          <div style={{ marginTop: 'var(--g1)' }}>
             {loadingAvail ? (
-              <div className="loader-wrap" style={{ padding: '24px 0' }}>
+              <div className="loader-wrap" style={{ padding: 'var(--g6) 0' }}>
                 <div className="loader" />
               </div>
             ) : availableProps.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: '24px 0', color: 'var(--t3)', fontSize: 'var(--fs-foot)' }}>
+              <div style={{ textAlign: 'center', padding: 'var(--g6) 0', color: 'var(--t3)', fontSize: 'var(--fs-foot)' }}>
                 {tr('Немає доступних обʼєктів')}
               </div>
             ) : (
-              <div className="list" style={{ gap: 6 }}>
+              <div className="list" style={{ gap: 'var(--g1-5)' }}>
                 {availableProps.map((p) => {
                   const firstPhoto = withSortedPhotos(p).photos?.[0]
                   const thumbUrl = firstPhoto ? photoUrl(firstPhoto.storage_path) : null
 
                   return (
-                    <div key={p.id} className="row glass-s" style={{ alignItems: 'center', gap: 8 }}>
+                    <div key={p.id} className="row glass-s" style={{ alignItems: 'center', gap: 'var(--g2)' }}>
                       <div
                         className="row-ic"
                         style={{ background: thumbBackground(thumbUrl), flexShrink: 0, width: 36, height: 36 }}
@@ -477,7 +477,7 @@ function CollectionDetail({
                       </div>
                       <div className="row-mn" style={{ flex: 1, minWidth: 0 }}>
                         <div className="row-t" style={{ fontSize: 'var(--fs-foot)' }}>{p.name}</div>
-                        <div className="row-s" style={{ gap: 4 }}>
+                        <div className="row-s" style={{ gap: 'var(--g1)' }}>
                           <StatusBadge status={p.status} />
                           {areaPair(p.area_useful, p.area_total) && <span>{areaPair(p.area_useful, p.area_total)} {tr('м²')}</span>}
                         </div>
@@ -692,7 +692,7 @@ export default function CollectionsScreen() {
         ) : loadError && collections.length === 0 ? (
           <RetryState subtitle={loadError} onRetry={loadCollections} />
         ) : collections.length === 0 ? (
-          <div className="empty-state" style={{ paddingTop: 32 }}>
+          <div className="empty-state" style={{ paddingTop: 'var(--g8)' }}>
             <div className="empty-ic">📋</div>
             <div className="empty-h">{tr('Немає підбірок')}</div>
             <div className="empty-s">{tr('Створи першу підбірку обʼєктів для клієнта')}</div>

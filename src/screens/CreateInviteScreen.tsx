@@ -126,10 +126,10 @@ export default function CreateInviteScreen() {
 
       {step === 'form' ? (
         <div className="body has-flow-cta" onFocusCapture={scrollFocusedIntoView}>
-          <div style={{ margin: '0 12px 16px', fontSize: 'var(--fs-cap1)', color: 'var(--t3)' }}>
+          <div style={{ margin: '0 var(--g3) var(--g4)', fontSize: 'var(--fs-cap1)', color: 'var(--t3)' }}>
             {copy.formSubtitle}
           </div>
-          <div style={{ margin: '0 12px 16px' }}>
+          <div style={{ margin: '0 var(--g3) var(--g4)' }}>
             <div className="fld">
               <div className="fld-l">{tr('Підпис (необовʼязково)')}</div>
               <input
@@ -159,18 +159,18 @@ export default function CreateInviteScreen() {
         </div>
       ) : (
         <div className="body">
-          <div style={{ margin: '0 12px 16px', fontSize: 'var(--fs-cap1)', color: 'var(--t3)' }}>
+          <div style={{ margin: '0 var(--g3) var(--g4)', fontSize: 'var(--fs-cap1)', color: 'var(--t3)' }}>
             {copy.successSubtitle}
           </div>
           {usable ? (
-            <div className="link-mono" style={{ margin: '0 12px 16px' }}>{link}</div>
+            <div className="link-mono" style={{ margin: '0 var(--g3) var(--g4)' }}>{link}</div>
           ) : (
-            <div className="link-mono link-note" style={{ margin: '0 12px 16px' }}>
+            <div className="link-mono link-note" style={{ margin: '0 var(--g3) var(--g4)' }}>
               {tr('Посилання не сформувалось: у застосунку не налаштований юзернейм бота. Запрошення вже створене — надішліть його після налаштування.')}
             </div>
           )}
 
-          <div style={{ display: 'flex', gap: 8, margin: '0 12px' }}>
+          <div style={{ display: 'flex', gap: 'var(--g2)', margin: '0 var(--g3)' }}>
             <button className={`${modalBtnClass('secondary')} sm`} disabled={!usable} onClick={handleCopy}>
               {tr('Скопіювати')}
             </button>

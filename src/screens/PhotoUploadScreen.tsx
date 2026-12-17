@@ -220,7 +220,7 @@ export default function PhotoUploadScreen() {
     <div className="scr bg-violet">
       <Header title={tr('Завантаження фото')} backLabel={tr('Назад')} />
 
-      <div className="body" style={{ alignItems: 'center', justifyContent: 'center', display: 'flex', flexDirection: 'column', gap: 24 }}>
+      <div className="body" style={{ alignItems: 'center', justifyContent: 'center', display: 'flex', flexDirection: 'column', gap: 'var(--g6)' }}>
         {/* Circular progress */}
         <div style={{ position: 'relative', width: 112, height: 112 }}>
           <svg width="112" height="112" style={{ transform: 'rotate(-90deg)' }}>
@@ -259,7 +259,7 @@ export default function PhotoUploadScreen() {
               ? tr('Не підійшов жоден файл')
               : done ? (errorCount > 0 && doneCount === 0 ? tr('Помилка завантаження') : tr('Завантажено!')) : tr('Завантаження...')}
           </div>
-          <div style={{ color: 'var(--t3)', fontSize: 'var(--fs-foot)', marginTop: 4 }}>
+          <div style={{ color: 'var(--t3)', fontSize: 'var(--fs-foot)', marginTop: 'var(--g1)' }}>
             {nothingToUpload
               ? tr('Потрібні JPG, PNG або WebP до {0} МБ', MAX_INPUT_MB)
               : done
@@ -286,8 +286,8 @@ export default function PhotoUploadScreen() {
             <div
               key={i}
               style={{
-                display: 'flex', alignItems: 'center', gap: 12,
-                padding: '10px 14px',
+                display: 'flex', alignItems: 'center', gap: 'var(--g3)',
+                padding: 'var(--g2-5) 14px',
                 borderBottom: i < queue.length - 1 ? '1px solid rgba(255,255,255,.06)' : 'none',
               }}
             >
@@ -323,7 +323,7 @@ export default function PhotoUploadScreen() {
                     3px пігулка й 2px візуально однакові, але зі шкали бере лише
                     перша. */}
                 {item.status === 'uploading' && (
-                  <div style={{ marginTop: 4, height: 3, background: 'var(--glass-2)', borderRadius: 'var(--r-pill)', overflow: 'hidden' }}>
+                  <div style={{ marginTop: 'var(--g1)', height: 3, background: 'var(--glass-2)', borderRadius: 'var(--r-pill)', overflow: 'hidden' }}>
                     <div style={{ height: '100%', width: '100%', background: 'var(--info)', transformOrigin: 'left', transform: `scaleX(${item.progress / 100})`, transition: 'transform .3s var(--ease)' }} />
                   </div>
                 )}

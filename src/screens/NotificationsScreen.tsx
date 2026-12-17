@@ -188,7 +188,7 @@ export default function NotificationsScreen() {
         {showPay && payAlerts.length > 0 && (
           <>
             <div className="over">{tr('Найближчі платежі')}</div>
-            <div className="notif-l glass-s" style={{ margin: '0 12px 12px' }}>
+            <div className="notif-l glass-s" style={{ margin: '0 var(--g3) var(--g3)' }}>
               {payAlerts.map((a) => (
                 <button
                   key={a.propertyId}
@@ -224,7 +224,7 @@ export default function NotificationsScreen() {
         {showViews && viewers.length > 0 && (
           <>
             <div className="over">{tr('Хто переглядав')}</div>
-            <div className="notif-l glass-s" style={{ margin: '0 12px 12px' }}>
+            <div className="notif-l glass-s" style={{ margin: '0 var(--g3) var(--g3)' }}>
               {viewers.map((v) => (
                 <div key={v.viewerId} className="notif-i">
                   <div className="notif-ic glass-s"><IconEye size={18} color="var(--info-fg)" /></div>
@@ -252,7 +252,7 @@ export default function NotificationsScreen() {
         {showLease && leaseAlerts.length > 0 && (
           <>
             <div className="over">{tr('Терміни договорів')}</div>
-            <div className="notif-l glass-s" style={{ margin: '0 12px 12px' }}>
+            <div className="notif-l glass-s" style={{ margin: '0 var(--g3) var(--g3)' }}>
               {leaseAlerts.map((a) => (
                 <button
                   key={a.propertyId}
@@ -296,7 +296,7 @@ export default function NotificationsScreen() {
             && !(showLease && leaseAlerts.length > 0)
             && !(showPay && payAlerts.length > 0)
             && !(showViews && viewers.length > 0) ? (
-          <div className="empty-state" style={{ paddingTop: 32 }}>
+          <div className="empty-state" style={{ paddingTop: 'var(--g8)' }}>
             <div className="empty-ic">🔔</div>
             <div className="empty-h">{tr('Немає сповіщень')}</div>
             <div className="empty-s">{tr('Тут зʼявляться перегляди, події та попередження про кінець договору')}</div>
@@ -305,7 +305,7 @@ export default function NotificationsScreen() {
           Object.entries(groupedByDate).map(([group, items]) => (
             <div key={group}>
               <div className="over">{group}</div>
-              <div className="notif-l glass-s" style={{ margin: '0 12px 12px' }}>
+              <div className="notif-l glass-s" style={{ margin: '0 var(--g3) var(--g3)' }}>
                 {items.map((n) => (
                   <div
                     key={n.id}
@@ -347,7 +347,7 @@ export default function NotificationsScreen() {
             Кнопка стоїть під списком, а не в хедері: там уже живе «Прочитано»,
             і дві дії поруч при 375px не вміщуються без обрізання. */}
         {notifications.length > 0 && (
-          <div style={{ display: 'flex', justifyContent: 'center', padding: '4px 12px 8px' }}>
+          <div style={{ display: 'flex', justifyContent: 'center', padding: 'var(--g1) var(--g3) var(--g2)' }}>
             <button
               className="acc-act revoke"
               onClick={async () => {

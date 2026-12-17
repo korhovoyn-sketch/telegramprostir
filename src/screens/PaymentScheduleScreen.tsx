@@ -131,7 +131,7 @@ export default function PaymentScheduleScreen() {
       <Header title={schedule ? tr('Редагувати розклад') : tr('Налаштувати розклад')} subtitle={property.name} backLabel={tr('Назад')} />
 
       <div className="body has-flow-cta" onFocusCapture={scrollFocusedIntoView}>
-        <div className="fg glass-s" style={{ margin: '0 12px 8px' }}>
+        <div className="fg glass-s" style={{ margin: '0 var(--g3) var(--g2)' }}>
           <div className="fr">
             <span className="fr-l" style={{ display: 'flex', alignItems: 'center', gap: 5 }}><IconCalendar size={14} color="var(--t3)" />{tr('День місяця (1–28)')}</span>
             <input
@@ -151,7 +151,7 @@ export default function PaymentScheduleScreen() {
             />
           </div>
         </div>
-        <div style={{ fontSize: 'var(--fs-cap1)', color: 'var(--t3)', padding: '0 16px 16px' }}>
+        <div style={{ fontSize: 'var(--fs-cap1)', color: 'var(--t3)', padding: '0 var(--g4) var(--g4)' }}>
           {tr('Ви отримаєте повідомлення через Telegram за {0} дн. до {1}-го числа кожного місяця.', notifyDays || '3', dueDay || '5')}
         </div>
 

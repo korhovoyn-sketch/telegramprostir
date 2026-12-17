@@ -621,8 +621,8 @@ export default function PropertyFormScreen() {
           </div>
         )}
         {/* Basic */}
-        <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><IconBuilding size={14} color="var(--info)" />{tr('Основне')}</span></div>
-        <div className="fg glass-s" style={{ margin: '0 12px 16px' }}>
+        <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconBuilding size={14} color="var(--info)" />{tr('Основне')}</span></div>
+        <div className="fg glass-s" style={{ margin: '0 var(--g3) var(--g4)' }}>
           <div className="fr">
             <span className="fr-l" style={{ display: 'flex', alignItems: 'center', gap: 5 }}><IconEdit size={14} color="var(--t3)" />{isParking ? tr('Номер місця') : tr('Назва')}</span>
             <input aria-label={isParking ? tr('Номер місця') : tr('Назва обʼєкта')} className="fr-i" placeholder={isParking ? '№ 42, A-15' : tr('Офіс 101')} maxLength={100} value={name} onChange={e => setName(e.target.value)} autoFocus={!isEdit} />
@@ -645,7 +645,7 @@ export default function PropertyFormScreen() {
                 <IconLayoutGrid size={14} color="var(--t3)" />{tr('Кількість')}
               </span>
               {/* marginLeft:auto — контрол праворуч, як інпути/сегменти сусідніх рядків */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginLeft: 'auto' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--g2-5)', marginLeft: 'auto' }}>
                 <button
                   className="step-btn"
                   aria-label={tr('Менше обʼєктів')}
@@ -697,7 +697,7 @@ export default function PropertyFormScreen() {
                 onClick={() => { hapticSelection(); setFolderOpen(o => !o) }}
               >
                 <span className="fr-l" style={{ display: 'flex', alignItems: 'center', gap: 5 }}><IconFolder size={14} color="var(--t3)" />{tr('Папка')}</span>
-                <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 4, color: 'var(--t1)', fontSize: 'var(--fs-call)' }}>
+                <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 'var(--g1)', color: 'var(--t1)', fontSize: 'var(--fs-call)' }}>
                   <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 180 }}>
                     {folders.find(f => f.id === folderId)?.name ?? tr('Без папки')}
                   </span>
@@ -803,7 +803,7 @@ export default function PropertyFormScreen() {
         {bulkNames && (
           <>
             <div className="over">
-              <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}>
                 <IconLayoutGrid size={14} color="var(--info)" />{tr('Буде створено')}
               </span>
               <span className="over-a">{count} {objectsWord(count)}</span>
@@ -811,7 +811,7 @@ export default function PropertyFormScreen() {
             <div
               className="fg glass-s"
               style={{
-                margin: '0 12px 16px', padding: '4px 0',
+                margin: '0 var(--g3) var(--g4)', padding: 'var(--g1) 0',
                 maxHeight: 332, overflowY: 'auto',
                 overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch',
               }}
@@ -821,13 +821,13 @@ export default function PropertyFormScreen() {
                 const setRow = (patch: Partial<typeof row>) =>
                   setBulkRows(prev => prev.map((r, j) => (j === i ? { ...r, ...patch } : r)))
                 const inputStyle: React.CSSProperties = {
-                  width: 62, padding: '7px 8px', textAlign: 'right',
+                  width: 62, padding: '7px var(--g2)', textAlign: 'right',
                   fontSize: 'var(--fs-call)', color: 'var(--t1)',
                   background: 'var(--glass-2)', border: '.5px solid var(--glass-bd)',
                   borderRadius: 'var(--r-xs)',
                 }
                 return (
-                  <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '5px 12px' }}>
+                  <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 'var(--g2)', padding: '5px var(--g3)' }}>
                     <input
                       aria-label={tr('Назва обʼєкта {0}', i + 1)}
                       style={{ ...inputStyle, flex: 1, width: 'auto', minWidth: 0, textAlign: 'left' }}
@@ -870,8 +870,8 @@ export default function PropertyFormScreen() {
         {/* Sale price — shown only when for_sale */}
         {status === 'for_sale' && (
           <>
-            <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><IconCurrencyDollar size={14} color="var(--ok-fg)" />{tr('Продаж')}</span></div>
-            <div className="fg glass-s" style={{ margin: '0 12px 16px' }}>
+            <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconCurrencyDollar size={14} color="var(--ok-fg)" />{tr('Продаж')}</span></div>
+            <div className="fg glass-s" style={{ margin: '0 var(--g3) var(--g4)' }}>
               <div className="fr">
                 <span className="fr-l" style={{ display: 'flex', alignItems: 'center', gap: 5 }}><IconCurrencyDollar size={14} color="var(--t3)" />{tr('Ціна продажу')}</span>
                 <input aria-label={tr('Ціна продажу')} className="fr-i" type="text" inputMode="decimal" maxLength={12} placeholder="150000" value={salePrice} onChange={e => setSalePrice(caretEdit(e, editDecimal))} />
@@ -884,8 +884,8 @@ export default function PropertyFormScreen() {
         {/* Tenant info — shown only when occupied */}
         {status === 'occupied' && (
           <>
-            <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><IconUser size={14} color="var(--violet)" />{tr('Орендар')}</span></div>
-            <div className="fg glass-s" style={{ margin: '0 12px 16px' }}>
+            <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconUser size={14} color="var(--violet)" />{tr('Орендар')}</span></div>
+            <div className="fg glass-s" style={{ margin: '0 var(--g3) var(--g4)' }}>
               <div className="fr">
                 <span className="fr-l" style={{ display: 'flex', alignItems: 'center', gap: 5 }}><IconUser size={14} color="var(--t3)" />{tr('Найменування')}</span>
                 <input aria-label={tr('Орендар')} className="fr-i" placeholder={tr('ТОВ або ФОП')} maxLength={200} value={tenantName} onChange={e => setTenantName(e.target.value)} />
@@ -905,8 +905,8 @@ export default function PropertyFormScreen() {
         )}
 
         {/* Area */}
-        <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><IconRuler size={14} color="var(--info)" />{tr('Площа')}</span></div>
-        <div className="fg glass-s" style={{ margin: '0 12px 16px' }}>
+        <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconRuler size={14} color="var(--info)" />{tr('Площа')}</span></div>
+        <div className="fg glass-s" style={{ margin: '0 var(--g3) var(--g4)' }}>
           <div className="fr">
             <span className="fr-l" style={{ display: 'flex', alignItems: 'center', gap: 5 }}><IconRuler size={14} color="var(--t3)" />{isParking ? tr('Площа місця') : tr('Корисна')}</span>
             <input aria-label={tr('Корисна площа, м²')} className="fr-i" type="text" inputMode="decimal" placeholder={isParking ? '13.5' : '47'} value={areaUseful} onChange={e => setAreaUseful(caretEdit(e, editDecimal))} />
@@ -937,8 +937,8 @@ export default function PropertyFormScreen() {
         </div>
 
         {/* Rent */}
-        <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><IconCurrencyDollar size={14} color="var(--ok-fg)" />{tr('Орендна ставка')}</span></div>
-        <div className="fg glass-s" style={{ margin: '0 12px 16px' }}>
+        <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconCurrencyDollar size={14} color="var(--ok-fg)" />{tr('Орендна ставка')}</span></div>
+        <div className="fg glass-s" style={{ margin: '0 var(--g3) var(--g4)' }}>
           <div className="fr">
             <span className="fr-l">{tr('Тип')}</span>
             <div className="fr-seg" style={{ maxWidth: 180 }}>
@@ -971,8 +971,8 @@ export default function PropertyFormScreen() {
         </div>
 
         {/* Utilities */}
-        <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><IconBolt size={14} color="#fbbf24" />{tr('Експлуатаційні')}</span></div>
-        <div className="fg glass-s" style={{ margin: '0 12px 16px' }}>
+        <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconBolt size={14} color="#fbbf24" />{tr('Експлуатаційні')}</span></div>
+        <div className="fg glass-s" style={{ margin: '0 var(--g3) var(--g4)' }}>
           <div className="fr">
             <span className="fr-l">{isParking ? tr('Сума') : tr('Ставка')}</span>
             <input aria-label={isParking ? tr('Сума експлуатаційних') : tr('Ставка експлуатаційних за м²')} className="fr-i" type="text" inputMode="decimal" placeholder={isParking ? '30' : '2.5'} value={utilitiesRate} onChange={e => setUtilitiesRate(caretEdit(e, editDecimal))} />
@@ -991,8 +991,8 @@ export default function PropertyFormScreen() {
         {/* Parking spot attributes — parking DBs only */}
         {isParking && (
           <>
-            <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><IconCarGarage size={14} color="#fb923c" />{tr('Місце')}</span></div>
-            <div className="fg glass-s" style={{ margin: '0 12px 16px' }}>
+            <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconCarGarage size={14} color="#fb923c" />{tr('Місце')}</span></div>
+            <div className="fg glass-s" style={{ margin: '0 var(--g3) var(--g4)' }}>
               <div className="fr">
                 <span className="fr-l">{tr('Тип')}</span>
                 <div className="fr-seg" style={{ maxWidth: 230 }}>
@@ -1012,8 +1012,8 @@ export default function PropertyFormScreen() {
         {/* Parking (office/apartment DBs) */}
         {!isParking && (
           <>
-            <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><IconCarGarage size={14} color="#fb923c" />{tr('Паркінг')}</span></div>
-            <div className="fg glass-s" style={{ margin: '0 12px 16px' }}>
+            <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconCarGarage size={14} color="#fb923c" />{tr('Паркінг')}</span></div>
+            <div className="fg glass-s" style={{ margin: '0 var(--g3) var(--g4)' }}>
               <div className="fr">
                 <span className="fr-l">{tr('Є паркінг')}</span>
                 <Toggle value={hasParking} onChange={setHasParking} />
@@ -1027,8 +1027,8 @@ export default function PropertyFormScreen() {
             </div>
 
             {/* Utility services */}
-            <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><IconBolt size={14} color="#fbbf24" />{tr('Експлуатаційні послуги')}</span></div>
-            <div className="glass-s" style={{ margin: '0 12px 16px', borderRadius: 'var(--r-md)' }}>
+            <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconBolt size={14} color="#fbbf24" />{tr('Експлуатаційні послуги')}</span></div>
+            <div className="glass-s" style={{ margin: '0 var(--g3) var(--g4)', borderRadius: 'var(--r-md)' }}>
               <div className="util-tags">
                 {UTILITY_META().map(({ id, label, Icon, color }) => {
                   const on = utilities.includes(id)
@@ -1050,8 +1050,8 @@ export default function PropertyFormScreen() {
         )}
 
         {/* Description */}
-        <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><IconFile size={14} color="var(--violet)" />{tr('Опис')}</span></div>
-        <div className="glass-s" style={{ margin: '0 12px 16px', borderRadius: 'var(--r-md)', padding: '10px 14px' }}>
+        <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconFile size={14} color="var(--violet)" />{tr('Опис')}</span></div>
+        <div className="glass-s" style={{ margin: '0 var(--g3) var(--g4)', borderRadius: 'var(--r-md)', padding: 'var(--g2-5) 14px' }}>
           <textarea
             aria-label={tr('Опис обʼєкта')}
             className="fr-textarea"
@@ -1071,7 +1071,7 @@ export default function PropertyFormScreen() {
 
         {/* Sum */}
         {total > 0 && (
-          <div className="sum-bar glass-s" style={{ margin: '0 12px 16px' }}>
+          <div className="sum-bar glass-s" style={{ margin: '0 var(--g3) var(--g4)' }}>
             {rentCalc > 0 && (
               <div className="sum-r">
                 <span>{tr('Оренда')}</span>

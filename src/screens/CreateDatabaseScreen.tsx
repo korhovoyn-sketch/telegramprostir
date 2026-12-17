@@ -92,8 +92,8 @@ export default function CreateDatabaseScreen() {
 
       <div className="body has-flow-cta" onFocusCapture={scrollFocusedIntoView}>
         {/* Name & address */}
-        <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><IconBuilding size={14} color="var(--info)" />{tr('Основне')}</span></div>
-        <div className="fg glass-s" style={{ margin: '0 12px 16px' }}>
+        <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconBuilding size={14} color="var(--info)" />{tr('Основне')}</span></div>
+        <div className="fg glass-s" style={{ margin: '0 var(--g3) var(--g4)' }}>
           <div className="fr">
             <span className="fr-l" style={{ display: 'flex', alignItems: 'center', gap: 5 }}><IconEdit size={14} color="var(--t3)" />{tr('Назва')}</span>
             <input
@@ -133,7 +133,7 @@ export default function CreateDatabaseScreen() {
         </div>
 
         {/* Type selection */}
-        <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><IconLayoutGrid size={14} color="var(--violet)" />{tr('Тип нерухомості')}</span></div>
+        <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconLayoutGrid size={14} color="var(--violet)" />{tr('Тип нерухомості')}</span></div>
         <div className="type-grid">
           {TYPES().map((t) => (
             <div
@@ -149,7 +149,7 @@ export default function CreateDatabaseScreen() {
         </div>
 
         {/* Color */}
-        <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><IconAdjustments size={14} color="#fb923c" />{tr('Колір мітки')}</span></div>
+        <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconAdjustments size={14} color="#fb923c" />{tr('Колір мітки')}</span></div>
         <div className="color-row" role="radiogroup" aria-label={tr('Колір мітки')}>
           {COLOR_NAMES.map((c) => (
             <div
@@ -173,8 +173,8 @@ export default function CreateDatabaseScreen() {
 
         {/* Preview */}
         {name && type && (
-          <div style={{ margin: '8px 12px 80px' }}>
-            <div className="over" style={{ paddingTop: 12 }}><span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><IconEye size={14} color="var(--t3)" />{tr('Попередній вигляд')}</span></div>
+          <div style={{ margin: 'var(--g2) var(--g3) 80px' }}>
+            <div className="over" style={{ paddingTop: 'var(--g3)' }}><span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconEye size={14} color="var(--t3)" />{tr('Попередній вигляд')}</span></div>
             <div className="row glass-s">
               <GlassDbIcon type={type ?? undefined} color={color} size={32} />
               <div className="row-mn">

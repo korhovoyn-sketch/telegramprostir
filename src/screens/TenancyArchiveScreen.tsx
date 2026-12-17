@@ -74,12 +74,12 @@ export default function TenancyArchiveScreen() {
     const paid = t._paid_total
     return (
       <div key={t.id} className="glass-s acc-card">
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--g2-5)' }}>
           <div className="acc-av" style={{ background: open ? 'var(--ok-bg)' : 'var(--glass-2)' }}>
             {open ? <IconUser size={16} color="var(--ok)" /> : <IconArchive size={16} color="var(--t3)" />}
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 3 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)', marginBottom: 3 }}>
               <span className="acc-name">{t.tenant_name || tr('Без імені')}</span>
               <span
                 className="acc-badge"
@@ -152,7 +152,7 @@ export default function TenancyArchiveScreen() {
             <div className="empty-s">{tr('Щойно ви здасте обʼєкт, тут зʼявиться картка правовідносин — і залишиться після звільнення.')}</div>
           </div>
         ) : filtered.length === 0 ? (
-          <div className="empty-state" style={{ paddingTop: 32 }}>
+          <div className="empty-state" style={{ paddingTop: 'var(--g8)' }}>
             <div className="empty-h">{tr('Нічого не знайдено')}</div>
             <div className="empty-s">{tr('Спробуйте іншу назву обʼєкта або імʼя орендаря.')}</div>
           </div>

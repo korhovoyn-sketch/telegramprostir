@@ -40,12 +40,12 @@ export default function RoleSelectScreen() {
           fontWeight: 'var(--fw-semi)',
           letterSpacing: '.06em',
           textTransform: 'uppercase',
-          marginBottom: 16,
+          marginBottom: 'var(--g4)',
         }}>
           {tr('Крок 1 з 2')}
         </div>
         <div className="display" style={{ textAlign: 'center' }}>{tr('Хто ти?')}</div>
-        <div className="subt" style={{ textAlign: 'center', marginBottom: 8 }}>
+        <div className="subt" style={{ textAlign: 'center', marginBottom: 'var(--g2)' }}>
           {tr('Обери роль — це визначить набір функцій')}
         </div>
       </div>
@@ -56,8 +56,8 @@ export default function RoleSelectScreen() {
           className={`glass${role === 'owner' ? '-d' : '-s'}`}
           style={{
             borderRadius: 'var(--r-lg)',
-            padding: 20,
-            marginBottom: 12,
+            padding: 'var(--g5)',
+            marginBottom: 'var(--g3)',
             cursor: 'pointer',
             border: role === 'owner' ? '.5px solid rgba(120,180,255,.55)' : undefined,
             background: role === 'owner' ? 'var(--info-bg)' : undefined,
@@ -66,7 +66,7 @@ export default function RoleSelectScreen() {
           }}
           onClick={() => setRole('owner')}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 16 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 'var(--g4)' }}>
             <div style={{
               width: 48,
               height: 48,
@@ -93,9 +93,9 @@ export default function RoleSelectScreen() {
               </div>
             )}
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--g1-5)' }}>
             {[tr('Створюй бази і обʼєкти'), tr('Ділись QR з ріелторами'), tr('Переглядай аналітику')].map((f) => (
-              <div key={f} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 'var(--fs-foot)', color: 'var(--t2)' }}>
+              <div key={f} style={{ display: 'flex', alignItems: 'center', gap: 'var(--g2)', fontSize: 'var(--fs-foot)', color: 'var(--t2)' }}>
                 <IconCheck size={14} color="var(--ok)" />
                 {f}
               </div>
@@ -108,7 +108,7 @@ export default function RoleSelectScreen() {
           className={`glass${role === 'realtor' ? '-d' : '-s'}`}
           style={{
             borderRadius: 'var(--r-lg)',
-            padding: 20,
+            padding: 'var(--g5)',
             cursor: 'pointer',
             border: role === 'realtor' ? '.5px solid rgba(255,122,184,.55)' : undefined,
             background: role === 'realtor' ? 'var(--pink-bg)' : undefined,
@@ -117,7 +117,7 @@ export default function RoleSelectScreen() {
           }}
           onClick={() => setRole('realtor')}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 16 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 'var(--g4)' }}>
             <div style={{
               width: 48,
               height: 48,
@@ -144,9 +144,9 @@ export default function RoleSelectScreen() {
               </div>
             )}
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--g1-5)' }}>
             {[tr('Підписуйся на бази власників'), tr('Створюй підбірки для клієнтів'), tr('Зберігай обрані обʼєкти')].map((f) => (
-              <div key={f} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 'var(--fs-foot)', color: 'var(--t2)' }}>
+              <div key={f} style={{ display: 'flex', alignItems: 'center', gap: 'var(--g2)', fontSize: 'var(--fs-foot)', color: 'var(--t2)' }}>
                 <IconCheck size={14} color="var(--pink)" />
                 {f}
               </div>

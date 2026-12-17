@@ -367,7 +367,7 @@ export default function PaymentConfirmScreen() {
 
       <div className="body has-flow-cta" onFocusCapture={scrollFocusedIntoView}>
         {showSummary && (
-          <div className="pay-card pay-sum" style={{ margin: '0 12px 12px' }} aria-label={tr('Підсумок платежу')}>
+          <div className="pay-card pay-sum" style={{ margin: '0 var(--g3) var(--g3)' }} aria-label={tr('Підсумок платежу')}>
             {canEditDue ? (
               <button
                 type="button"
@@ -407,7 +407,7 @@ export default function PaymentConfirmScreen() {
             знав, що від нього хочуть. Той самий клас уже задокументований для
             InviteSheet; шит, який цей екран замінив, теж стояв на `.fld`, і
             перехід на `.fr` у фазі 2 був регресією. */}
-        <div style={{ margin: '0 12px 16px' }}>
+        <div style={{ margin: '0 var(--g3) var(--g4)' }}>
           <div className="fld">
             <div className="fld-l">{tr('Сума отриманого платежу')}</div>
             {/* Позначка валюти обовʼязкова: це єдине грошове поле застосунку,
@@ -428,7 +428,7 @@ export default function PaymentConfirmScreen() {
               <div className="pay-hint" style={{ color: hint.color }} role="status">{hint.text}</div>
             )}
           </div>
-          <div className="fld" style={{ marginTop: 10 }}>
+          <div className="fld" style={{ marginTop: 'var(--g2-5)' }}>
             <div className="fld-l">{tr('Дата отримання')}</div>
             <input
               aria-label={tr('Дата отримання')}
@@ -438,7 +438,7 @@ export default function PaymentConfirmScreen() {
               onChange={e => setPaidDay(e.target.value)}
             />
           </div>
-          <div className="fld" style={{ marginTop: 10 }}>
+          <div className="fld" style={{ marginTop: 'var(--g2-5)' }}>
             <div className="fld-l">{tr('Нотатка (необовʼязково)')}</div>
             <input
               aria-label={tr('Нотатка до платежу')}
@@ -465,8 +465,8 @@ export default function PaymentConfirmScreen() {
             до 3.55:1. Підсумок (головна відповідь екрана) лишається вгорі. */}
         {!legacy && (parts!.length > 0 || legacyReceived) && (
           <>
-            <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><IconCheckCircle size={14} color="var(--ok)" />{tr('Надходження')}</span></div>
-            <div className="pay-card" style={{ margin: '0 12px 16px' }}>
+            <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconCheckCircle size={14} color="var(--ok)" />{tr('Надходження')}</span></div>
+            <div className="pay-card" style={{ margin: '0 var(--g3) var(--g4)' }}>
               {legacyReceived && (
                 <div className="part-row">
                   <div className="part-main" style={{ cursor: 'default' }}>

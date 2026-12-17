@@ -140,7 +140,7 @@ export default function RealtorDatabaseScreen() {
 
       <div className="body">
         {/* Owner card */}
-        <div className="owner-c glass-s" style={{ margin: '0 12px 12px' }}>
+        <div className="owner-c glass-s" style={{ margin: '0 var(--g3) var(--g3)' }}>
           <div className="owner-av av-grad-2">
             {owner ? getInitials(owner.first_name, owner.last_name ?? undefined) : tr('В')}
           </div>
@@ -185,11 +185,11 @@ export default function RealtorDatabaseScreen() {
         {loading ? (
           <SkeletonLoader rowHeight={200} />
         ) : filtered.length === 0 ? (
-          <div className="empty-state" style={{ paddingTop: 24 }}>
+          <div className="empty-state" style={{ paddingTop: 'var(--g6)' }}>
             <div className="empty-ic">🔍</div>
             <div className="empty-h">{tr('Нічого не знайдено')}</div>
             <button
-              style={{ marginTop: 16, padding: '8px 20px', borderRadius: 'var(--r-pill)', background: 'var(--glass-2)', border: 'var(--bd)', color: 'var(--t2)', fontSize: 'var(--fs-foot)', cursor: 'pointer' }}
+              style={{ marginTop: 'var(--g4)', padding: 'var(--g2) var(--g5)', borderRadius: 'var(--r-pill)', background: 'var(--glass-2)', border: 'var(--bd)', color: 'var(--t2)', fontSize: 'var(--fs-foot)', cursor: 'pointer' }}
               onClick={() => setSearch('')}
             >
               {tr('Очистити пошук')}
