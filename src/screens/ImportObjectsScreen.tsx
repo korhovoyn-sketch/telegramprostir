@@ -318,8 +318,12 @@ export default function ImportObjectsScreen() {
     // Від МАКСИМУМУ, не від довжини: після ручного «Змінити порядок» довжина
     // не має нічого спільного з наявними значеннями, і імпортовані обʼєкти
     // вклинювались би в середину списку.
+    // `base` — уже значення в одиницях ×100, тож крок ДОДАЄТЬСЯ, а не множить
+    // суму: `(base + i + 1) * 100` множив максимум на 100 з кожним імпортом, і
+    // на 3–4-му INT-колонка переповнювалась — імпорт у цю базу ламався назавжди.
+    // Так само, як у PropertyFormScreen.
     const base = nextSortBase(properties)
-    const payloads = parsed.ok.map((p, i) => ({ ...p, sort_order: (base + i + 1) * 100 }))
+    const payloads = parsed.ok.map((p, i) => ({ ...p, sort_order: base + (i + 1) * 100 }))
     // Хаптик — ПІСЛЯ відповіді, не до: інакше рука відчуває «імпортовано» і
     // на пакеті, який сервер відхилив.
     if (await createProperties(payloads)) hapticNotify('success')

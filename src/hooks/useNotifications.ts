@@ -31,7 +31,10 @@ export function useNotifications() {
   const { setNotifications, notifications, markAllRead, showToast } = useAppSlice('setNotifications', 'notifications', 'markAllRead', 'showToast')
   const userId = useAppStore((s) => s.user?.id)
 
-  const loadNotifications = useCallback(async () => {
+  // `silent` — для ФОНОВОГО оновлення бейджа (page.tsx: idle і повернення з фону).
+  // Користувач нічого не робив, а стор тримає ОДИН тост: помилка фону
+  // затирала тост «Скасувати» сусідньої дії. Стан помилки ставиться й так.
+  const loadNotifications = useCallback(async (opts?: { silent?: boolean }) => {
     if (!userId) return
     const ticket = ++loadTicket
     setLoading(true)
@@ -59,7 +62,9 @@ export function useNotifications() {
       // його провалом — і помилка тихо не виставлялась. Застарілу помилку
       // виправляє наступний успіх: кожне завантаження стартує з setError(null).
       setError(humanizeDbError(e))
-      showToast({ type: 'error', title: tr('Помилка'), subtitle: humanizeDbError(e) })
+      if (opts?.silent !== true) {
+        showToast({ type: 'error', title: tr('Помилка'), subtitle: humanizeDbError(e) })
+      }
     } finally {
       setLoading(false)
     }

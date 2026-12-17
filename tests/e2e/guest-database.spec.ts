@@ -113,6 +113,22 @@ test('гостьове запрошення: ВІДКЛИКАНЕ не пуск�
   await expect(page.getByText('Офіс 101')).toHaveCount(0)
 })
 
+test('гостьове запрошення англійською: ВІДКЛИКАНЕ — це «лінк недійсний», а не «перевірте підключення»', async ({ page }) => {
+  // Класифікація колись ішла за ПІДРЯДКОМ перекладеного повідомлення
+  // ('відкликано', 'не знайден'…), тож англійською жоден не збігався: мертвий
+  // лінк показував мережеву помилку з повтором, який не вдасться ніколи.
+  await page.addInitScript(() => localStorage.setItem('ps_lang', 'en'))
+  await openAsStranger(page, `guest_${TOKEN}`)
+  await page.route('**/rest/v1/rpc/get_guest_property_preview', (r) =>
+    jsonRoute(r, { status: 'revoked', property_name: 'Офіс 101' }))
+  await page.goto('/')
+
+  await expect(page.getByText('The link is invalid', { exact: true })).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByText('Loading error', { exact: true })).toHaveCount(0)
+  // Повтор лишається лише для ВІДНОВЛЮВАНОЇ помилки.
+  await expect(page.getByRole('button', { name: /try again/i })).toHaveCount(0)
+})
+
 test('гостьове запрошення: неіснуючий токен не лишає порожнього екрана', async ({ page }) => {
   await openAsStranger(page, `guest_${TOKEN}`)
   await page.route('**/rest/v1/rpc/get_guest_property_preview', (r) => jsonRoute(r, null))

@@ -1,7 +1,7 @@
 import { supabase } from '@/lib/supabase'
 import { compressImage } from '@/lib/image'
 import { tr } from '@/lib/i18n'
-import { isImage, MAX_PHOTO_MB } from '@/lib/fileType'
+import { isHeic, isImage, MAX_PHOTO_MB } from '@/lib/fileType'
 
 
 
@@ -30,6 +30,13 @@ export async function uploadPropertyPhoto(propertyId: string, rawFile: File, sor
   // hundred KB and passes; compressImage fails open, so the original comes back
   // on any decode failure.
   const file = await compressImage(rawFile)
+  // HEIC, який пристрій не зміг перекодувати, повертається ОРИГІНАЛОМ — з
+  // EXIF/GPS (вирізати їх уміє лише JPEG-гілка `withoutMetadata`). Бакет фото
+  // ПУБЛІЧНИЙ і роздається на /v, тобто в оголошення поїхали б координати
+  // місця зйомки; до того ж поза Safari такий файл не показується взагалі.
+  if (isHeic(rawFile) && isHeic(file)) {
+    throw new Error(tr('Не вдалося обробити фото HEIC на цьому пристрої — збережіть його як JPG'))
+  }
   if (file.size > MAX_PHOTO_MB * 1024 * 1024) {
     throw new Error(tr('Файл занадто великий (макс. {0}МБ)', MAX_PHOTO_MB))
   }

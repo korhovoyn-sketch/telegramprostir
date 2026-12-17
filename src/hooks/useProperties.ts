@@ -3,7 +3,7 @@
 import { useState, useCallback, useEffect, useRef } from 'react'
 import { supabase } from '@/lib/supabase'
 import { humanizeDbError, objectsWord, withSortedPhotos } from '@/lib/utils'
-import { assertAffected } from '@/lib/dbWrite'
+import { assertAffected, inChunks } from '@/lib/dbWrite'
 import { isMissingOptionalColumn, stripOptionalKeys, stripOptionalSelect, withOptionalColumns } from '@/lib/optionalColumns'
 import { readSnapshot, writeSnapshot } from '@/lib/snapshot'
 import { useAppStore, useAppSlice } from '@/store/appStore'
@@ -443,18 +443,18 @@ export function useProperties(dbId?: string) {
       // storage. Зворотний порядок знищував фото навіть тоді, коли RLS не дав
       // видалити жодного рядка (див. lib/dbWrite.ts).
       const [{ data: photos, error: photosErr }, { data: docs, error: docsErr }] = await Promise.all([
-        supabase.from('property_photos').select('storage_path').in('property_id', ids),
-        supabase.from('property_files').select('storage_path').in('property_id', ids),
+        inChunks<{ storage_path: string }>(ids, (c) => supabase.from('property_photos').select('storage_path').in('property_id', c)),
+        inChunks<{ storage_path: string }>(ids, (c) => supabase.from('property_files').select('storage_path').in('property_id', c)),
       ])
       // Див. deleteProperty: без шляхів видалення лишило б фото в публічному бакеті.
       if (photosErr) throw photosErr
       if (docsErr) throw docsErr
 
-      const { data: deleted, error } = await supabase
+      const { data: deleted, error } = await inChunks<{ id: string }>(ids, (c) => supabase
         .from('properties')
         .delete()
-        .in('id', ids)
-        .select('id')
+        .in('id', c)
+        .select('id'))
       if (error) throw error
       assertAffected(deleted, ids.length, tr('видалення обʼєктів'))
 
@@ -486,11 +486,12 @@ export function useProperties(dbId?: string) {
       const cleared = status === 'free'
         ? { tenant_name: null, lease_start_date: null, lease_end_date: null }
         : {}
-      const { data: updated, error } = await supabase
+      const updatedAt = new Date().toISOString()
+      const { data: updated, error } = await inChunks<{ id: string }>(ids, (c) => supabase
         .from('properties')
-        .update({ status, ...cleared, updated_at: new Date().toISOString() })
-        .in('id', ids)
-        .select('id')
+        .update({ status, ...cleared, updated_at: updatedAt })
+        .in('id', c)
+        .select('id'))
       if (error) throw error
       assertAffected(updated, ids.length, tr('зміну статусу'))
       setProperties(prev => prev.map(p => ids.includes(p.id) ? { ...p, status, ...cleared } : p))
@@ -509,11 +510,12 @@ export function useProperties(dbId?: string) {
     const prevFolders = new Map(propertiesRef.current.map((p) => [p.id, p.folder_id]))
     setProperties(prev => prev.map(p => ids.includes(p.id) ? { ...p, folder_id: folderId } : p))
     try {
-      const { data: moved, error } = await supabase
+      const updatedAt = new Date().toISOString()
+      const { data: moved, error } = await inChunks<{ id: string }>(ids, (c) => supabase
         .from('properties')
-        .update({ folder_id: folderId, updated_at: new Date().toISOString() })
-        .in('id', ids)
-        .select('id')
+        .update({ folder_id: folderId, updated_at: updatedAt })
+        .in('id', c)
+        .select('id'))
       if (error) throw error
       assertAffected(moved, ids.length, tr('переміщення в папку'))
       showToast({
@@ -550,10 +552,11 @@ export function useProperties(dbId?: string) {
     const prevList = propertiesRef.current
     setProperties((prev) => prev.filter((p) => !ids.includes(p.id)))
     try {
-      const { data: moved, error } = await withOptionalColumns((pre) => {
-        const body = { db_id: targetDbId, owner_id: targetOwnerId, folder_id: null, updated_at: new Date().toISOString() }
-        return supabase.from('properties').update(pre ? stripOptionalKeys(body) : body).in('id', ids).select('id')
-      })
+      const updatedAt = new Date().toISOString()
+      const { data: moved, error } = await inChunks<{ id: string }>(ids, (c) => withOptionalColumns((pre) => {
+        const body = { db_id: targetDbId, owner_id: targetOwnerId, folder_id: null, updated_at: updatedAt }
+        return supabase.from('properties').update(pre ? stripOptionalKeys(body) : body).in('id', c).select('id')
+      }))
       if (error) throw error
       assertAffected(moved, ids.length, tr('перенесення в іншу базу'))
 
@@ -592,13 +595,21 @@ export function useProperties(dbId?: string) {
     if (neighborIdx < 0 || neighborIdx >= properties.length) return
 
     try {
-      // If any item lacks a real sort_order, initialise all before swapping
+      // Перенумерувати ВСІХ перед обміном, якщо в когось немає sort_order АБО
+      // є дублікати: обмін двох однакових значень — це no-op, і стрілка для
+      // такої пари не працювала б ніколи. Дублікати виникають легко — два
+      // редактори створюють обʼєкт одночасно від того самого локального максимуму.
       let base = properties
-      if (properties.some(p => !p.sort_order)) {
+      const orders = properties.map(p => p.sort_order)
+      if (orders.some(o => !o) || new Set(orders).size !== orders.length) {
         base = properties.map((p, i) => ({ ...p, sort_order: (i + 1) * 100 }))
-        await Promise.all(
-          base.map(p => supabase.from('properties').update({ sort_order: p.sort_order }).eq('id', p.id))
+        const results = await Promise.all(
+          base.map(p => supabase.from('properties').update({ sort_order: p.sort_order }).eq('id', p.id).select('id'))
         )
+        for (const r of results) {
+          if (r.error) throw r.error
+          assertAffected(r.data, 1, tr('зміну порядку'))
+        }
       }
 
       const a = base[idx]

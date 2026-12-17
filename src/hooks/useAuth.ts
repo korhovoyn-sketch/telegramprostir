@@ -2,6 +2,7 @@
 
 import { useState, useCallback } from 'react'
 import { supabase, getSessionUngated, USER_COLUMNS } from '@/lib/supabase'
+import { isAuthApiError } from '@supabase/supabase-js'
 import { humanizeDbError } from '@/lib/utils'
 import { openSessionGate, closeSessionGate } from '@/lib/sessionGate'
 import { isDeepLinkStartParam } from '@/lib/telegram'
@@ -516,6 +517,13 @@ function getTgIdFromInitData(): number {
 // but closeSessionGate() here unblocks any REST/Storage queries that screens
 // mounted in the meantime are waiting on (see openSessionGate in Fast Path 0).
 async function refreshSessionSilently(tgId: number): Promise<void> {
+  // Сесію ВТРАЧЕНО: збережений токен Є, але сервер його відкинув (протух,
+  // відкликаний повторним використанням — той самий refresh із CloudStorage,
+  // яку Telegram ділить між пристроями) або запис зіпсований. Лише ДОВЕДЕНА
+  // відмова: мережевий збій сюди не веде (офлайн користувача викидати не
+  // можна), і відсутній токен теж — це не «відкинуто», а «нема чого
+  // перевірити», і так виглядає весь e2e-набір на кешованому профілі.
+  let lost = false
   try {
     let session = (await getSessionUngated()).data.session
     if (!session) {
@@ -527,8 +535,11 @@ async function refreshSessionSilently(tgId: number): Promise<void> {
             const res = await withRetry(() => supabase.auth.setSession({ access_token, refresh_token }))
             session = res.data.session
             if (session) persistSession(session.access_token, session.refresh_token)
+            else if (res.error && isAuthApiError(res.error)) lost = true
+          } else {
+            lost = true
           }
-        } catch { /* expired tokens — session stays null */ }
+        } catch { lost = true /* зіпсований запис — відновлювати нічого */ }
       }
     }
     if (session) {
@@ -540,6 +551,13 @@ async function refreshSessionSilently(tgId: number): Promise<void> {
     }
   } catch { /* background — silently ignore */ }
   finally { closeSessionGate() }
+  // Без цього швидкий старт лишав людину на кешованому профілі з анонімними
+  // запитами: RLS віддає порожнє, кожен екран «пустий», і вийти можна лише
+  // знайшовши «Вийти» вручну. Welcome сам перелогінює через initData.
+  if (lost && useAppStore.getState().user?.tg_id === tgId) {
+    useAppStore.getState().setUser(null)
+    useAppStore.getState().navigateRoot('welcome')
+  }
 }
 
 async function doRestoreSession(): Promise<boolean> {

@@ -291,7 +291,7 @@ export default function NotificationsScreen() {
              секунд. Третій інстанс класу, і вперше на вкладці таббару.
              Похідні блоки (договори, платежі, глядачі) рахуються з ІНШИХ
              джерел і малюються вище — панель повтору стосується лише списку. */
-          <RetryState subtitle={loadError} onRetry={loadNotifications} />
+          <RetryState subtitle={loadError} onRetry={() => void loadNotifications()} />
         ) : filtered.length === 0
             && !(showLease && leaseAlerts.length > 0)
             && !(showPay && payAlerts.length > 0)

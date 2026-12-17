@@ -73,15 +73,22 @@ export const isDoc = (file: { name: string; type: string }): boolean =>
  * що вже знаєш. Аловлист відмовляє за замовчуванням — той самий принцип, за
  * яким `resolveDocMime` повертає `null`, а не «спробуємо».
  *
- * `image/gif` у списку СВІДОМО: `compressImage` навмисно пропускає gif без
- * перекодування, тобто підтримка була, і цей фікс не має права її забрати.
+ * GIF у списку НЕМАЄ, і це не звуження підтримки: бакет `photos` приймає
+ * рівно jpeg/jpg/png/webp/heic/heif (`allowed_mime_types`, міграція 009 —
+ * звірено з продом), тож GIF проходив усі перевірки клієнта і ЗАВЖДИ падав на
+ * завантаженні загальною помилкою. Список тут мусить збігатися з бакетом.
  */
-const IMG_EXT = /\.(jpe?g|png|webp|heic|heif|gif)$/i
+const IMG_EXT = /\.(jpe?g|png|webp|heic|heif)$/i
 
 const IMG_MIME = new Set([
   'image/jpeg', 'image/jpg', 'image/png',
-  'image/webp', 'image/heic', 'image/heif', 'image/gif',
+  'image/webp', 'image/heic', 'image/heif',
 ])
+
+/** HEIC/HEIF — формат, який Chromium (Android, десктопний Telegram) не
+ *  декодує, тож перекодувати його там нічим, а метадані (GPS) лишаються. */
+export const isHeic = (file: { name: string; type: string }): boolean =>
+  /^image\/hei[cf]$/i.test(file.type) || /\.hei[cf]$/i.test(file.name)
 
 export const isImage = (file: { name: string; type: string }): boolean =>
   IMG_MIME.has(file.type.toLowerCase()) || IMG_EXT.test(file.name)

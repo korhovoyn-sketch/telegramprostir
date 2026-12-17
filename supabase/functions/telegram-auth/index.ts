@@ -2,6 +2,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.0'
 import { z } from 'https://esm.sh/zod@3.23.8'
 import { allowedOrigin, corsHeadersFor, serializeError } from '../_shared/cors.ts'
 import { atomicDecision, rateDecision } from '../_shared/rateLimit.ts'
+import { isAlreadyRegistered, isInvalidCredentials, isUniqueViolation } from '../_shared/authErrors.ts'
 
 // This function's allowed methods (shared corsHeadersFor takes it as a param).
 const CORS_METHODS = 'POST, OPTIONS, GET'
@@ -414,9 +415,19 @@ Deno.serve(async (req) => {
         .insert({ ...userPayload, role: 'owner' })
         .select('id')
         .single()
-      if (insertErr) throw new Error(`User insert failed: ${insertErr.message}`)
-      if (!newUser) throw new Error('User insert returned no data')
-      userId = newUser.id
+      if (insertErr && isUniqueViolation(insertErr)) {
+        // Паралельний перший вхід уже вставив цей tg_id (клієнт повторює 5xx,
+        // а сервер доробляє перерваний запит). Це не «таблиці не створені» —
+        // рядок є, беремо його.
+        const { data: raced, error: racedErr } = await adminClient
+          .from('users').select('id').eq('tg_id', tgId).maybeSingle()
+        if (racedErr || !raced) throw new Error(`User insert failed: ${insertErr.message}`)
+        userId = raced.id
+      } else {
+        if (insertErr) throw new Error(`User insert failed: ${insertErr.message}`)
+        if (!newUser) throw new Error('User insert returned no data')
+        userId = newUser.id
+      }
     }
 
     // ── Create Supabase auth session ──────────────────────────────────────
@@ -441,6 +452,15 @@ Deno.serve(async (req) => {
     const anonClient = createClient(SUPABASE_URL, ANON_KEY)
     let signInResult = await anonClient.auth.signInWithPassword({ email, password })
 
+    // ЛИШЕ «невірні облікові дані» доводять, що запис не наш (або його немає).
+    // 429 від GoTrue (усі входи йдуть з IP edge-функції, тож ліміт спільний),
+    // 5xx чи мережевий збій раніше теж вели в гілку видалення — тобто
+    // справжній користувач втрачав акаунт і сесії на всіх пристроях через
+    // завантажену хвилину. Будь-яка інша помилка — це 500, клієнт повторить.
+    if (signInResult.error && !isInvalidCredentials(signInResult.error)) {
+      throw new Error(`Sign in failed: ${signInResult.error.message}`)
+    }
+
     if (signInResult.error) {
       // Пошук запису за email — службовою функцією (076): схема `auth` через
       // REST не публікується, тож попередній прямий запит у цю схему тут не працював.
@@ -448,18 +468,33 @@ Deno.serve(async (req) => {
         .rpc('auth_user_id_by_email', { p_email: email })
       if (lookupErr) throw new Error(`Auth lookup failed: ${lookupErr.message}`)
       if (foreignId) {
-        console.warn('[telegram-auth] email occupied by a record we did not create — replacing it')
-        const { error: delErr } = await adminClient.auth.admin.deleteUser(foreignId as string)
-        if (delErr) throw new Error(`Auth account recreation failed: ${delErr.message}`)
+        // Паралельний запит того ж користувача (клієнт повторює 5xx, а сервер
+        // доробляє перерваний) міг створити запис між нашим входом і пошуком.
+        // Тоді він НАШ — і вхід нашим паролем це доводить. Без цієї спроби ми
+        // видаляли щойно створений сусідом запис і валили обидва запити.
+        const retry = await anonClient.auth.signInWithPassword({ email, password })
+        if (!retry.error) {
+          signInResult = retry
+        } else {
+          console.warn('[telegram-auth] email occupied by a record we did not create — replacing it')
+          const { error: delErr } = await adminClient.auth.admin.deleteUser(foreignId as string)
+          if (delErr) throw new Error(`Auth account recreation failed: ${delErr.message}`)
+        }
       }
-      const { error: createErr } = await adminClient.auth.admin.createUser({
-        email,
-        password,
-        email_confirm: true,
-        app_metadata: appMeta,
-      })
-      if (createErr) throw new Error(`Auth user creation failed: ${createErr.message}`)
-      signInResult = await anonClient.auth.signInWithPassword({ email, password })
+      if (signInResult.error) {
+        const { error: createErr } = await adminClient.auth.admin.createUser({
+          email,
+          password,
+          email_confirm: true,
+          app_metadata: appMeta,
+        })
+        // «Вже зареєстрований» = паралельний запит встиг створити наш запис:
+        // не помилка, вхід нижче його підхопить.
+        if (createErr && !isAlreadyRegistered(createErr)) {
+          throw new Error(`Auth user creation failed: ${createErr.message}`)
+        }
+        signInResult = await anonClient.auth.signInWithPassword({ email, password })
+      }
     } else if (signInResult.data?.user?.app_metadata?.tg_id !== appMeta.tg_id) {
       // Наш запис, створений до 076: засвідчуємо. Перевірка в БД читає
       // app_metadata з таблиці, тож доступ зʼявляється одразу, без нового входу.
@@ -475,7 +510,8 @@ Deno.serve(async (req) => {
 
     const { access_token, refresh_token } = signInResult.data.session
     if (!access_token || access_token.split('.').length !== 3) {
-      throw new Error(`Invalid JWT: "${access_token?.substring(0, 20)}"`)
+      // Без шматка токена: логи не мають містити облікових даних (A09).
+      throw new Error(`Invalid JWT: ${access_token ? access_token.split('.').length : 0} segments`)
     }
 
     // ── Return ────────────────────────────────────────────────────────────

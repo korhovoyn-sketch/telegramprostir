@@ -9,7 +9,7 @@ describe('compressImage (fail-open)', () => {
     expect(await compressImage(f)).toBe(f)
   })
 
-  it('passes gifs through untouched (animation would be lost)', async () => {
+  it('a gif it cannot decode comes back as the original (fail-open)', async () => {
     const f = new File(['GIF89a'], 'anim.gif', { type: 'image/gif' })
     expect(await compressImage(f)).toBe(f)
   })

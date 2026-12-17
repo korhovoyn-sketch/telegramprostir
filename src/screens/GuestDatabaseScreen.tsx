@@ -79,7 +79,10 @@ export default function GuestDatabaseScreen() {
   const [guestPreview, setGuestPreview] = useState<GuestPreview | null>(null)
   const [loading, setLoading] = useState(true)
   const [ctaLoading, setCtaLoading] = useState(false)
-  const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  /** ВИД помилки, а не її текст: класифікація за підрядком перекладеного
+   *  повідомлення ламалась в англійській — мертвий лінк показував «перевірте
+   *  підключення» з повтором, який не вдасться ніколи. */
+  const [errorKind, setErrorKind] = useState<'link' | 'load' | null>(null)
   /** Повтор для ВІДНОВЛЮВАНОЇ гілки: екран казав «перевірте підключення» і не
    *  давав чим повторити — єдиною дією лишалось «Закрити», тобто вийти з
    *  запрошення і шукати лінк назад у чаті. */
@@ -87,39 +90,39 @@ export default function GuestDatabaseScreen() {
 
   useEffect(() => {
     if (!token) {
-      setErrorMsg(tr('Недійсне посилання'))
+      setErrorKind('link')
       setLoading(false)
       return
     }
 
     async function load() {
       setLoading(true)
-      setErrorMsg(null)
+      setErrorKind(null)
       try {
         if (guestMode) {
           // Guest invite preview
           const { data, error } = await supabase.rpc('get_guest_property_preview', { p_token: token })
-          if (error) { setErrorMsg(tr('Не вдалося завантажити дані')); return }
+          if (error) { setErrorKind('load'); return }
           const preview = data as GuestPreview | null
-          if (!preview) { setErrorMsg(tr('Запрошення не знайдено або відкликано')); return }
-          if (preview.status === 'revoked') { setErrorMsg(tr('Це запрошення відкликано власником')); return }
+          if (!preview) { setErrorKind('link'); return }
+          if (preview.status === 'revoked') { setErrorKind('link'); return }
           setGuestPreview(preview)
         } else {
           // Realtor public DB preview
           const { data, error } = await supabase.rpc('get_public_db_preview', { p_token: token })
-          if (error) { setErrorMsg(tr('Не вдалося завантажити дані')); return }
+          if (error) { setErrorKind('load'); return }
           const result = (data ?? []) as PreviewRow[]
-          if (result.length === 0) { setErrorMsg(tr('База не знайдена або посилання застаріло')); return }
+          if (result.length === 0) { setErrorKind('link'); return }
           setRows(result)
         }
       } catch {
         // Кинутий виняток (мережа впала посеред запиту) — НЕ те саме, що
         // структурована {error}-відповідь вище. Без цього catch guestPreview/
-        // rows лишались порожні, errorMsg — null, і компонент провалювався в
+        // rows лишались порожні, помилка — null, і компонент провалювався в
         // гілку «Realtor public DB preview» з порожнім dbInfo — гість бачив
         // тиху «базу» без назви й без жодного натяку на помилку чи ретрай,
         // на найпершому екрані, куди веде неавторизований deep link.
-        setErrorMsg(tr('Не вдалося завантажити дані'))
+        setErrorKind('load')
       } finally {
         setLoading(false)
       }
@@ -158,8 +161,8 @@ export default function GuestDatabaseScreen() {
     )
   }
 
-  if (errorMsg) {
-    const isLinkProblem = errorMsg.includes('не знайден') || errorMsg.includes('застаріло') || errorMsg.includes('Недійсне') || errorMsg.includes('відкликано')
+  if (errorKind) {
+    const isLinkProblem = errorKind === 'link'
     return (
       <div className="scr bg-purple">
         <div className="hdr">
