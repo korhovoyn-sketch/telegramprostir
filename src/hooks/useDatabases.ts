@@ -4,7 +4,7 @@ import { useState, useCallback } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useAppStore, useAppSlice } from '@/store/appStore'
 import { monthlyRent, basisArea, calcRentUtils, humanizeDbError } from '@/lib/utils'
-import { assertAffected } from '@/lib/dbWrite'
+import { assertAffected, inChunks } from '@/lib/dbWrite'
 import { stripOptionalKeys, withOptionalColumns } from '@/lib/optionalColumns'
 import { readSnapshot, writeSnapshot } from '@/lib/snapshot'
 import type { Database } from '@/types'
@@ -138,15 +138,34 @@ export function useDatabases() {
 
       if (error) throw error
 
-      // На бекенді без міграції 041 запит по db_members падає — команда тоді
-      // просто вимкнена, власні бази працюють як раніше.
-      const memberIds = (memberRes.error ? [] : (memberRes.data ?? []))
-        .map((r: { db_id: string }) => r.db_id)
-        .filter((id: string) => !(data ?? []).some((d) => (d as { id: string }).id === id))
+      // На бекенді без міграції 041 таблиці db_members НЕМАЄ — команда тоді
+      // просто вимкнена, власні бази працюють як раніше. Але лише ВІДСУТНЯ
+      // таблиця означає «команди нема»: тимчасовий 5xx чи таймаут цього
+      // одного запиту раніше обнуляв memberDbIds, бази команди зникали зі
+      // списку (і зі снапшота), а шлюзи редагування закривались — мовчки.
+      // Тоді лишаємо попередній стан команди і кажемо про збій.
+      const memberErr = memberRes.error as { code?: string } | null
+      const memberTableMissing = memberErr?.code === '42P01' || memberErr?.code === 'PGRST205'
+      const memberTransient = !!memberErr && !memberTableMissing
+      const memberIds = memberTransient
+        ? useAppStore.getState().memberDbIds
+        : (memberErr ? [] : (memberRes.data ?? []))
+          .map((r: { db_id: string }) => r.db_id)
+          .filter((id: string) => !(data ?? []).some((d) => (d as { id: string }).id === id))
       setMemberDbIds(memberIds)
 
       let memberRows: typeof data = []
-      if (memberIds.length > 0) {
+      // Уже оброблені рядки (з порахованими `_property_count` тощо) — повз
+      // перерахунок нижче, інакше лічильники обнулились би.
+      let keptMemberRows: Database[] = []
+      if (memberTransient) {
+        keptMemberRows = useAppStore.getState().databases.filter((d) => d._member)
+        showToast({
+          type: 'error',
+          title: tr('Бази команди не завантажились'),
+          subtitle: humanizeDbError(memberRes.error),
+        })
+      } else if (memberIds.length > 0) {
         const mPrimary = await supabase
           .from('databases')
           .select(`${DB_COLUMNS_MEMBER}, ${DB_REL}`)
@@ -202,8 +221,9 @@ export function useDatabases() {
         }
       })
 
-      setDatabases(dbs as unknown as Database[])
-      writeSnapshot('databases', userId, dbs)
+      const all = [...(dbs as unknown as Database[]), ...keptMemberRows]
+      setDatabases(all)
+      writeSnapshot('databases', userId, all)
     } catch (e) {
       const msg = humanizeDbError(e)
       setError(msg)
@@ -309,8 +329,8 @@ export function useDatabases() {
       if (props && props.length > 0) {
         const propIds = props.map((p) => p.id)
         const [{ data: photos, error: photosErr }, { data: docs, error: docsErr }] = await Promise.all([
-          supabase.from('property_photos').select('storage_path').in('property_id', propIds),
-          supabase.from('property_files').select('storage_path').in('property_id', propIds),
+          inChunks<{ storage_path: string }>(propIds, (c) => supabase.from('property_photos').select('storage_path').in('property_id', c)),
+          inChunks<{ storage_path: string }>(propIds, (c) => supabase.from('property_files').select('storage_path').in('property_id', c)),
         ])
         if (photosErr) throw photosErr
         if (docsErr) throw docsErr

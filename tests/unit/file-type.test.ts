@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { resolveDocMime, isDoc, isImage, DOC_MIME } from '@/lib/fileType'
+import { resolveDocMime, isDoc, isImage, DOC_MIME, isHeic } from '@/lib/fileType'
 
 /**
  * КЛАС, ЯКИЙ ЦЕ ТРИМАЄ: два шари одного застосунку по-різному відповідали на
@@ -82,8 +82,17 @@ describe('зображення: тип АБО розширення', () => {
     expect(isImage({ name: 'x', type: 'IMAGE/SVG+XML' })).toBe(false)
   })
 
-  it('антивакуум аловлиста: gif лишився, бо compressImage його свідомо пропускає', () => {
-    expect(isImage({ name: 'anim.gif', type: 'image/gif' })).toBe(true)
+  it('gif НЕ приймається: бакет photos його не бере (allowed_mime_types)', () => {
+    // Раніше gif проходив усі перевірки клієнта і ЗАВЖДИ падав на
+    // завантаженні загальною помилкою — підтримки не було ніколи.
+    expect(isImage({ name: 'anim.gif', type: 'image/gif' })).toBe(false)
+    expect(isImage({ name: 'anim.gif', type: '' })).toBe(false)
+  })
+
+  it('isHeic — за типом або розширенням', () => {
+    expect(isHeic({ name: 'IMG_1.HEIC', type: '' })).toBe(true)
+    expect(isHeic({ name: 'x', type: 'image/heif' })).toBe(true)
+    expect(isHeic({ name: 'x.jpg', type: 'image/jpeg' })).toBe(false)
   })
 
   it('антивакуум аловлиста: «відмовляй усім» не проходить', () => {

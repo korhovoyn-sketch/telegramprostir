@@ -456,7 +456,7 @@ export default function Page() {
     const ric = (window as any).requestIdleCallback as
       | ((cb: () => void, o?: { timeout: number }) => number)
       | undefined
-    const id = ric ? ric(() => loadNotifications(), { timeout: 2000 }) : window.setTimeout(loadNotifications, 500)
+    const id = ric ? ric(() => loadNotifications({ silent: true }), { timeout: 2000 }) : window.setTimeout(() => loadNotifications({ silent: true }), 500)
     return () => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const cancel = (window as any).cancelIdleCallback as ((h: number) => void) | undefined
@@ -474,7 +474,7 @@ export default function Page() {
   useEffect(() => {
     if (!userId) return
     function onVisible() {
-      if (document.visibilityState === 'visible') void loadNotifications()
+      if (document.visibilityState === 'visible') void loadNotifications({ silent: true })
     }
     document.addEventListener('visibilitychange', onVisible)
     return () => document.removeEventListener('visibilitychange', onVisible)

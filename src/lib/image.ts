@@ -81,7 +81,7 @@ async function withoutMetadata(file: File): Promise<File> {
 
 export async function compressImage(file: File): Promise<File> {
   try {
-    if (!file.type.startsWith('image/') || file.type === 'image/gif') return file
+    if (!file.type.startsWith('image/')) return file
 
     const bitmap = await createImageBitmap(file)
     const scale = Math.min(1, MAX_DIM / Math.max(bitmap.width, bitmap.height))

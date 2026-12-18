@@ -165,9 +165,27 @@ export function useFolders(dbId?: string) {
     const neighborIdx = direction === 'up' ? idx - 1 : idx + 1
     if (neighborIdx < 0 || neighborIdx >= list.length) return
 
-    const a = list[idx]
-    const b = list[neighborIdx]
-    const next = list
+    // Однакові sort_order (дві папки, створені одночасно від одного
+    // локального максимуму) роблять обмін no-op — стрілка мовчки не працює.
+    // Тоді спершу перенумеровуємо весь список.
+    let base = list
+    if (new Set(list.map(f => f.sort_order)).size !== list.length) {
+      base = list.map((f, i) => ({ ...f, sort_order: (i + 1) * 100 }))
+      try {
+        const results = await Promise.all(base.map(f =>
+          supabase.from('property_folders').update({ sort_order: f.sort_order }).eq('id', f.id).select('id')))
+        for (const r of results) {
+          if (r.error) throw r.error
+          assertAffected(r.data, 1, tr('зміну порядку папок'))
+        }
+      } catch (e) {
+        showToast({ type: 'error', title: tr('Не вдалося зберегти порядок'), subtitle: humanizeDbError(e) })
+        return
+      }
+    }
+    const a = base[idx]
+    const b = base[neighborIdx]
+    const next = base
       .map(f =>
         f.id === a.id ? { ...f, sort_order: b.sort_order } :
         f.id === b.id ? { ...f, sort_order: a.sort_order } : f
