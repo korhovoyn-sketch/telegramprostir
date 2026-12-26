@@ -14,7 +14,7 @@ import Header from '@/components/ui/Header'
 import SearchBar from '@/components/ui/SearchBar'
 import { StatusBadge } from '@/components/ui/Badge'
 import SkeletonLoader from '@/components/ui/SkeletonLoader'
-import { IconShare, IconPhoto, IconMessage, IconBuilding, IconRuler, IconParking, IconCalendar } from '@/components/Icons'
+import { IconShare, IconPhoto, IconMessage, IconBuilding, IconRuler, IconParking, IconCalendar, IconLock, IconSearch } from '@/components/Icons'
 import { sharePublicUrl , hapticSelection } from '@/lib/telegram'
 import { formatPrice, calcRentUtils, areaPair, rentUnitLabel, DB_TYPE_LABELS, getInitials, formatLeasePeriod, humanizeDbError, matchesQuery } from '@/lib/utils'
 import type { Database, Property, PropertyStatus } from '@/types'
@@ -121,7 +121,7 @@ export default function RealtorDatabaseScreen() {
         // колонку читання, без неї текст лягав би від лівого краю рамки.
         <div className="body">
           <div className="empty-state" style={{ paddingTop: 48 }}>
-            <div className="empty-ic">🔒</div>
+            <div className="empty-ic"><IconLock size={32} /></div>
             <div className="empty-h">{tr('Доступу до бази більше немає')}</div>
             <div className="empty-s">{tr('Власник оновив або відкликав посилання. Попросіть у нього нове.')}</div>
           </div>
@@ -186,7 +186,7 @@ export default function RealtorDatabaseScreen() {
           <SkeletonLoader rowHeight={200} />
         ) : filtered.length === 0 ? (
           <div className="empty-state" style={{ paddingTop: 'var(--g6)' }}>
-            <div className="empty-ic">🔍</div>
+            <div className="empty-ic"><IconSearch size={32} /></div>
             <div className="empty-h">{tr('Нічого не знайдено')}</div>
             <button
               style={{ marginTop: 'var(--g4)', padding: 'var(--g2) var(--g5)', borderRadius: 'var(--r-pill)', background: 'var(--glass-2)', border: 'var(--bd)', color: 'var(--t2)', fontSize: 'var(--fs-foot)', cursor: 'pointer' }}

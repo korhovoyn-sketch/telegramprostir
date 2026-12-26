@@ -90,7 +90,7 @@ export default function GuestHomeScreen() {
           <RetryState subtitle={loadError} onRetry={load} />
         ) : links.length === 0 && otherCount ? null : links.length === 0 ? (
           <div className="empty-state" style={{ paddingTop: 'var(--g8)' }}>
-            <div className="empty-ic">🏠</div>
+            <div className="empty-ic"><IconBuilding size={32} /></div>
             <div className="empty-h">{tr('Немає доступних обʼєктів')}</div>
             <div className="empty-s">{tr('Власник надішле вам запрошення-посилання')}</div>
           </div>

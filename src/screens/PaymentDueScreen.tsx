@@ -17,6 +17,7 @@ import {
 import type { RentPaymentRecord } from '@/types'
 import { tr } from '@/lib/i18n'
 import { useClosingConfirmation } from '@/hooks/useTelegram'
+import { IconBuilding } from '@/components/Icons'
 
 const DueResult = z.object({
   record_id: z.string().uuid().nullable().optional(),
@@ -134,7 +135,7 @@ export default function PaymentDueScreen() {
     <div className="scr bg-teal">
       <Header title={tr('Сума за період')} backLabel={tr('Назад')} />
       <RetryState
-        icon="🏚️"
+        icon={<IconBuilding size={32} />}
         title={tr('Обʼєкт не знайдено')}
         subtitle={propError}
         onRetry={() => propertyId && loadSingleProperty(propertyId)}

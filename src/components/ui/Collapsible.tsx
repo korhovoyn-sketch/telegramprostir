@@ -144,6 +144,10 @@ export default function Collapsible({ open, id, className, children }: {
     outer.style.height = `${start}px`
     outer.style.visibility = 'visible'
     outer.classList.add('fold-anim')
+    // Каскад карток при РОЗГОРТАННІ: перші кілька зʼїжджають по черзі (CSS
+    // `.fold-opening`, лише transform/opacity самих карток — обгортку це не
+    // чіпає, тож правило «обгортка не фейдить» лишається в силі).
+    outer.classList.toggle('fold-opening', open)
 
     // Рухається ЛИШЕ висота. Фейд звідси прибрано: `opacity < 1` на обгортці
     // змушує браузер щокадру рендерити все піддерево папки (до 24 карток) в
@@ -162,7 +166,7 @@ export default function Collapsible({ open, id, className, children }: {
       .then(() => {
         if (animRef.current !== anim) return // superseded by a newer toggle
         anim.cancel() // drop fill:forwards so inline styles take over cleanly
-        outer.classList.remove('fold-anim')
+        outer.classList.remove('fold-anim', 'fold-opening')
         // Release to auto so later content changes (rename, move) aren't clipped.
         outer.style.height = open ? 'auto' : '0px'
         outer.style.opacity = open ? '1' : '0'
@@ -190,6 +194,7 @@ export default function Collapsible({ open, id, className, children }: {
     // компонент і писався, лише на шляху переривання — і саме тому його не
     // бачив гард: він міряє ОДНЕ, неперерване згортання.
     return () => {
+      outer.classList.remove('fold-opening')
       outer.style.height = `${outer.getBoundingClientRect().height}px`
       anim.cancel()
       release()

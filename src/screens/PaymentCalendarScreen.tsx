@@ -9,7 +9,7 @@ import { supabase } from '@/lib/supabase'
 import { assertAffected } from '@/lib/dbWrite'
 import Header from '@/components/ui/Header'
 import { SkeletonList } from '@/components/ui/SkeletonLoader'
-import { IconAlertTriangle, IconCalendar, IconClock, IconPlus, IconTrash, IconFile, IconCheckCircle, IconArchive, IconLayers, IconCheck, IconX, IconEdit } from '@/components/Icons'
+import { IconAlertTriangle, IconCalendar, IconClock, IconPlus, IconTrash, IconFile, IconCheckCircle, IconArchive, IconLayers, IconCheck, IconX, IconEdit, IconFolder } from '@/components/Icons'
 import { formatPrice, humanizeDbError, objectsWord, pluralUk } from '@/lib/utils'
 import { RENT_PAYMENT_COLUMNS, RENT_TERMS_COLUMNS, ARREARS_MONTHS_MAX, TENANCY_SPAN_COLUMNS, dueDateFor, expectedRentAt, fmtDueDate, isOwedUnderLease, isPartialRecord, owedFrom, RENT_PAYMENT_RECORD_COLUMNS, RENT_PAYMENT_RECORD_COLUMNS_PRE, remainingFor, tenantOnDate, trackedFromOffset, type RentTermsRow, type TenancySpan } from '@/lib/rentPayments'
 import { fetchAllRows, fetchAllRowsOptional } from '@/lib/fetchAll'
@@ -454,7 +454,7 @@ export default function PaymentCalendarScreen() {
           // Лише на вкладці «Поточні»: архів — історія, і він лишається
           // досяжним, навіть коли зараз не здано нічого.
           <div className="empty-state" style={{ paddingTop: 'var(--g8)' }}>
-            <div className="empty-ic">📅</div>
+            <div className="empty-ic"><IconCalendar size={32} /></div>
             <div className="empty-h">{tr('Немає орендованих обʼєктів')}</div>
             <div className="empty-s">{tr('Встановіть орендарів для відстеження платежів')}</div>
           </div>
@@ -607,7 +607,7 @@ export default function PaymentCalendarScreen() {
                            градієнтом, що світлішає донизу); лікує щільніша
                            темна підкладка — той самий рецепт, що підняв
                            `.obj-tot-*` і первинну кнопку. */
-                        style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 5, padding: 'var(--g1-5) var(--g3)', borderRadius: 'var(--r-pill)', background: 'var(--glass-off)', border: '.5px solid var(--info-bd)', color: 'var(--info-fg)', fontSize: 'var(--fs-cap1)', fontWeight: 'var(--fw-semi)', cursor: 'pointer', whiteSpace: 'nowrap' }}
+                        style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 5, padding: 'var(--g1-5) var(--g3)', borderRadius: 'var(--r-pill)', background: 'var(--glass-off)', border: '.5px solid transparent', color: 'var(--info-fg)', fontSize: 'var(--fs-cap1)', fontWeight: 'var(--fw-semi)', cursor: 'pointer', whiteSpace: 'nowrap' }}
                       >
                         <IconPlus size={12} /> {tr('Налаштувати')}
                       </button>
@@ -619,7 +619,7 @@ export default function PaymentCalendarScreen() {
 
             {monthSections.every(s => s.items.length === 0 && s.totalCount === 0) && propsWithoutSchedule.length === 0 && (
               <div className="empty-state" style={{ paddingTop: 'var(--g6)' }}>
-                <div className="empty-ic">📅</div>
+                <div className="empty-ic"><IconCalendar size={32} /></div>
                 <div className="empty-h">{tr('Платежів немає')}</div>
                 <div className="empty-s">{tr('Всі розклади налаштовано — тут зʼявляться майбутні платежі')}</div>
               </div>
@@ -638,7 +638,7 @@ export default function PaymentCalendarScreen() {
               />
             ) : archiveRecords.length === 0 ? (
               <div className="empty-state" style={{ paddingTop: 'var(--g8)' }}>
-                <div className="empty-ic">🗂</div>
+                <div className="empty-ic"><IconFolder size={32} /></div>
                 <div className="empty-h">{tr('Архів порожній')}</div>
                 <div className="empty-s">{tr('Підтверджені платежі зʼявляться тут')}</div>
               </div>
@@ -646,7 +646,7 @@ export default function PaymentCalendarScreen() {
               <>
                 {/* Archive total card */}
                 {archiveTotal > 0 && (
-                  <div style={{ margin: '0 var(--g3) var(--g1)', padding: '14px var(--g4)', borderRadius: 'var(--r-md)', background: 'var(--ok-bg)', border: '.5px solid var(--ok-bd)' }}>
+                  <div style={{ margin: '0 var(--g3) var(--g1)', padding: '14px var(--g4)', borderRadius: 'var(--r-md)', background: 'var(--ok-bg)', border: '.5px solid transparent' }}>
                     <div style={{ fontSize: 'var(--fs-cap1)', color: 'var(--t3)', marginBottom: 'var(--g1)' }}>{tr('Всього отримано за весь час')}</div>
                     <div style={{ fontSize: 'var(--fs-t2)', fontWeight: 'var(--fw-bold)', color: 'var(--ok-fg)' }}>
                       {formatPrice(archiveTotal, user?.currency)}

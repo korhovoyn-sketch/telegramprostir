@@ -183,9 +183,13 @@ export const smallTargets = (page: Page, min: number) => page.evaluate<SmallTarg
     // а контейнер.
     for (let p = e.parentElement; p; p = p.parentElement) {
       const ps = getComputedStyle(p)
-      if (ps.overflowX !== 'auto' && ps.overflowX !== 'scroll') continue
       const pr = p.getBoundingClientRect()
-      if (r.left < pr.left - 1 || r.right > pr.right + 1) return
+      if ((ps.overflowX === 'auto' || ps.overflowX === 'scroll') && (r.left < pr.left - 1 || r.right > pr.right + 1)) return
+      // Те саме по вертикалі: контрол, що частково заїхав за верх прокрученого
+      // `.body` (під шапку), — «прокручено вище», а не малий таргет. Знайдено
+      // на кроці, що доскролює до «Інших доступів»: кластер аватарок угорі
+      // картки наполовину під шапкою читався як 61×31 при реальних 108×64.
+      if ((ps.overflowY === 'auto' || ps.overflowY === 'scroll') && (r.top < pr.top - 1 || r.bottom > pr.bottom + 1)) return
     }
     const cx = Math.round(r.left + r.width / 2)
     const cy = Math.round(r.top + r.height / 2)

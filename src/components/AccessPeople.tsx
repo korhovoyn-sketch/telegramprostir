@@ -45,12 +45,13 @@ function initials(name: string): string {
 // Розкладка «орбітою», як на референсі: один більший у центрі, решта навколо.
 // dx/dy — куди аватар відходить на дотик (від центру назовні); d — зсув фази
 // «плавання», щоб аватари не рухались строєм.
-const SLOTS: Array<{ x: number; y: number; s: number; dx: number; dy: number; d: number }> = [
-  { x: 34, y: 14, s: 40, dx: 0, dy: 0, d: 0 },
-  { x: 2, y: 2, s: 26, dx: -4, dy: -3, d: -1.1 },
-  { x: 82, y: 4, s: 24, dx: 4, dy: -3, d: -2.3 },
-  { x: 6, y: 40, s: 22, dx: -4, dy: 3, d: -0.6 },
-  { x: 80, y: 38, s: 26, dx: 4, dy: 3, d: -1.7 },
+// t — період дрейфу: різний у кожного, інакше орбіта крутиться «строєм».
+const SLOTS: Array<{ x: number; y: number; s: number; dx: number; dy: number; d: number; t: number }> = [
+  { x: 34, y: 14, s: 40, dx: 0, dy: 0, d: 0, t: 7.2 },
+  { x: 2, y: 2, s: 26, dx: -4, dy: -3, d: -1.1, t: 5.6 },
+  { x: 82, y: 4, s: 24, dx: 4, dy: -3, d: -2.3, t: 6.4 },
+  { x: 6, y: 40, s: 22, dx: -4, dy: 3, d: -0.6, t: 5.1 },
+  { x: 80, y: 38, s: 26, dx: 4, dy: 3, d: -1.7, t: 6.9 },
 ]
 
 export default function AccessPeople({ dbs, ownerId }: { dbs: Array<{ id: string; name: string }>; ownerId: string | undefined }) {
@@ -113,7 +114,8 @@ export default function AccessPeople({ dbs, ownerId }: { dbs: Array<{ id: string
               key={p.key}
               className="ap-slot"
               style={{
-                left: SLOTS[i].x, top: SLOTS[i].y, width: SLOTS[i].s, height: SLOTS[i].s, animationDelay: `${SLOTS[i].d}s`,
+                left: SLOTS[i].x, top: SLOTS[i].y, width: SLOTS[i].s, height: SLOTS[i].s,
+                animationDelay: `${SLOTS[i].d}s`, animationDuration: `${SLOTS[i].t}s`, animationDirection: i % 2 ? 'reverse' : 'normal',
                 ['--tone' as string]: tone(p.name), ['--dx' as string]: `${SLOTS[i].dx}px`, ['--dy' as string]: `${SLOTS[i].dy}px`,
               }}
             >
@@ -121,7 +123,6 @@ export default function AccessPeople({ dbs, ownerId }: { dbs: Array<{ id: string
             </span>
           ))}
         </span>
-        <span className="ap-cap"><b>{people.length}</b> {label}</span>
       </button>
 
       <ActionSheet open={open} title={tr('Хто має доступ')} subtitle={tr('Команда редагує, гості лише переглядають')}

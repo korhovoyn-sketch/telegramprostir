@@ -9,7 +9,7 @@ import { offlineGuard } from '@/lib/offline'
 import { supabase } from '@/lib/supabase'
 import { scrollFocusedIntoView, humanizeDbError, caretEdit, editInt } from '@/lib/utils'
 import { RENT_PAYMENT_COLUMNS } from '@/lib/rentPayments'
-import { IconCalendar, IconBellRing } from '@/components/Icons'
+import { IconCalendar, IconBellRing, IconBuilding } from '@/components/Icons'
 import type { RentPayment } from '@/types'
 import { tr } from '@/lib/i18n'
 import { useClosingConfirmation } from '@/hooks/useTelegram'
@@ -102,7 +102,7 @@ export default function PaymentScheduleScreen() {
     <div className="scr bg-teal">
       <Header title={tr('Розклад платежів')} backLabel={tr('Назад')} />
       <RetryState
-        icon="🏚️"
+        icon={<IconBuilding size={32} />}
         title={tr('Обʼєкт не знайдено')}
         subtitle={propError}
         onRetry={() => propertyId && loadSingleProperty(propertyId)}

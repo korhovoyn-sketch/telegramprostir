@@ -17,7 +17,6 @@ export default function EmptyStateScreen() {
         <div className="body" style={{ display: 'flex', flexDirection: 'column' }}>
           <div className="empty-state" style={{ margin: 'auto' }}>
             <div className="sticker-wrap" style={{ height: 160 }}>
-              <div className="glow-orb" style={{ background: 'radial-gradient(circle,rgba(120,80,255,.4),transparent 70%)' }} />
               <div className="sticker">
                 <ProxMascot mood="happy" size={130} />
               </div>
@@ -42,8 +41,6 @@ export default function EmptyStateScreen() {
       {/* Scrollable content; the create button stays pinned at the bottom (position:absolute) */}
       <div className="body" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', paddingBottom: 'calc(var(--btn-h) + 40px + var(--safe-bottom))' }}>
         <div className="sticker-wrap">
-          <div className="shimmer-ring" />
-          <div className="glow-orb" style={{ background: 'radial-gradient(circle,rgba(122,179,255,.4),transparent 70%)' }} />
           <div className="sticker">
             <ProxMascot mood="happy" size={130} />
           </div>

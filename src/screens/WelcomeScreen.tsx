@@ -172,13 +172,6 @@ export default function WelcomeScreen() {
     const showRetry = elapsed > 25000
     return (
       <div className="scr bg-welcome" style={{ alignItems: 'center', justifyContent: 'center', gap: 0 }}>
-        {/* Glow behind mascot */}
-        <div style={{
-          position: 'absolute', width: 280, height: 280, borderRadius: '50%',
-          background: 'radial-gradient(circle,rgba(120,80,255,.45),transparent 70%)',
-          filter: 'blur(32px)', animation: 'glowPulse 3s ease-in-out infinite',
-        }} />
-
         <div style={{ position: 'relative', marginBottom: 'var(--g6)' }}>
           <ProxMascot mood="neutral" size={110} />
         </div>
@@ -238,8 +231,6 @@ export default function WelcomeScreen() {
       <div className="body" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', paddingBottom: 'calc(var(--btn-h) + 60px + var(--safe-bottom))' }}>
         {/* Mascot */}
         <div className="sticker-wrap">
-          <div className="shimmer-ring" />
-          <div className="glow-orb" style={{ background: 'radial-gradient(circle,rgba(120,80,255,.6),transparent 70%)' }} />
           <div className="sticker">
             <ProxMascot mood="happy" size={140} />
           </div>

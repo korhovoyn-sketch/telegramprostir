@@ -12,6 +12,7 @@ import { useProperties } from '@/hooks/useProperties'
 import { useMemberAccess } from '@/hooks/useMemberAccess'
 import Header from '@/components/ui/Header'
 import { IconEdit, IconShare, IconMapPin, IconRuler, IconBuildingSkyscraper, IconParking, IconLayers, IconPhoto, IconX, IconPlus, IconCamera, IconCircleCheck, IconCurrencyDollar, IconCarGarage, IconUser, IconKey, IconCalendar, IconFile, IconBuilding } from '@/components/Icons'
+import CountUp from '@/components/ui/CountUp'
 import FilesList from '@/components/ui/FilesList'
 import FloatingButton from '@/components/ui/FloatingButton'
 import SpaceOrb, { type OrbStatus } from '@/components/ui/SpaceOrb'
@@ -127,7 +128,7 @@ export default function PropertyDetailScreen() {
     <div className="scr bg-blue">
       <Header title={tr('Обʼєкт')} backLabel={tr('Назад')} />
       <RetryState
-        icon="🏚️"
+        icon={<IconBuilding size={32} />}
         title={tr('Обʼєкт не знайдено')}
         subtitle={<>{tr('Можливо, його видалили.')}{' '}{error}</>}
         onRetry={() => screenParams.propertyId && loadSingleProperty(screenParams.propertyId)}
@@ -154,20 +155,20 @@ export default function PropertyDetailScreen() {
 
   const num = (n: number) => n.toLocaleString(locale(), { maximumFractionDigits: 2 })
   const primary = property.status === 'for_sale' && property.sale_price != null
-    ? { kind: 'sale', label: tr('Ціна продажу'), value: formatPrice(property.sale_price, user?.currency), unit: '' }
+    ? { kind: 'sale', label: tr('Ціна продажу'), amount: property.sale_price, unit: '' }
     : rent > 0
       ? (utils > 0 && !isDaily
           // З експлуатаційними головна цифра — те, що орендар платить щомісяця
           // РАЗОМ; оренда й послуги — рядками під нею. Інакше «Оренда» стояла
           // в картці двічі: великою цифрою і першим рядком розкладки.
-          ? { kind: 'rent', label: tr('Разом на місяць'), value: formatPrice(total, user?.currency), unit: tr('/міс') }
-          : { kind: 'rent', label: tr('Оренда'), value: formatPrice(rent, user?.currency), unit: computedRentUnit(property.rent_type) })
+          ? { kind: 'rent', label: tr('Разом на місяць'), amount: total, unit: tr('/міс') }
+          : { kind: 'rent', label: tr('Оренда'), amount: rent, unit: computedRentUnit(property.rent_type) })
       : property.sale_price != null
-        ? { kind: 'sale', label: tr('Ціна продажу'), value: formatPrice(property.sale_price, user?.currency), unit: '' }
+        ? { kind: 'sale', label: tr('Ціна продажу'), amount: property.sale_price, unit: '' }
         : utils > 0 && !isDaily
           // Ставки оренди немає, а послуги є: головна — сума за місяць, інакше
           // картка казала «Ціну не вказано» над рядком «+X/міс».
-          ? { kind: 'rent', label: tr('Разом на місяць'), value: formatPrice(total, user?.currency), unit: tr('/міс') }
+          ? { kind: 'rent', label: tr('Разом на місяць'), amount: total, unit: tr('/міс') }
           : null
   const facts = [
     hasArea(property.area_useful) && { icon: <IconRuler size={12} />, label: isParking ? tr('Площа місця') : tr('Корисна'), value: `${num(property.area_useful)} ${tr('м²')}` },
@@ -175,7 +176,11 @@ export default function PropertyDetailScreen() {
     property.floor && { icon: <IconBuildingSkyscraper size={12} />, label: tr('Поверх'), value: property.floor },
   ].filter((f): f is { icon: React.ReactElement; label: string; value: string } => !!f)
   const leaseEnd = property.lease_end_date
-  const leaseLine = leaseEnd ? tr('Договір до {0}', formatLeaseDate(leaseEnd)) : formatLeasePeriod(property.lease_start_date, null)
+  // Обидві дати, коли відомі: «до 31.12» без дати укладання не каже, скільки
+  // договір уже триває. Одна дата — тоді явне «Договір до …» / «від …».
+  const leaseLine = property.lease_start_date && leaseEnd
+    ? formatLeasePeriod(property.lease_start_date, leaseEnd)
+    : leaseEnd ? tr('Договір до {0}', formatLeaseDate(leaseEnd)) : formatLeasePeriod(property.lease_start_date, null)
   const leaseDaysLeft = leaseEnd ? daysUntil(leaseEnd) : null
   const leaseProgress = property.lease_start_date && leaseEnd
     ? (() => {
@@ -356,10 +361,19 @@ export default function PropertyDetailScreen() {
               {primary ? (
                 <>
                   <div className="ps-cap">{primary.label}</div>
-                  <div className="ps-price">{primary.value}{primary.unit && <small>{primary.unit}</small>}</div>
+                  <div className="ps-price"><CountUp value={primary.amount} format={(n) => formatPrice(n, user?.currency)} />{primary.unit && <small>{primary.unit}</small>}</div>
                 </>
               ) : (
-                <div className="ps-cap">{tr('Ціну не вказано')}</div>
+                <div className="ps-noprice">
+                  <span className="ps-cap">{tr('Ціну не вказано')}</span>
+                  {/* Порожній стан веде до дії, а не лише констатує: без ставки
+                      обʼєкт не дає ні суми, ні платежів, ні доходу в зведенні. */}
+                  {isOwner && (
+                    <button type="button" className="ps-link" onClick={() => navigate('property-form', { propertyId: property.id, dbId: screenParams.dbId ?? property.db_id, editMode: true })}>
+                      {tr('Вказати ставку')}
+                    </button>
+                  )}
+                </div>
               )}
             </div>
           </div>
@@ -426,7 +440,7 @@ export default function PropertyDetailScreen() {
 
           {landlord && (
             <div className="ps-line">
-              <IconBuilding size={14} color="var(--t3)" />
+              <IconKey size={14} color="var(--t3)" />
               <span>{tr('Орендодавець')}</span>
               <b>{landlord}</b>
             </div>
@@ -468,35 +482,43 @@ export default function PropertyDetailScreen() {
             {(isOwner || isGuest) && property.status === 'occupied' && (
               <button
                 type="button"
-                className="ps-act ps-ic"
+                className={property.address ? 'ps-act ps-ic' : 'ps-act ps-act-grow'}
                 aria-label={tr('Календар платежів')}
                 title={tr('Календар платежів')}
                 onClick={() => { hapticImpact('light'); navigate('payment-calendar', { propertyId: property.id, dbId: screenParams.dbId }) }}
               >
                 <IconCalendar size={18} color="var(--ok-fg)" />
+                {/* Без адреси рядок порожній, і самотня кругла іконка читалась як
+                    забута — тоді дії стають пігулками з підписом і ділять рядок. */}
+                {!property.address && <span>{tr('Платежі')}</span>}
               </button>
             )}
             {property.owner_id === user?.id && (
               <button
                 type="button"
-                className="ps-act ps-ic"
+                className={property.address ? 'ps-act ps-ic' : 'ps-act ps-act-grow'}
                 aria-label={tr('Гості')}
                 title={tr('Гості')}
                 onClick={() => { hapticImpact('light'); navigate('manage-guests', { propertyId: property.id }) }}
               >
                 <IconUser size={18} color="var(--violet)" />
+                {!property.address && <span>{tr('Гості')}</span>}
               </button>
             )}
           </div>
         )}
 
         {/* Photo strip with real images + delete + add */}
-        <div className="over">
-          <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}>
-            <IconCamera size={14} color="var(--violet)" />
-            {tr('Фотографії')}
-          </span>
-        </div>
+        {/* Заголовок — лише над фото. Порожню секцію пояснює сама пігулка
+            «Додати фото»; заголовок над нею був зайвим поверхом. */}
+        {photos.length > 0 && (
+          <div className="over">
+            <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}>
+              <IconCamera size={14} color="var(--violet)" />
+              {tr('Фотографії')}
+            </span>
+          </div>
+        )}
         <div className={`photos-strip${photoDrop.dropping ? ' dropping' : ''}`} {...photoDrop.dropProps}>
           {photos.map((photo, i) => (
             <div key={photo.id} className="photo-t ps-tile" style={{ position: 'relative' }}>

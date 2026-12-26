@@ -246,7 +246,7 @@ export default function SharingAnalyticsScreen() {
           <RetryState onRetry={() => setReloadKey((k) => k + 1)} subtitle={loadErr} />
         ) : views.length === 0 ? (
           <div className="empty-state" style={{ paddingTop: 'var(--g6)' }}>
-            <div className="empty-ic">👁️</div>
+            <div className="empty-ic"><IconEye size={32} /></div>
             <div className="empty-h">{tr('Немає переглядів')}</div>
             <div className="empty-s">{COPY.empty}</div>
           </div>

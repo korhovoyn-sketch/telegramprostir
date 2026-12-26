@@ -337,9 +337,12 @@ export function areaPair(
 ): string | null {
   const u = hasArea(areaUseful)
   const t = hasArea(areaTotal)
-  if (u && t) return `${areaUseful}/${areaTotal}`
-  if (u) return String(areaUseful)
-  if (t) return `—/${areaTotal}`
+  // Локаль мови: «62,4» українською, як на екрані обʼєкта. Сирий `${n}` давав
+  // «62.4» у списку при «62,4» у деталях — два формати одного числа.
+  const f = (n: number | null | undefined) => (n as number).toLocaleString(locale(), { maximumFractionDigits: 2 })
+  if (u && t) return `${f(areaUseful)}/${f(areaTotal)}`
+  if (u) return f(areaUseful)
+  if (t) return `—/${f(areaTotal)}`
   return null
 }
 

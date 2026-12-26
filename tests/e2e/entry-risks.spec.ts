@@ -117,7 +117,7 @@ async function atProperty(page: Page) {
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 25_000 })
   await page.getByText('БЦ Рубін').first().click()
   await page.locator('.obj-card .obj-t', { hasText: 'Офіс 101' }).click()
-  await expect(page.getByText('Фотографії')).toBeVisible({ timeout: 15_000 })
+  await expect(page.locator('.ps-card')).toBeVisible({ timeout: 15_000 })
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

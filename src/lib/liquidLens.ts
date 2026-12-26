@@ -11,7 +11,7 @@
 // saturate, brightness), і лише додає зсув біля краю. Інакше лінза змінила б
 // контраст підпису — а він на первинній кнопці стоїть на межі AA.
 
-const LENS_SELECTOR = '.ps-act,.fbtn,.mbtn,.btn-glass'
+const LENS_SELECTOR = '.fbtn,.mbtn,.btn-glass'
 const NS = 'http://www.w3.org/2000/svg'
 
 interface Recipe { blur: number; saturate: number; brightness: number }

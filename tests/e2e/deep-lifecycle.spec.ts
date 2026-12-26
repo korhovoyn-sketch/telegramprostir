@@ -238,7 +238,7 @@ test('photo upload: file → storage POST + property_photos INSERT → success t
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
   await page.locator('.obj-card .obj-t', { hasText: 'Офіс 101' }).click()
-  await expect(page.getByText('Фотографії')).toBeVisible()
+  await expect(page.locator('.ps-card')).toBeVisible()
 
   // 1×1 PNG — компресор fail-open поверне оригінал, якщо canvas не впорається
   const png = Buffer.from(
@@ -296,7 +296,7 @@ test('photo upload: sort_order продовжує наявні фото, а не
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
   await page.locator('.obj-card .obj-t', { hasText: 'Офіс 101' }).click()
-  await expect(page.getByText('Фотографії')).toBeVisible()
+  await expect(page.locator('.ps-card')).toBeVisible()
 
   const png = Buffer.from(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',

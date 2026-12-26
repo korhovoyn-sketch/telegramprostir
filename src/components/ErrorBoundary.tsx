@@ -4,6 +4,7 @@ import { Component, type ReactNode } from 'react'
 import { tr } from '@/lib/i18n'
 import { isChunkLoadError, reportError } from '@/lib/errorReporting'
 import { useAppStore } from '@/store/appStore'
+import { IconAlertTriangle } from '@/components/Icons'
 
 // Один автоматичний перезапуск на застарілий чанк, не більше: якщо файл
 // відсутній і на свіжому білді, другий перезапуск дав би нескінченну петлю.
@@ -57,7 +58,7 @@ export class ErrorBoundary extends Component<Props, State> {
           alignItems: 'center', justifyContent: 'center',
           padding: 'var(--g8)', gap: 'var(--g5)', color: 'var(--t1)', textAlign: 'center'
         }}>
-          <div style={{ fontSize: 64 }}>⚠️</div>
+          <div style={{ color: 'var(--warn)' }}><IconAlertTriangle size={40} /></div>
           <div style={{ fontSize: 'var(--fs-t3)', fontWeight: 'var(--fw-bold)' }}>
             {chunk ? tr('Вийшла нова версія') : tr('Щось пішло не так')}
           </div>

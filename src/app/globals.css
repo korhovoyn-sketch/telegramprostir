@@ -58,18 +58,18 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   --lh-relax:1.62;  /* Long-form text */
   /* ── Font weights ── */
   --fw-reg:400;--fw-med:500;--fw-semi:600;--fw-bold:700;--fw-heavy:800;
-  --glass-0:rgba(255,255,255,.06);
-  --glass-1:rgba(255,255,255,.04);--glass-card:rgba(6,5,14,.22);
-  --glass-2:rgba(255,255,255,.08);
-  --glass-3:rgba(255,255,255,.14);
+  --glass-0:rgba(255,255,255,.048);
+  --glass-1:rgba(255,255,255,.032);--glass-card:rgba(6,5,14,.176);
+  --glass-2:rgba(255,255,255,.064);
+  --glass-3:rgba(255,255,255,.112);
   /* Базовий фон застосунку (той самий, що в body) і колір скляної рамки —
      обидва раніше використовувались як var(--bg)/var(--glass-bd), не будучи
      оголошеними: невідомий токен робить властивість невалідною, тож фон
      ставав прозорим, а рамка зникала. */
   --bg:#040408;--bg-badge-ring:rgba(16,13,36,.9);
   --glass-bd:rgba(255,255,255,.16);
-  --bd:.5px solid rgba(255,255,255,.16);
-  --bd-s:.5px solid rgba(255,255,255,.26);
+  --bd:.5px solid transparent;
+  --bd-s:.5px solid transparent;
   --t1:#fff;
   --t2:rgba(255,255,255,.84);
   --t3:rgba(255,255,255,.74);
@@ -214,9 +214,9 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
      повз токен. */
   /* Картка, що «парить»: без контуру — глибину дає тінь (широка розмита
      нижче + щільна біля краю) і 1px відблиск по верхньому краю, як у скла iOS. */
-  --shadow-rim:inset 1px 1px 0 rgba(255,255,255,.24),inset -1px -1px 0 rgba(255,255,255,.07),inset 0 -14px 22px -18px rgba(255,255,255,.2);
+  --shadow-rim:inset 0 -14px 22px -18px rgba(255,255,255,.16);
   --shadow-float:var(--shadow-rim),0 10px 30px -14px rgba(6,5,14,.28);
-  --shadow-float-sm:inset 1px 1px 0 rgba(255,255,255,.28),inset -1px -1px 0 rgba(255,255,255,.08);
+  --shadow-float-sm:none;
   --shadow-glass-btn:inset 0 1px 0 rgba(255,255,255,.30),inset 0 -1px 0 rgba(0,0,0,.20);
   --shadow-glass-btn-danger:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(0,0,0,.20);
   --shadow-glass-off:inset 0 1px 0 rgba(255,255,255,.10);
@@ -356,7 +356,7 @@ body{
 
 /* ── GLASS ── */
 .glass{background:var(--glass-2);backdrop-filter:blur(18px) saturate(180%) brightness(1.06);-webkit-backdrop-filter:blur(18px) saturate(180%) brightness(1.06);border:none;box-shadow:var(--shadow-rim)}
-.glass-s{background:var(--glass-card);backdrop-filter:blur(16px) saturate(180%) brightness(.9);-webkit-backdrop-filter:blur(16px) saturate(180%) brightness(.9);border:none;box-shadow:var(--shadow-rim)}
+.glass-s{background:var(--glass-card);backdrop-filter:blur(16px) saturate(180%) brightness(.82);-webkit-backdrop-filter:blur(16px) saturate(180%) brightness(.82);border:none;box-shadow:var(--shadow-rim)}
 .glass-d{background:var(--glass-3);backdrop-filter:blur(20px) saturate(190%) brightness(1.08);-webkit-backdrop-filter:blur(20px) saturate(190%) brightness(1.08);border:none;box-shadow:var(--shadow-rim)}
 
 /* ── HEADER — bare floating controls, gradient scrim ──
@@ -556,7 +556,7 @@ button.row{width:100%;font:inherit;color:inherit;text-align:left}
 /* Row primary name — Subhead Semibold (Apple list item title) */
 .row-t{font-size:var(--fs-sub);font-weight:var(--fw-semi);color:var(--t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:var(--lh-snug)}
 /* Row secondary metadata — Caption 1 */
-.row-s{font-size:var(--fs-cap1);color:var(--t3);margin-top:3px;display:flex;align-items:center;gap:5px;flex-wrap:wrap;line-height:var(--lh-snug)}
+.row-s{font-size:var(--fs-cap1);color:var(--t2);margin-top:3px;display:flex;align-items:center;gap:5px;flex-wrap:wrap;line-height:var(--lh-snug)}
 .row-r{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0}
 /* Monthly total in compact row — money is always green */
 .row-tot{font-size:var(--fs-sub);font-weight:var(--fw-bold);color:var(--ok-fg);letter-spacing:-.02em;line-height:1}
@@ -709,6 +709,36 @@ input:focus,textarea:focus{outline:none}
    мають `overflow:hidden` під ellipsis), додається `outline-offset:-2px`, бо
    зовнішнє кільце там просто обрізалось би — той самий клас, через який на них
    не діяв `::after` (див. розділ «Читабельність» у CLAUDE.md). */
+/* ── МІКРОАНІМАЦІЇ (лише transform/opacity; prefers-reduced-motion гасить
+   глобально). ── */
+/* Іконка «втискається» разом із кнопкою — натиск відчувається пальцем, а не
+   лише бачиться. Відпускання повільніше за втиск, як у всієї родини дій. */
+.ps-act svg,.obj-act-btn svg,.hdr-a svg,.sheet-ic,.row-ic,.fold-hd-ic,.ps-link svg{transition:transform var(--dur-sm) var(--ease-out)}
+.ps-act:active svg,.obj-act-btn:active svg,.hdr-a:active svg,.sheet-row:active .sheet-ic,.row:active .row-ic,.fold-hd:active .fold-hd-ic,.ps-link:active svg{transform:scale(.86);transition-duration:var(--dur-xs)}
+/* Розгортання папки: перші картки зʼїжджають по черзі (клас ставить Collapsible). */
+.fold-opening .fold-wrap-inner>*{animation:psIn var(--dur-lg) var(--ease-out) backwards}
+.fold-opening .fold-wrap-inner>:nth-child(2){animation-delay:40ms}.fold-opening .fold-wrap-inner>:nth-child(3){animation-delay:80ms}
+.fold-opening .fold-wrap-inner>:nth-child(4){animation-delay:120ms}.fold-opening .fold-wrap-inner>:nth-child(n+5){animation-delay:160ms}
+/* Рядки меню-шита випливають по черзі, щойно шит відкрився. */
+.modal .sheet-group>.sheet-row{animation:psIn var(--dur-lg) var(--ease-out) backwards}
+.modal .sheet-group>.sheet-row:nth-child(2){animation-delay:30ms}.modal .sheet-group>.sheet-row:nth-child(3){animation-delay:60ms}
+.modal .sheet-group>.sheet-row:nth-child(4){animation-delay:90ms}.modal .sheet-group>.sheet-row:nth-child(n+5){animation-delay:120ms}
+/* Бейдж статусу зʼявляється з легким «поп», чип сортування плавно міняє тон. */
+.obj-hero-bdg,.obj-card .bdg{animation:bdgPop var(--dur-lg) var(--ease-spr) backwards}
+@keyframes bdgPop{from{opacity:0;transform:scale(.8)}}
+.sort-chip,.range-chip{transition:background var(--dur-sm) var(--ease-out),color var(--dur-sm) var(--ease-out),transform var(--dur-sm) var(--ease-out)}
+
+/* БЛОКИ БЕЗ ОБВОДОК — рішення власника («контурних обводок у блоках не повинно
+   бути»). Прозорий колір, а НЕ border:none: товщина лишається, тож жоден блок не
+   зсувається ні на піксель і бейслайни ловлять лише зміну кольору. !important —
+   бо частина рамок інлайнова. Тонові бейджі й кольорові CTA свідомо поза
+   списком: там рамка несе статус і контраст, а не «обводку блоку». */
+.glass,.glass-s,.glass-d,.dash-card,.collection-c,.collection-thumb,.feature,.feat,.format-card,.format-ic,.pro-card,.type-card,.type-ic,
+.fold-hd,.fold-mng-row,.fold-pick-new,.fld,.sheet-group,.seg,.view-seg,.fr-seg,.notif-tabs,.exps,.draft-note,.draft-note-act,.upload-item,
+.upload-item-ic,.pay-pill,.media-i,.share-i,.share-i-img,.acc-toggle,.act-more,.fresh,.empty-ic,.tgl,.step-btn,.toast-act,.retry-btn,
+.photo-t,.cmark-bubble,.row-ic,.info-ic,.file-ic,.notif-ic,.tmpl-ph,.util-tag,.info-act,.owner-act,.shared-owner-act,.gallery-nav,
+.obj-hero-a,.profile-edit,.hdr-av,.owner-av,.profile-av,.view-av,.sort-chip,.range-chip,.tap-v,.toast{border-color:transparent!important}
+
 button:focus-visible,[role="button"]:focus-visible,a:focus-visible,
 select:focus-visible,summary:focus-visible{
   outline:2px solid var(--tg-blue-light);outline-offset:2px}
@@ -1072,9 +1102,11 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 /* Адреса, платежі, гості — ОДИН рядок: адреса забирає вільну ширину й
    обрізається трикрапкою (повна — в aria-label), дії — круглі іконки 44px. */
 .ps-acts{display:flex;align-items:center;gap:var(--g2);margin:0 var(--g3) var(--g4)}
-.ps-act-addr{flex:1;min-width:0;justify-content:flex-start}
+.ps-acts .ps-act-addr{flex:1;min-width:0;justify-content:flex-start}
+.ps-act-grow{flex:1}
+.ps-noprice{display:flex;align-items:center;justify-content:space-between;gap:var(--g3)}
 .ps-ic{width:44px;padding:0;flex-shrink:0}
-.ps-act{display:flex;align-items:center;justify-content:center;gap:var(--g1-5);min-height:44px;max-width:100%;padding:0 var(--g4);border-radius:var(--r-pill);background:var(--glass-card);border:none;box-shadow:var(--shadow-float-sm);color:var(--t1);font-family:inherit;font-size:var(--fs-foot);font-weight:var(--fw-semi);cursor:pointer;transition:transform var(--dur-sm) var(--ease-out)}
+.ps-act{display:flex;align-items:center;justify-content:center;gap:var(--g1-5);min-height:44px;max-width:100%;padding:0 var(--g4);border-radius:var(--r-pill);background:var(--glass-card);border:none;box-shadow:none;color:var(--t1);font-family:inherit;font-size:var(--fs-foot);font-weight:var(--fw-semi);cursor:pointer;transition:transform var(--dur-sm) var(--ease-out)}
 .ps-act:active{transform:scale(.96);transition-duration:var(--dur-xs)}
 .ps-act span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .ps-act svg{flex-shrink:0}
@@ -1126,25 +1158,23 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 /* «Хто має доступ» у картці-зведенні «Мої бази»: аватари орбітою праворуч
    від суми (референс власника), тап — шит зі списком команди й гостей. */
 .dl-top{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--g3)}
-.ap-btn{display:flex;flex-direction:column;align-items:center;gap:var(--g1);flex-shrink:0;min-width:44px;min-height:44px;padding:0;background:none;border:none;color:var(--t3);font-family:inherit;cursor:pointer}
-.ap-orbit{position:relative;width:108px;height:64px}
+.ap-btn{display:flex;flex-direction:column;align-items:center;gap:var(--g1);flex-shrink:0;min-width:44px;min-height:44px;padding:0;background:none;border:none;color:var(--t3);font-family:inherit;cursor:pointer;transition:transform var(--dur-md) var(--ease-spr)}
+.ap-orbit{display:block;position:relative;width:108px;height:64px}
 /* Аватар — скляна краплина: тон напівпрозорий, крізь нього видно картку;
    обідок світліший зверху-зліва, як у решти скла. Без блюру фону:
    блюр на елементі, що рухається щокадру, — та сама патологія WebKit, через яку
    його знімають у шитах і акордеоні; прозорість дає сам color-mix. Плавання — `translate`,
    а дотик — `transform`: це різні властивості, тож анімація не перебиває реакцію. */
-.ap-slot{--tone:var(--info);--dx:0px;--dy:0px;position:absolute;animation:apFloat 3.4s ease-in-out infinite alternate}
+.ap-slot{--tone:var(--info);--dx:0px;--dy:0px;position:absolute;animation:apFloat 6s ease-in-out infinite}
 .ap-av{width:100%;height:100%;display:flex;align-items:center;justify-content:center;border-radius:var(--r-pill);color:var(--t1);font-weight:var(--fw-bold);line-height:1;
   background:var(--tone);background:color-mix(in srgb,var(--tone) 34%,transparent);
-  box-shadow:inset 1px 1px 0 rgba(255,255,255,.42),inset -1px -1px 0 rgba(255,255,255,.08),0 0 0 1px color-mix(in srgb,var(--tone) 50%,transparent),0 6px 14px -8px rgba(6,5,14,.6);
+  box-shadow:inset 0 -6px 10px -8px rgba(255,255,255,.28),0 6px 14px -8px rgba(6,5,14,.6);
   transition:transform var(--dur-md) var(--ease-spr)}
-@keyframes apFloat{to{transform:translateY(-3px)}}
+@keyframes apFloat{25%{transform:translate(3px,-3px)}50%{transform:translate(0,-6px)}75%{transform:translate(-3px,-2px)}}
 .ap-btn:active .ap-av{transform:translate(var(--dx),var(--dy)) scale(1.08);transition-duration:var(--dur-xs)}
 .ap-btn:active .ap-slot:first-child .ap-av{transform:scale(1.14)}
-.ap-btn:active{color:var(--t2)}
+.ap-btn:active{transform:scale(1.04);transition-duration:var(--dur-xs)}
 .ap-av-row{--tone:var(--info);width:30px;height:30px;font-size:var(--fs-cap1);flex-shrink:0}
-.ap-cap{font-size:var(--fs-cap2);white-space:nowrap}
-.ap-cap b{color:var(--t1);font-weight:var(--fw-semi)}
 .ap-sub{display:block;font-size:var(--fs-cap1);color:var(--t3);overflow:hidden;text-overflow:ellipsis}
 
 /* ── INFO CARD ── */
@@ -1237,10 +1267,10 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 .view-av{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:var(--fs-note);flex-shrink:0;border:var(--bd);color:#fff}
 .view-mn{flex:1;min-width:0}
 .view-n{font-size:var(--fs-foot);font-weight:600;color:var(--t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.view-a{font-size:var(--fs-cap1);color:var(--t2);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.view-a{font-size:var(--fs-cap1);color:var(--t1);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .view-r{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex-shrink:0}
 .view-dot{width:7px;height:7px;border-radius:50%;box-shadow:0 0 8px currentColor}
-.view-t{font-size:var(--fs-cap2);color:var(--t2)}
+.view-t{font-size:var(--fs-cap2);color:var(--t1)}
 
 /* ── PROFILE ── */
 .profile-c{margin:0 var(--g3) var(--g4);padding:var(--pad-card);border-radius:var(--r-md);display:flex;align-items:center;gap:var(--g3)}
@@ -1847,7 +1877,6 @@ button.notif-i{width:100%;background:none;font:inherit;color:inherit;text-align:
 /* ── STICKER / MASCOT ── */
 .sticker-wrap{position:relative;width:100%;display:flex;justify-content:center;align-items:center;margin:var(--g6) 0 var(--g4);height:200px}
 .sticker{width:170px;height:170px;position:relative;z-index:var(--z-above);animation:bounce 3s ease-in-out infinite}
-.sparkle{position:absolute;pointer-events:none;animation:sparkleFloat 4s ease-in-out infinite}
 /* Обертається ВНУТРІШНІЙ шар, а зовнішній бокс клiпає — і це не стиль.
    Квадрат 280px під `rotate` має бокс 280×√2 ≈ 396px, тобто на 360px-екрані
    виходив за край на 16px з кожного боку. Видимого дефекту не було (коло
@@ -1855,9 +1884,6 @@ button.notif-i{width:100%;background:none;font:inherit;color:inherit;text-align:
    ставав прокрутним по горизонталі, і гард пристроїв читав це як
    переповнення. Кути конічного градієнта й так прозорі, тож клiп нічого не
    змінює у вигляді. */
-.shimmer-ring{position:absolute;width:280px;height:280px;border-radius:50%;overflow:hidden;z-index:var(--z-raised)}
-.shimmer-ring::before{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent,rgba(255,255,255,.22),transparent 30%);animation:shimmerSpin 8s linear infinite}
-.glow-orb{position:absolute;width:240px;height:240px;border-radius:50%;filter:blur(40px);animation:glowPulse 4s ease-in-out infinite;z-index:var(--z-base)}
 
 /* ── AVATAR GRADIENTS ── */
 .av-grad-1{background:linear-gradient(135deg,#FF9A8B 0%,#FF6B8A 50%,#C71B6B 100%)}
@@ -1943,9 +1969,6 @@ svg.ico{overflow:visible}
 @keyframes tabbarIn{from{transform:translateY(140%) scale(.92);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
 @keyframes btnPress{0%{transform:scale(1)}40%{transform:scale(.94)}70%{transform:scale(1.02)}100%{transform:scale(1)}}
 @keyframes bounce{0%,100%{transform:translateY(0) rotate(-2deg) scale(1)}50%{transform:translateY(-10px) rotate(2deg) scale(1.04)}}
-@keyframes sparkleFloat{0%,100%{transform:translate(0,0) scale(.8) rotate(0deg);opacity:.3}25%{transform:translate(5px,-8px) scale(1.1) rotate(90deg);opacity:.9}50%{transform:translate(-3px,-15px) scale(1) rotate(180deg);opacity:.7}75%{transform:translate(-8px,-5px) scale(1.2) rotate(270deg);opacity:.9}}
-@keyframes shimmerSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
-@keyframes glowPulse{0%,100%{opacity:.55;transform:scale(1)}50%{opacity:.85;transform:scale(1.15)}}
 @keyframes btnPulse{0%,100%{opacity:1}50%{opacity:0.6}}
 /* translateY, а НЕ top: це єдина безкінечна анімація застосунку, і в top-версії
    вона перераховувала лейаут КОЖЕН кадр усі 2s циклу, поки відкритий сканер.
@@ -2091,10 +2114,9 @@ svg.ico{overflow:visible}
 /* App icon: rounded square with layered gradient + specular overlay in JSX.
    These classes handle the Liquid Glass typography for the name. */
 .splash-name{
-  font-size:36px;font-weight:800;letter-spacing:-.04em;line-height:1;margin-bottom:var(--g1-5);
-  background:linear-gradient(130deg,#e2f4ff 0%,#fff 22%,#eddeff 52%,#c6a8ff 78%,#f0e8ff 100%);
-  -webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;
-  filter:drop-shadow(0 0 22px rgba(168,140,255,.52)) drop-shadow(0 2px 5px rgba(0,0,0,.28))
+  /* Суцільний білий без градієнтного тексту й неонового ореолу: обидва — типові
+     ознаки шаблонного «ШІ-інтерфейсу», а знак має читатись як шрифт, не ефект. */
+  font-size:36px;font-weight:800;letter-spacing:-.04em;line-height:1;margin-bottom:var(--g1-5);color:var(--t1)
 }
 .splash-sub{font-size:var(--fs-cap1);color:rgba(255,255,255,.48);letter-spacing:.10em;text-transform:uppercase;margin-bottom:48px}
 
@@ -2696,7 +2718,7 @@ html[data-tg-client='mobile'] body::after { content: none; }
   }
   .nav-wrap > * { animation: none !important }
   input:-webkit-autofill { transition-duration: 600000s !important }
-  .shimmer-ring::before,.glow-orb,.sticker,.sparkle { animation: none !important }
+  .sticker { animation: none !important }
 }
 
 /* ── LEGAL PAGES (/privacy, /terms) ──────────────────────────────────────────

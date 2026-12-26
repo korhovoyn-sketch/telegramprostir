@@ -301,7 +301,7 @@ export default function PhotoUploadScreen() {
                   ? '1.5px solid var(--err-fg)'
                   : item.status === 'done'
                   ? '1.5px solid var(--ok-bright)'
-                  : '1.5px solid rgba(255,255,255,.1)',
+                  : '1.5px solid transparent',
                 transition: 'border-color .3s ease',
               }}>
                 {previews[i] ? (

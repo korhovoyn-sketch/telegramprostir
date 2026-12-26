@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Photo } from '@/components/ui/Photo'
 import { supabase } from '@/lib/supabase'
 import { TG_BOT, buildDeepLink } from '@/lib/telegram'
-import { IconBuilding, IconRuler, IconMapPin, IconBolt, IconPhoto } from '@/components/Icons'
+import { IconBuilding, IconRuler, IconMapPin, IconBolt, IconPhoto, IconLink, IconWifiOff, IconTabBookmark } from '@/components/Icons'
 import { photoUrl, calcRentUtils, basisArea, hasArea, areaPair, rentUnitLabel, parkingTypeLabel, formatPrice, objectsWord, pluralUk, DB_COLORS } from '@/lib/utils'
 import { tr } from '@/lib/i18n'
 
@@ -768,7 +768,7 @@ function DatabaseView({ rows, token }: { rows: DbRow[]; token: string }) {
         </div>
       ) : (
         <div className="v-rise" style={{ ...s.card, ...s.pad, textAlign: 'center', animationDelay: '60ms' }}>
-          <div className="v-float" style={{ fontSize: 'var(--fs-t1)', marginBottom: 'var(--g2)' }}>🏢</div>
+          <div className="v-float" style={{ color: 'var(--t3)', marginBottom: 'var(--g2)' }}><IconBuilding size={32} /></div>
           <div style={{ fontSize: 'var(--fs-note)', color: 'rgba(255,255,255,.6)' }}>{tr('У базі поки немає обʼєктів')}</div>
         </div>
       )}
@@ -874,7 +874,7 @@ function CollectionView({ rows, token }: { rows: ColRow[]; token: string }) {
         </div>
       ) : (
         <div className="v-rise" style={{ ...s.card, ...s.pad, textAlign: 'center', animationDelay: '60ms' }}>
-          <div className="v-float" style={{ fontSize: 'var(--fs-t1)', marginBottom: 'var(--g2)' }}>🔖</div>
+          <div className="v-float" style={{ color: 'var(--t3)', marginBottom: 'var(--g2)' }}><IconTabBookmark size={32} /></div>
           <div style={{ fontSize: 'var(--fs-note)', color: 'rgba(255,255,255,.6)' }}>{tr('У підбірці поки немає обʼєктів')}</div>
         </div>
       )}
@@ -909,10 +909,10 @@ function Loader() {
   )
 }
 
-function ErrorView({ msg, icon, title, onRetry }: { msg: string; icon?: string; title?: string; onRetry?: () => void }) {
+function ErrorView({ msg, icon, title, onRetry }: { msg: string; icon?: React.ReactNode; title?: string; onRetry?: () => void }) {
   return (
     <div style={{ ...s.wrap, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', padding: 'var(--g6)', textAlign: 'center' }}>
-      <div className="v-float" style={{ fontSize: 48, marginBottom: 'var(--g4)' }}>{icon ?? '🔗'}</div>
+      <div className="v-float" style={{ color: 'var(--t3)', marginBottom: 'var(--g4)' }}>{icon ?? <IconLink size={40} />}</div>
       <div style={{ fontSize: 'var(--fs-lead)', fontWeight: 700, marginBottom: 'var(--g2)' }}>{title ?? tr('Посилання недійсне')}</div>
       <div style={{ fontSize: 'var(--fs-note)', color: 'rgba(255,255,255,.5)', lineHeight: 1.5 }}>{msg}</div>
       {onRetry && (
@@ -1029,7 +1029,7 @@ export default function ViewerPage() {
   else if (state.status === 'error') content = (
     <ErrorView
       msg={state.msg}
-      icon={state.retry ? '📡' : undefined}
+      icon={state.retry ? <IconWifiOff size={40} /> : undefined}
       title={state.retry ? tr('Не вдалося завантажити') : undefined}
       onRetry={state.retry ? () => setRetryNonce(n => n + 1) : undefined}
     />
