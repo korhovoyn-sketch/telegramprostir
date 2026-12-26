@@ -43,12 +43,14 @@ function initials(name: string): string {
 }
 
 // Розкладка «орбітою», як на референсі: один більший у центрі, решта навколо.
-const SLOTS: Array<{ x: number; y: number; s: number }> = [
-  { x: 34, y: 14, s: 40 },
-  { x: 2, y: 2, s: 26 },
-  { x: 82, y: 4, s: 24 },
-  { x: 6, y: 40, s: 22 },
-  { x: 80, y: 38, s: 26 },
+// dx/dy — куди аватар відходить на дотик (від центру назовні); d — зсув фази
+// «плавання», щоб аватари не рухались строєм.
+const SLOTS: Array<{ x: number; y: number; s: number; dx: number; dy: number; d: number }> = [
+  { x: 34, y: 14, s: 40, dx: 0, dy: 0, d: 0 },
+  { x: 2, y: 2, s: 26, dx: -4, dy: -3, d: -1.1 },
+  { x: 82, y: 4, s: 24, dx: 4, dy: -3, d: -2.3 },
+  { x: 6, y: 40, s: 22, dx: -4, dy: 3, d: -0.6 },
+  { x: 80, y: 38, s: 26, dx: 4, dy: 3, d: -1.7 },
 ]
 
 export default function AccessPeople({ dbs, ownerId }: { dbs: Array<{ id: string; name: string }>; ownerId: string | undefined }) {
@@ -97,10 +99,13 @@ export default function AccessPeople({ dbs, ownerId }: { dbs: Array<{ id: string
           {shown.map((p, i) => (
             <span
               key={p.key}
-              className="ap-av"
-              style={{ left: SLOTS[i].x, top: SLOTS[i].y, width: SLOTS[i].s, height: SLOTS[i].s, background: tone(p.name), fontSize: Math.round(SLOTS[i].s * 0.38) }}
+              className="ap-slot"
+              style={{
+                left: SLOTS[i].x, top: SLOTS[i].y, width: SLOTS[i].s, height: SLOTS[i].s, animationDelay: `${SLOTS[i].d}s`,
+                ['--tone' as string]: tone(p.name), ['--dx' as string]: `${SLOTS[i].dx}px`, ['--dy' as string]: `${SLOTS[i].dy}px`,
+              }}
             >
-              {initials(p.name)}
+              <span className="ap-av" style={{ fontSize: Math.round(SLOTS[i].s * 0.38) }}>{initials(p.name)}</span>
             </span>
           ))}
         </span>
@@ -123,7 +128,7 @@ export default function AccessPeople({ dbs, ownerId }: { dbs: Array<{ id: string
                 else navigate('manage-guests', p.propertyId ? { propertyId: p.propertyId, dbId: p.dbId } : { dbId: p.dbId })
               }}
             >
-              <span className="ap-av ap-av-row" style={{ background: tone(p.name) }} aria-hidden="true">{initials(p.name)}</span>
+              <span className="ap-av ap-av-row" style={{ ['--tone' as string]: tone(p.name) }} aria-hidden="true">{initials(p.name)}</span>
               <span className="sheet-lbl">
                 {p.name}
                 <small className="ap-sub">{p.kind === 'team' ? tr('Команда') : tr('Гість')} · {dbName.get(p.dbId) ?? ''}</small>
