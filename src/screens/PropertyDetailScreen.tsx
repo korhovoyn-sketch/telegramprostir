@@ -335,13 +335,11 @@ export default function PropertyDetailScreen() {
             </div>
           )}
 
-          {/* Name overlay is a photo caption; without a photo it only duplicates
-              the header title, so show the meta bar only when there's a photo. */}
+          {/* Назва вже стоїть у шапці — підпис поверх фото її лише дублював і
+              закривав знімок. Лишається тільки лічильник фото. */}
           {photos.length > 0 && (
             <div className="obj-hero-meta">
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div className="obj-hero-name">{property.name}</div>
-              </div>
+              <div style={{ flex: 1, minWidth: 0 }} />
               <div className="obj-hero-photos" onClick={(e) => { e.stopPropagation(); openGallery(0) }}>
                 <IconPhoto size={12} />
                 {photos.length} {tr('фото')}
@@ -434,9 +432,9 @@ export default function PropertyDetailScreen() {
                 )}
               </div>
             </div>
-          ) : property.status === 'free' ? (
-            <div className="ps-empty"><IconKey size={14} />{tr('Орендаря немає — обʼєкт вільний')}</div>
           ) : null}
+          {/* «Орендаря немає — обʼєкт вільний» прибрано: це той самий факт, що
+              бейдж «Вільно» на героїчному блоці (правило «кожна цифра один раз»). */}
 
           {landlord && (
             <div className="ps-line">

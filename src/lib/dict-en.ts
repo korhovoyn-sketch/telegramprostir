@@ -766,7 +766,6 @@ export const EN: Record<string, string> = {
   "ОРЕНДАР": "TENANT",
   "Орендар або обʼєкт...": "Tenant or unit...",
   "Орендар: {0} → {1}": "Tenant: {0} → {1}",
-  "Орендаря немає — обʼєкт вільний": "No tenant — the unit is vacant",
   "Орендна ставка": "Rent rate",
   "Орендна ставка — лише число": "The rent rate must be a number",
   "Орендна ставка за м²": "Rent rate per m²",

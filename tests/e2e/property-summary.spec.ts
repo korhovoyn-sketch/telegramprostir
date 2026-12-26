@@ -74,7 +74,8 @@ test('з експлуатаційними: у картці розкладка о
   await expect(page.locator('.ps-fin')).toContainText(/Експлуатаційні\s*\+\$313/)
   // Антидубль: оренда в картці рівно раз.
   await expect(page.locator('.ps-card').getByText(/\$2\s?376/)).toHaveCount(1)
-  await expect(page.locator('.ps-empty')).toHaveText('Орендаря немає — обʼєкт вільний')
+  // Порожнього рядка «орендаря немає» більше нема: статус «Вільно» вже на героїчному блоці.
+  await expect(page.locator('.ps-empty')).toHaveCount(0)
   await expect(page.locator('.ps-chips')).toContainText('2 місця')
   await expect(page.locator('.ps-chips')).toContainText('Зарядка EV')
 })
