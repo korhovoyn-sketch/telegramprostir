@@ -3,6 +3,7 @@
 import { forwardRef, useEffect, useRef, useState } from 'react'
 import { IconPlus } from '@/components/Icons'
 import { lsGet, lsSet } from '@/lib/localState'
+import { prefersReducedMotion } from '@/lib/motion'
 
 /**
  * Плаваюча дія над списком: «Здати в оренду», «Звільнити обʼєкт», «Поділитись»,
@@ -71,9 +72,13 @@ const CreateFab = forwardRef<HTMLButtonElement, Omit<FloatingButtonProps, 'varia
     }
 
     useEffect(() => {
-      if (hidden || tipShown.has(label)) return
-      tipShown.add(label)
-      const t = window.setTimeout(showTip, 600)
+      // Зі зменшеним рухом підказка сама не спливає (довгий натиск лишається):
+      // це ще й тримає детермінованими кадри бейслайна — інакше підказка з
+      // вікном 0.6–2.6 с потрапляла в кадр залежно від моменту зйомки.
+      if (hidden || tipShown.has(label) || prefersReducedMotion()) return
+      // Позначка «показано» ставиться в момент показу, а не при монтуванні:
+      // екран, закритий за ці 600мс, інакше «витрачав» підказку, якої ніхто не бачив.
+      const t = window.setTimeout(() => { tipShown.add(label); showTip() }, 600)
       return () => clearTimeout(t)
     }, [hidden, label])
 
