@@ -651,7 +651,7 @@ test('screens · guest', async ({ page }) => {
   })
   await snap(page, 'guest-property', async () => {
     await page.getByText('Офіс 101').first().click()
-    await page.getByText('Корисна площа').waitFor({ timeout: 15_000 })
+    await page.getByText('Корисна', { exact: true }).waitFor({ timeout: 15_000 })
   })
 })
 

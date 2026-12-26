@@ -212,6 +212,10 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
      в 0.02 альфи на одній inset-волосинці не видна ні в ревʼю, ні в кадрі.
      Гард `design-tokens.test.ts` падає на будь-якому рецепті, вжитому ≥3 разів
      повз токен. */
+  /* Картка, що «парить»: без контуру — глибину дає тінь (широка розмита
+     нижче + щільна біля краю) і 1px відблиск по верхньому краю, як у скла iOS. */
+  --shadow-float:inset 0 1px 0 rgba(255,255,255,.08),0 2px 4px rgba(6,5,14,.18),0 18px 36px -16px rgba(6,5,14,.55);
+  --shadow-float-sm:inset 0 1px 0 rgba(255,255,255,.08),0 2px 4px rgba(6,5,14,.16),0 12px 24px -14px rgba(6,5,14,.5);
   --shadow-glass-btn:inset 0 1px 0 rgba(255,255,255,.30),inset 0 -1px 0 rgba(0,0,0,.20);
   --shadow-glass-btn-danger:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(0,0,0,.20);
   --shadow-glass-off:inset 0 1px 0 rgba(255,255,255,.10);
@@ -243,7 +247,7 @@ body{
    counter animates (e.g. .stat-n pop). Applied to the numeric classes plus a
    reusable .num for inline money/area/date/count outputs. Never on running text. */
 .num,.stat-n,.row-tot,.row-tot-u,.sum-tot-v,.sum-tot-l,.dl-x,.qr-link,.view-t,
-.obj-tot-v,.cost-ttl,.obj-fv{
+.obj-tot-v,.cost-ttl,.ps-price,.ps-fact b{
   font-variant-numeric:tabular-nums;font-feature-settings:'tnum' 1,'kern' 1;
 }
 
@@ -1037,14 +1041,49 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 .obj-hero-name{font-size:var(--fs-lead);font-weight:700;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:calc(100% - 80px)}
 .obj-hero-addr{font-size:var(--fs-cap1);color:rgba(255,255,255,.75);margin-top:2px;display:flex;align-items:center;gap:3px}
 .obj-body{padding:14px var(--pad-card)}
-.obj-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px var(--g4);margin-bottom:14px}
-.obj-f{display:flex;flex-direction:column;gap:var(--g1)}
-/* Field label — Caption 2 uppercase (Apple detail label pattern) */
-/* min-height reserves two label lines so values stay baseline-aligned across
-   the two-column grid even when one label wraps (e.g. «Розрахункова площа»). */
-.obj-fl{font-size:var(--fs-cap2);color:var(--t3);text-transform:uppercase;letter-spacing:.05em;font-weight:var(--fw-semi);line-height:1.25;min-height:2.3em;align-items:flex-start!important}
-/* Field value — Footnote Semibold */
-.obj-fv{font-size:var(--fs-foot);font-weight:var(--fw-semi);color:var(--t1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:var(--lh-snug)}
+/* Зведення обʼєкта (екран деталей): сума → факти → орендар → чипи. */
+.ps-card{margin:var(--g4) var(--g3) var(--g4);border-radius:var(--r-md);padding:var(--pad-card);border:none;box-shadow:var(--shadow-float)}
+.ps-top{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--g3)}
+.ps-cap{font-size:var(--fs-cap1);color:var(--t3);line-height:var(--lh-snug)}
+.ps-price{font-size:var(--fs-t1);font-weight:var(--fw-bold);letter-spacing:-.02em;line-height:var(--lh-tight);color:var(--ok-fg);margin-top:2px;overflow-wrap:anywhere}
+.ps-price small{font-size:var(--fs-sub);font-weight:var(--fw-semi);color:var(--t2);margin-left:2px}
+.ps-facts{display:grid;justify-content:start;column-gap:var(--g4);margin-top:var(--g3);padding-top:var(--g2-5);border-top:.5px solid var(--glass-bd)}
+.ps-fact{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ps-fact+.ps-fact{border-left:.5px solid var(--glass-bd);padding-left:var(--g4)}
+.ps-fact b{font-size:var(--fs-sub);font-weight:var(--fw-semi);color:var(--t1);line-height:var(--lh-snug);overflow-wrap:anywhere}
+.ps-fact span{display:inline-flex;align-items:center;gap:var(--g1);font-size:var(--fs-cap1);color:var(--t3);line-height:var(--lh-snug)}
+.ps-ten{display:flex;align-items:center;gap:var(--g3);margin-top:var(--g3);padding-top:var(--g3);border-top:.5px solid var(--glass-bd)}
+.ps-avt{width:36px;height:36px;border-radius:var(--r-pill);flex-shrink:0;display:flex;align-items:center;justify-content:center;background:var(--violet-bg);color:var(--violet);font-size:var(--fs-foot);font-weight:var(--fw-bold)}
+.ps-ten-n{font-size:var(--fs-sub);font-weight:var(--fw-semi);color:var(--t1);line-height:var(--lh-snug);overflow-wrap:anywhere}
+.ps-ten-d{font-size:var(--fs-cap1);color:var(--t3);line-height:var(--lh-snug);margin-top:2px}
+.ps-ten-d .soon,.ps-ten-d .ended{color:var(--warn-fg);font-weight:var(--fw-semi)}
+.ps-bar{height:4px;border-radius:var(--r-pill);background:var(--glass-2);overflow:hidden;margin-top:var(--g1-5)}
+.ps-bar>div{height:100%;border-radius:var(--r-pill)}
+.ps-empty{display:flex;align-items:center;gap:var(--g1-5);margin-top:var(--g3);padding-top:var(--g3);border-top:.5px solid var(--glass-bd);font-size:var(--fs-foot);color:var(--t3)}
+.ps-line{display:flex;align-items:center;gap:var(--g1-5);margin-top:var(--g2-5);font-size:var(--fs-foot);color:var(--t3);min-width:0}
+.ps-line b{font-weight:var(--fw-semi);color:var(--t1);overflow-wrap:anywhere}
+.ps-chips{display:flex;flex-wrap:wrap;gap:var(--g1-5);margin-top:var(--g3)}
+.ps-chips span{display:inline-flex;align-items:center;gap:var(--g1);padding:var(--g1-5) var(--g2-5);border-radius:var(--r-xs);background:var(--glass-2);font-size:var(--fs-cap1);font-weight:var(--fw-semi);color:var(--t2)}
+.ps-fin{margin-top:var(--g3);padding-top:var(--g1-5);border-top:.5px solid var(--glass-bd)}
+.ps-fin-r{display:flex;justify-content:space-between;align-items:baseline;gap:var(--g3);padding:var(--g1-5) 0;font-size:var(--fs-foot);color:var(--t2)}
+.ps-fin-r span:last-child{color:var(--t1);font-weight:var(--fw-semi)}
+/* Дії обʼєкта — чипи замість плит на всю ширину. */
+.ps-acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--g2);margin:0 var(--g3) var(--g4)}
+.ps-act-addr{grid-column:1/-1}
+.ps-act-addr span{flex:1;text-align:left}
+.ps-acts>.ps-act:only-child,.ps-acts>.ps-act-addr+.ps-act:last-child{grid-column:1/-1}
+.ps-act{display:flex;align-items:center;justify-content:center;gap:var(--g1-5);min-height:44px;max-width:100%;padding:0 var(--g4);border-radius:var(--r-pill);background:var(--glass-card);border:none;box-shadow:var(--shadow-float-sm);color:var(--t1);font-family:inherit;font-size:var(--fs-foot);font-weight:var(--fw-semi);cursor:pointer;transition:transform var(--dur-sm) var(--ease-out)}
+.ps-act:active{transform:scale(.96);transition-duration:var(--dur-xs)}
+.ps-act span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.ps-act svg{flex-shrink:0}
+@media (hover:hover){.ps-act:hover{background:var(--glass-2)}}
+/* Мікроанімації: поява секцій картки каскадом і «живий» маркер терміну.
+   Лише transform/opacity; prefers-reduced-motion гасить їх глобальним правилом. */
+.ps-card>*{animation:psIn var(--dur-lg) var(--ease-out) backwards}
+.ps-card>*:nth-child(2){animation-delay:40ms}.ps-card>*:nth-child(3){animation-delay:80ms}.ps-card>*:nth-child(n+4){animation-delay:120ms}
+@keyframes psIn{from{opacity:0;transform:translateY(6px)}}
+.ps-ten-d .soon::before{content:'';display:inline-block;width:6px;height:6px;margin:0 var(--g1) 1px 0;border-radius:var(--r-pill);background:var(--warn);animation:psPulse 1.8s ease-in-out infinite}
+@keyframes psPulse{50%{opacity:.35;transform:scale(.7)}}
 
 /* ── INFO CARD ── */
 .info-card{margin:0 var(--g3) var(--g3);border-radius:var(--r-md);padding:var(--pad-card);display:flex;align-items:center;gap:11px}
@@ -1694,6 +1733,11 @@ button.notif-i{width:100%;background:none;font:inherit;color:inherit;text-align:
 .drop-zone.dropping,.photos-strip.dropping{background:var(--info-bg);outline-color:var(--info)}
 .photo-t{flex-shrink:0;width:80px;height:80px;border-radius:var(--r-sm);position:relative;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.45);font-size:var(--fs-t2);border:var(--bd);cursor:pointer;overflow:hidden;background:var(--glass-2);transition:border-radius 0.2s ease,filter 0.2s ease}
 .photo-t img{object-fit:cover;width:100%;height:100%}
+/* Видалення фото: видимий кружок 20px, зона дотику 32px у куті. Більше — не
+   можна: на плитці 80px кут 44×44 накрив би ЦЕНТР фото, і тап «відкрити»
+   ставав би тапом «видалити» (заміряно зондом: фото — «1×1»). У TAP_DEBT. */
+.photo-del{position:absolute;top:0;right:0;width:32px;height:32px;padding:3px;border:none;background:none;display:flex;align-items:flex-start;justify-content:flex-end;cursor:pointer;z-index:var(--z-content);color:var(--t1)}
+.photo-del>span{width:20px;height:20px;border-radius:var(--r-pill);background:var(--glass-off);display:flex;align-items:center;justify-content:center}
 /* ── ПОЯВА ФОТО (`components/ui/Photo.tsx`) ─────────────────────────────
    Знімок проявляється, коли приїхали БАЙТИ, а не коли змонтувався вузол:
    анімація при монтуванні на LTE програвала на порожньому елементі, і фото

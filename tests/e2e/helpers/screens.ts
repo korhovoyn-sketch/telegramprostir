@@ -927,7 +927,7 @@ export const GUEST_SCREENS: ScreenStep[] = [
       await page.goto('/')
       await expect(page.getByText("Мої обʼєкти")).toBeVisible({ timeout: 20_000 })
       await page.getByText('Офіс 101').first().click()
-      await expect(page.getByText('Корисна площа')).toBeVisible({ timeout: 15_000 })
+      await expect(page.getByText('Корисна', { exact: true })).toBeVisible({ timeout: 15_000 })
     },
   },
   {
