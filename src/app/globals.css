@@ -291,6 +291,10 @@ body{
   position:relative;
   overscroll-behavior: contain; /* Prevent scroll-chaining to parent webview */
 }
+/* Затемнення фону ~14% (рішення власника) — ОДНИМ шаром, а не правкою кожного
+   з 13 градієнтів. Inset-тінь малюється над фоном і під вмістом, тож картки й
+   текст не темнішають, а скло бере вже темніший ґрунт (контраст лише росте). */
+.scr,.bg-welcome{box-shadow:inset 0 0 0 100vmax rgba(6,5,14,.14)}
 
 .scr .body{
   overflow-y: auto;
