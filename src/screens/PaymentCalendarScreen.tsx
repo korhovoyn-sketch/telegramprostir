@@ -607,7 +607,7 @@ export default function PaymentCalendarScreen() {
                            градієнтом, що світлішає донизу); лікує щільніша
                            темна підкладка — той самий рецепт, що підняв
                            `.obj-tot-*` і первинну кнопку. */
-                        style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 5, padding: 'var(--g1-5) var(--g3)', borderRadius: 'var(--r-pill)', background: 'var(--glass-off)', border: '.5px solid var(--info-bd)', color: 'var(--info-fg)', fontSize: 'var(--fs-cap1)', fontWeight: 'var(--fw-semi)', cursor: 'pointer', whiteSpace: 'nowrap' }}
+                        style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 5, padding: 'var(--g1-5) var(--g3)', borderRadius: 'var(--r-pill)', background: 'var(--glass-off)', border: '.5px solid transparent', color: 'var(--info-fg)', fontSize: 'var(--fs-cap1)', fontWeight: 'var(--fw-semi)', cursor: 'pointer', whiteSpace: 'nowrap' }}
                       >
                         <IconPlus size={12} /> {tr('Налаштувати')}
                       </button>
@@ -646,7 +646,7 @@ export default function PaymentCalendarScreen() {
               <>
                 {/* Archive total card */}
                 {archiveTotal > 0 && (
-                  <div style={{ margin: '0 var(--g3) var(--g1)', padding: '14px var(--g4)', borderRadius: 'var(--r-md)', background: 'var(--ok-bg)', border: '.5px solid var(--ok-bd)' }}>
+                  <div style={{ margin: '0 var(--g3) var(--g1)', padding: '14px var(--g4)', borderRadius: 'var(--r-md)', background: 'var(--ok-bg)', border: '.5px solid transparent' }}>
                     <div style={{ fontSize: 'var(--fs-cap1)', color: 'var(--t3)', marginBottom: 'var(--g1)' }}>{tr('Всього отримано за весь час')}</div>
                     <div style={{ fontSize: 'var(--fs-t2)', fontWeight: 'var(--fw-bold)', color: 'var(--ok-fg)' }}>
                       {formatPrice(archiveTotal, user?.currency)}

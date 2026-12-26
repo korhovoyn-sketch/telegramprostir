@@ -196,7 +196,7 @@ export default function ExportScreen() {
           padding: 'var(--g3) 14px',
           borderRadius: 12,
           background: 'rgba(90,200,250,.08)',
-          border: '0.5px solid rgba(90,200,250,.25)',
+          border: '0.5px solid transparent',
           fontSize: 'var(--fs-cap1)',
           color: 'var(--t3)',
           lineHeight: 1.5,

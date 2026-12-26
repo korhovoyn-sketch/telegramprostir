@@ -27,6 +27,9 @@ test('кластер рахує активних людей і відкрива�
   const btn = page.locator('.dl-card .ap-btn')
   // Оля Петренко (команда, фікстура) + Іван Коваль (активний гість); pending — ні.
   await expect(btn).toHaveAccessibleName('2 людини мають доступ', { timeout: 15_000 })
+  // Рішення власника: на картці — лише аватарки, без підпису; число читає
+  // читалка з aria-label, а людям воно видно в меню після тапу.
+  await expect(btn).not.toContainText('доступ')
   const geo = await btn.evaluate((el) => {
     const b = el.getBoundingClientRect(); const c = el.closest('.dl-card')!.getBoundingClientRect()
     return { right: b.right <= c.right, top: b.top < c.top + 90 }

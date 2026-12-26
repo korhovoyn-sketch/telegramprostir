@@ -214,7 +214,7 @@ export default function QRScannerScreen() {
                 minWidth: 0,
                 height: 44,
                 borderRadius: 12,
-                border: '1px solid rgba(255,255,255,.15)',
+                border: '1px solid transparent',
                 background: 'var(--glass-2)',
                 color: 'var(--t1)',
                 fontSize: 'var(--fs-call)',

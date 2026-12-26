@@ -58,18 +58,18 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   --lh-relax:1.62;  /* Long-form text */
   /* ── Font weights ── */
   --fw-reg:400;--fw-med:500;--fw-semi:600;--fw-bold:700;--fw-heavy:800;
-  --glass-0:rgba(255,255,255,.06);
-  --glass-1:rgba(255,255,255,.04);--glass-card:rgba(6,5,14,.22);
-  --glass-2:rgba(255,255,255,.08);
-  --glass-3:rgba(255,255,255,.14);
+  --glass-0:rgba(255,255,255,.048);
+  --glass-1:rgba(255,255,255,.032);--glass-card:rgba(6,5,14,.176);
+  --glass-2:rgba(255,255,255,.064);
+  --glass-3:rgba(255,255,255,.112);
   /* Базовий фон застосунку (той самий, що в body) і колір скляної рамки —
      обидва раніше використовувались як var(--bg)/var(--glass-bd), не будучи
      оголошеними: невідомий токен робить властивість невалідною, тож фон
      ставав прозорим, а рамка зникала. */
   --bg:#040408;--bg-badge-ring:rgba(16,13,36,.9);
   --glass-bd:rgba(255,255,255,.16);
-  --bd:.5px solid rgba(255,255,255,.16);
-  --bd-s:.5px solid rgba(255,255,255,.26);
+  --bd:.5px solid transparent;
+  --bd-s:.5px solid transparent;
   --t1:#fff;
   --t2:rgba(255,255,255,.84);
   --t3:rgba(255,255,255,.74);
@@ -214,9 +214,9 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
      повз токен. */
   /* Картка, що «парить»: без контуру — глибину дає тінь (широка розмита
      нижче + щільна біля краю) і 1px відблиск по верхньому краю, як у скла iOS. */
-  --shadow-rim:inset 1px 1px 0 rgba(255,255,255,.24),inset -1px -1px 0 rgba(255,255,255,.07),inset 0 -14px 22px -18px rgba(255,255,255,.2);
+  --shadow-rim:inset 0 -14px 22px -18px rgba(255,255,255,.16);
   --shadow-float:var(--shadow-rim),0 10px 30px -14px rgba(6,5,14,.28);
-  --shadow-float-sm:inset 1px 1px 0 rgba(255,255,255,.28),inset -1px -1px 0 rgba(255,255,255,.08);
+  --shadow-float-sm:none;
   --shadow-glass-btn:inset 0 1px 0 rgba(255,255,255,.30),inset 0 -1px 0 rgba(0,0,0,.20);
   --shadow-glass-btn-danger:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(0,0,0,.20);
   --shadow-glass-off:inset 0 1px 0 rgba(255,255,255,.10);
@@ -709,6 +709,17 @@ input:focus,textarea:focus{outline:none}
    мають `overflow:hidden` під ellipsis), додається `outline-offset:-2px`, бо
    зовнішнє кільце там просто обрізалось би — той самий клас, через який на них
    не діяв `::after` (див. розділ «Читабельність» у CLAUDE.md). */
+/* БЛОКИ БЕЗ ОБВОДОК — рішення власника («контурних обводок у блоках не повинно
+   бути»). Прозорий колір, а НЕ border:none: товщина лишається, тож жоден блок не
+   зсувається ні на піксель і бейслайни ловлять лише зміну кольору. !important —
+   бо частина рамок інлайнова. Тонові бейджі й кольорові CTA свідомо поза
+   списком: там рамка несе статус і контраст, а не «обводку блоку». */
+.glass,.glass-s,.glass-d,.dash-card,.collection-c,.collection-thumb,.feature,.feat,.format-card,.format-ic,.pro-card,.type-card,.type-ic,
+.fold-hd,.fold-mng-row,.fold-pick-new,.fld,.sheet-group,.seg,.view-seg,.fr-seg,.notif-tabs,.exps,.draft-note,.draft-note-act,.upload-item,
+.upload-item-ic,.pay-pill,.media-i,.share-i,.share-i-img,.acc-toggle,.act-more,.fresh,.empty-ic,.tgl,.step-btn,.toast-act,.retry-btn,
+.photo-t,.cmark-bubble,.row-ic,.info-ic,.file-ic,.notif-ic,.tmpl-ph,.util-tag,.info-act,.owner-act,.shared-owner-act,.gallery-nav,
+.obj-hero-a,.profile-edit,.hdr-av,.owner-av,.profile-av,.view-av,.sort-chip,.range-chip,.tap-v,.toast{border-color:transparent!important}
+
 button:focus-visible,[role="button"]:focus-visible,a:focus-visible,
 select:focus-visible,summary:focus-visible{
   outline:2px solid var(--tg-blue-light);outline-offset:2px}
@@ -1126,25 +1137,23 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 /* «Хто має доступ» у картці-зведенні «Мої бази»: аватари орбітою праворуч
    від суми (референс власника), тап — шит зі списком команди й гостей. */
 .dl-top{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--g3)}
-.ap-btn{display:flex;flex-direction:column;align-items:center;gap:var(--g1);flex-shrink:0;min-width:44px;min-height:44px;padding:0;background:none;border:none;color:var(--t3);font-family:inherit;cursor:pointer}
+.ap-btn{display:flex;flex-direction:column;align-items:center;gap:var(--g1);flex-shrink:0;min-width:44px;min-height:44px;padding:0;background:none;border:none;color:var(--t3);font-family:inherit;cursor:pointer;transition:transform var(--dur-md) var(--ease-spr)}
 .ap-orbit{position:relative;width:108px;height:64px}
 /* Аватар — скляна краплина: тон напівпрозорий, крізь нього видно картку;
    обідок світліший зверху-зліва, як у решти скла. Без блюру фону:
    блюр на елементі, що рухається щокадру, — та сама патологія WebKit, через яку
    його знімають у шитах і акордеоні; прозорість дає сам color-mix. Плавання — `translate`,
    а дотик — `transform`: це різні властивості, тож анімація не перебиває реакцію. */
-.ap-slot{--tone:var(--info);--dx:0px;--dy:0px;position:absolute;animation:apFloat 3.4s ease-in-out infinite alternate}
+.ap-slot{--tone:var(--info);--dx:0px;--dy:0px;position:absolute;animation:apFloat 6s ease-in-out infinite}
 .ap-av{width:100%;height:100%;display:flex;align-items:center;justify-content:center;border-radius:var(--r-pill);color:var(--t1);font-weight:var(--fw-bold);line-height:1;
   background:var(--tone);background:color-mix(in srgb,var(--tone) 34%,transparent);
-  box-shadow:inset 1px 1px 0 rgba(255,255,255,.42),inset -1px -1px 0 rgba(255,255,255,.08),0 0 0 1px color-mix(in srgb,var(--tone) 50%,transparent),0 6px 14px -8px rgba(6,5,14,.6);
+  box-shadow:inset 0 -6px 10px -8px rgba(255,255,255,.28),0 6px 14px -8px rgba(6,5,14,.6);
   transition:transform var(--dur-md) var(--ease-spr)}
-@keyframes apFloat{to{transform:translateY(-3px)}}
+@keyframes apFloat{25%{transform:translate(3px,-3px)}50%{transform:translate(0,-6px)}75%{transform:translate(-3px,-2px)}}
 .ap-btn:active .ap-av{transform:translate(var(--dx),var(--dy)) scale(1.08);transition-duration:var(--dur-xs)}
 .ap-btn:active .ap-slot:first-child .ap-av{transform:scale(1.14)}
-.ap-btn:active{color:var(--t2)}
+.ap-btn:active{transform:scale(1.04);transition-duration:var(--dur-xs)}
 .ap-av-row{--tone:var(--info);width:30px;height:30px;font-size:var(--fs-cap1);flex-shrink:0}
-.ap-cap{font-size:var(--fs-cap2);white-space:nowrap}
-.ap-cap b{color:var(--t1);font-weight:var(--fw-semi)}
 .ap-sub{display:block;font-size:var(--fs-cap1);color:var(--t3);overflow:hidden;text-overflow:ellipsis}
 
 /* ── INFO CARD ── */
