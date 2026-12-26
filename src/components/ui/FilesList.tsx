@@ -8,7 +8,7 @@ import { useAppSlice } from '@/store/appStore'
 import { confirmAction } from '@/lib/confirm'
 import FilePreviewModal from '@/components/ui/FilePreviewModal'
 import RetryState from '@/components/ui/RetryState'
-import { IconFile, IconPlus, IconTrash, IconEye, IconCloudUpload } from '@/components/Icons'
+import { IconFile, IconPlus, IconTrash, IconEye } from '@/components/Icons'
 import type { PropertyFile } from '@/types'
 import { tr } from '@/lib/i18n'
 
@@ -132,7 +132,7 @@ export default function FilesList({ propertyId, isOwner }: FilesListProps) {
             <span className="ps-count">{files.length}/{maxFiles}</span>
           )}
         </span>
-        {canUpload && (
+        {canUpload && files.length > 0 && (
           <button className="ps-link" onClick={() => fileInputRef.current?.click()}>
             <IconPlus size={12} />{tr('Додати')}
           </button>
@@ -147,20 +147,19 @@ export default function FilesList({ propertyId, isOwner }: FilesListProps) {
       {/* ── Empty state ── */}
       {!loading && !loadError && files.length === 0 && !uploading && (
         <div
-          className={`drop-zone ps-surf ps-empty-files${docDrop.dropping ? ' dropping' : ''}`}
+          className={`drop-zone ps-empty-files${docDrop.dropping ? ' dropping' : ''}`}
           {...docDrop.dropProps}
           style={{ margin: '0 var(--g3) var(--g4)' }}
         >
-          <IconCloudUpload size={26} color="var(--t4)" />
-          <p>
-            {isOwner
-              ? tr('Додайте PDF або Word файли (до {0} шт., макс. 20 МБ) — або перетягніть їх сюди', maxFiles)
-              : tr('Файли ще не додані')}
-          </p>
-          {isOwner && (
-            <button className="ps-act" onClick={() => fileInputRef.current?.click()}>
-              <IconPlus size={14} /><span>{tr('Завантажити файл')}</span>
-            </button>
+          {isOwner ? (
+            <>
+              <button className="ps-act ps-act-wide" onClick={() => fileInputRef.current?.click()}>
+                <IconPlus size={14} /><span>{tr('Завантажити файл')}</span>
+              </button>
+              <p>{tr('PDF або Word, до {0} шт. по 20 МБ — можна перетягнути сюди', maxFiles)}</p>
+            </>
+          ) : (
+            <p>{tr('Файли ще не додані')}</p>
           )}
         </div>
       )}

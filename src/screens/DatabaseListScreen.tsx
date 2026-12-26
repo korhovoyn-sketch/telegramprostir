@@ -9,13 +9,14 @@ import { useSlowLoadingToast } from '@/hooks/useSlowLoadingToast'
 import { supabase } from '@/lib/supabase'
 import TabBar from '@/components/ui/TabBar'
 import OtherAccess from '@/components/OtherAccess'
+import AccessPeople from '@/components/AccessPeople'
 import SearchBar from '@/components/ui/SearchBar'
 import SkeletonLoader from '@/components/ui/SkeletonLoader'
 import CoachMark from '@/components/ui/CoachMark'
 import FloatingButton from '@/components/ui/FloatingButton'
 import { useOnboarding } from '@/hooks/useOnboarding'
 import { useHideOnScrollDown } from '@/hooks/useHideOnScrollDown'
-import { IconChevronRight, IconPlus, IconDatabase, IconBuilding, IconCircleCheck, GlassDbIcon } from '@/components/Icons'
+import { IconChevronRight, IconPlus, IconDatabase, IconBuilding, IconCircleCheck, IconKey, GlassDbIcon } from '@/components/Icons'
 import { DB_TYPE_LABELS, formatPrice, STATUS_COLORS, STATUS_LABELS, greeting, matchesQuery, searchPattern, pluralUk, objectsWord } from '@/lib/utils'
 import type { PropertyStatus } from '@/types'
 import { tr } from '@/lib/i18n'
@@ -132,6 +133,10 @@ export default function DatabaseListScreen() {
     utils:    databases.reduce((s, d) => s + (d._monthly_utils   ?? 0), 0),
   }), [databases])
 
+  // Люди з доступом — лише по базах, якими користувач ВОЛОДІЄ: членство в
+  // чужій базі не дає права бачити її команду й гостей.
+  const ownedDbs = useMemo(() => databases.filter(d => d.owner_id === user?.id).map(d => ({ id: d.id, name: d.name })), [databases, user?.id])
+  const access = ownedDbs.length > 0 ? <AccessPeople dbs={ownedDbs} ownerId={user?.id} /> : null
   const greet = greeting()
   const showPropResults = search.length >= 3
 
@@ -160,28 +165,38 @@ export default function DatabaseListScreen() {
             позицію й кількість міряє loading-states. */}
         <div className="stat-g dl-sum">
           <div className="glass-s ps-card dl-card">
-            {totals.income > 0 && (
+            {totals.income > 0 ? (
               <div>
-                <div className="ps-cap">{tr('Оренда на місяць')}</div>
-                <div className="ps-price">{formatPrice(totals.income, user?.currency)}</div>
-                <div className="dl-sub">
-                  {tr('Зайнято')} {totals.occupied}
-                  {totals.utils > 0 && <> · {tr('експлуатаційні')} <b>+{formatPrice(totals.utils, user?.currency)}</b></>}
+                <div className="dl-top">
+                  <div>
+                    <div className="ps-cap">{tr('Оренда на місяць')}</div>
+                    <div className="ps-price">{formatPrice(totals.income, user?.currency)}</div>
+                  </div>
+                  {access}
                 </div>
+                {/* Під орендою — лише те, що до неї додається; «зайнято» — у
+                    лічильниках поруч із «вільно», де ці два числа й порівнюють. */}
+                {totals.utils > 0 && (
+                  <div className="dl-sub"><b>+{formatPrice(totals.utils, user?.currency)}</b> {tr('експлуатаційні')}</div>
+                )}
               </div>
-            )}
+            ) : null}
             <div className="ps-facts dl-facts">
               <div className="ps-fact">
                 <b>{totals.dbs}</b>
-                <span><IconDatabase size={12} />{pluralUk(totals.dbs, tr('База'), tr('Бази'), tr('Баз'))}</span>
+                <span><IconDatabase size={12} />{pluralUk(totals.dbs, tr('база'), tr('бази'), tr('баз'))}</span>
               </div>
               <div className="ps-fact">
                 <b>{totals.props}</b>
                 <span><IconBuilding size={12} />{objectsWord(totals.props)}</span>
               </div>
               <div className="ps-fact">
+                <b>{totals.occupied}</b>
+                <span><IconKey size={12} />{tr('зайнято')}</span>
+              </div>
+              <div className="ps-fact">
                 <b style={{ color: 'var(--ok-fg)' }}>{totals.free}</b>
-                <span><IconCircleCheck size={12} color="var(--ok-fg)" />{tr('Вільно')}</span>
+                <span><IconCircleCheck size={12} color="var(--ok-fg)" />{tr('вільно')}</span>
               </div>
             </div>
           </div>

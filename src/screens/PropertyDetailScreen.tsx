@@ -11,7 +11,7 @@ import { confirmAction } from '@/lib/confirm'
 import { useProperties } from '@/hooks/useProperties'
 import { useMemberAccess } from '@/hooks/useMemberAccess'
 import Header from '@/components/ui/Header'
-import { IconEdit, IconShare, IconMapPin, IconRuler, IconBuildingSkyscraper, IconParking, IconLayers, IconChevronRight, IconPhoto, IconX, IconPlus, IconCamera, IconCircleCheck, IconCurrencyDollar, IconCarGarage, IconUser, IconKey, IconCalendar, IconFile, IconBuilding } from '@/components/Icons'
+import { IconEdit, IconShare, IconMapPin, IconRuler, IconBuildingSkyscraper, IconParking, IconLayers, IconPhoto, IconX, IconPlus, IconCamera, IconCircleCheck, IconCurrencyDollar, IconCarGarage, IconUser, IconKey, IconCalendar, IconFile, IconBuilding } from '@/components/Icons'
 import FilesList from '@/components/ui/FilesList'
 import FloatingButton from '@/components/ui/FloatingButton'
 import SpaceOrb, { type OrbStatus } from '@/components/ui/SpaceOrb'
@@ -463,30 +463,28 @@ export default function PropertyDetailScreen() {
               >
                 <IconMapPin size={16} color="var(--info)" />
                 <span>{property.address}</span>
-                <IconChevronRight size={14} color="var(--t4)" />
               </button>
             )}
             {(isOwner || isGuest) && property.status === 'occupied' && (
               <button
                 type="button"
-                className="ps-act"
+                className="ps-act ps-ic"
                 aria-label={tr('Календар платежів')}
+                title={tr('Календар платежів')}
                 onClick={() => { hapticImpact('light'); navigate('payment-calendar', { propertyId: property.id, dbId: screenParams.dbId }) }}
               >
-                <IconCalendar size={16} color="var(--ok-fg)" />
-                {/* Коротко: у чипі на пів ширини 390px повна назва обрізалась
-                    до «Календар плате…». Повна — в aria-label. */}
-                <span>{tr('Платежі')}</span>
+                <IconCalendar size={18} color="var(--ok-fg)" />
               </button>
             )}
             {property.owner_id === user?.id && (
               <button
                 type="button"
-                className="ps-act"
+                className="ps-act ps-ic"
+                aria-label={tr('Гості')}
+                title={tr('Гості')}
                 onClick={() => { hapticImpact('light'); navigate('manage-guests', { propertyId: property.id }) }}
               >
-                <IconUser size={16} color="var(--violet)" />
-                <span>{tr('Гості')}</span>
+                <IconUser size={18} color="var(--violet)" />
               </button>
             )}
           </div>
@@ -537,11 +535,13 @@ export default function PropertyDetailScreen() {
             <button
               type="button"
               aria-label={tr('Додати фото')}
-              className="photo-t ps-tile"
+              className={photos.length > 0 ? 'photo-t ps-tile' : 'ps-act ps-act-wide'}
               onClick={() => fileInputRef.current?.click()}
-              style={{ background: 'var(--glass-card)', color: 'var(--t3)', cursor: 'pointer', font: 'inherit', padding: 0 }}
+              style={photos.length > 0 ? { background: 'var(--glass-card)', color: 'var(--t3)', cursor: 'pointer', font: 'inherit', padding: 0 } : undefined}
             >
-              <IconPlus size={20} />
+              {/* Порожня смуга — одна пігулка з підписом, а не плитка 80px із
+                  порожнечею поруч: на пристрої дві порожні секції займали пів екрана. */}
+              {photos.length > 0 ? <IconPlus size={20} /> : <><IconCamera size={16} /><span>{tr('Додати фото')}</span></>}
             </button>
           )}
         </div>

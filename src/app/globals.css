@@ -214,8 +214,9 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
      повз токен. */
   /* Картка, що «парить»: без контуру — глибину дає тінь (широка розмита
      нижче + щільна біля краю) і 1px відблиск по верхньому краю, як у скла iOS. */
-  --shadow-float:inset 0 1px 0 rgba(255,255,255,.1),0 10px 30px -14px rgba(6,5,14,.28);
-  --shadow-float-sm:inset 0 1px 0 rgba(255,255,255,.1);
+  --shadow-rim:inset 1px 1px 0 rgba(255,255,255,.24),inset -1px -1px 0 rgba(255,255,255,.07),inset 0 -14px 22px -18px rgba(255,255,255,.2);
+  --shadow-float:var(--shadow-rim),0 10px 30px -14px rgba(6,5,14,.28);
+  --shadow-float-sm:inset 1px 1px 0 rgba(255,255,255,.28),inset -1px -1px 0 rgba(255,255,255,.08);
   --shadow-glass-btn:inset 0 1px 0 rgba(255,255,255,.30),inset 0 -1px 0 rgba(0,0,0,.20);
   --shadow-glass-btn-danger:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(0,0,0,.20);
   --shadow-glass-off:inset 0 1px 0 rgba(255,255,255,.10);
@@ -354,9 +355,9 @@ body{
 .bg-empty{--bg-end:#26265a;background:linear-gradient(180deg,#05050f 0%,#08081a 30%,#16163a 62%,#26265a 100%)}
 
 /* ── GLASS ── */
-.glass{background:var(--glass-2);backdrop-filter:blur(32px) saturate(180%) brightness(1.06);-webkit-backdrop-filter:blur(32px) saturate(180%) brightness(1.06);border:var(--bd)}
-.glass-s{background:var(--glass-card);backdrop-filter:blur(28px) saturate(170%) brightness(.9);-webkit-backdrop-filter:blur(28px) saturate(170%) brightness(.9);border:var(--bd)}
-.glass-d{background:var(--glass-3);backdrop-filter:blur(36px) saturate(190%) brightness(1.08);-webkit-backdrop-filter:blur(36px) saturate(190%) brightness(1.08);border:var(--bd-s)}
+.glass{background:var(--glass-2);backdrop-filter:blur(18px) saturate(180%) brightness(1.06);-webkit-backdrop-filter:blur(18px) saturate(180%) brightness(1.06);border:none;box-shadow:var(--shadow-rim)}
+.glass-s{background:var(--glass-card);backdrop-filter:blur(16px) saturate(180%) brightness(.9);-webkit-backdrop-filter:blur(16px) saturate(180%) brightness(.9);border:none;box-shadow:var(--shadow-rim)}
+.glass-d{background:var(--glass-3);backdrop-filter:blur(20px) saturate(190%) brightness(1.08);-webkit-backdrop-filter:blur(20px) saturate(190%) brightness(1.08);border:none;box-shadow:var(--shadow-rim)}
 
 /* ── HEADER — bare floating controls, gradient scrim ──
    Content never scrolls under it (screens are flex columns), so the header
@@ -1068,10 +1069,11 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 .ps-fin-r{display:flex;justify-content:space-between;align-items:baseline;gap:var(--g3);padding:var(--g1-5) 0;font-size:var(--fs-foot);color:var(--t2)}
 .ps-fin-r span:last-child{color:var(--t1);font-weight:var(--fw-semi)}
 /* Дії обʼєкта — чипи замість плит на всю ширину. */
-.ps-acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--g2);margin:0 var(--g3) var(--g4)}
-.ps-act-addr{grid-column:1/-1}
-.ps-act-addr span{flex:1;text-align:left}
-.ps-acts>.ps-act:only-child,.ps-acts>.ps-act-addr+.ps-act:last-child{grid-column:1/-1}
+/* Адреса, платежі, гості — ОДИН рядок: адреса забирає вільну ширину й
+   обрізається трикрапкою (повна — в aria-label), дії — круглі іконки 44px. */
+.ps-acts{display:flex;align-items:center;gap:var(--g2);margin:0 var(--g3) var(--g4)}
+.ps-act-addr{flex:1;min-width:0;justify-content:flex-start}
+.ps-ic{width:44px;padding:0;flex-shrink:0}
 .ps-act{display:flex;align-items:center;justify-content:center;gap:var(--g1-5);min-height:44px;max-width:100%;padding:0 var(--g4);border-radius:var(--r-pill);background:var(--glass-card);border:none;box-shadow:var(--shadow-float-sm);color:var(--t1);font-family:inherit;font-size:var(--fs-foot);font-weight:var(--fw-semi);cursor:pointer;transition:transform var(--dur-sm) var(--ease-out)}
 .ps-act:active{transform:scale(.96);transition-duration:var(--dur-xs)}
 .ps-act span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
@@ -1089,7 +1091,8 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 .stat-g.dl-sum{display:block;padding:0;margin-bottom:0}
 .dl-card{margin-top:var(--g2)}
 .dl-card>.dl-facts:first-child{margin-top:0;padding-top:0;border-top:none}
-.dl-facts{grid-template-columns:repeat(3,max-content)}
+.dl-facts{grid-template-columns:repeat(4,max-content);column-gap:var(--g3)}
+.dl-facts .ps-fact+.ps-fact{padding-left:var(--g3)}
 .dl-sub{margin-top:var(--g1);font-size:var(--fs-foot);color:var(--t3);line-height:var(--lh-snug)}
 .dl-sub b{font-weight:var(--fw-semi);color:var(--t1)}
 .dl-row{border:none;border-radius:var(--r-lg);box-shadow:var(--shadow-float)}
@@ -1112,12 +1115,37 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 .ps-ib{width:32px;height:32px;border-radius:50%;background:var(--glass-2);border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--t2);flex-shrink:0;transition:transform var(--dur-sm) var(--ease-out)}
 .ps-ib:active{transform:scale(.92);transition-duration:var(--dur-xs)}
 .ps-ib:disabled{color:var(--t4);cursor:default}
-.ps-empty-files{display:flex;flex-direction:column;align-items:center;gap:var(--g2);padding:var(--g5) var(--g4);text-align:center}
-.ps-empty-files p{margin:0;font-size:var(--fs-foot);color:var(--t3);line-height:1.4}
+.ps-empty-files{display:flex;flex-direction:column;align-items:stretch;gap:var(--g1-5);border-radius:var(--r-lg)}
+.ps-empty-files p{margin:0 var(--g1);font-size:var(--fs-cap1);color:var(--t3);line-height:1.4}
+.ps-act-wide{width:100%}
 .ps-link{display:inline-flex;align-items:center;gap:var(--g1);min-height:44px;padding:0 var(--g1);background:none;border:none;color:var(--info);font-family:inherit;font-size:var(--fs-cap1);font-weight:var(--fw-semi);letter-spacing:0;text-transform:none;cursor:pointer}
 .ps-link:active{transform:scale(.96)}
 .ps-count{font-size:var(--fs-cap2);font-weight:var(--fw-semi);color:var(--t3);background:var(--glass-2);border-radius:var(--r-pill);padding:1px var(--g1-5)}
 .photo-t.ps-tile{border:none;border-radius:var(--r-lg);box-shadow:var(--shadow-float)}
+
+/* «Хто має доступ» у картці-зведенні «Мої бази»: аватари орбітою праворуч
+   від суми (референс власника), тап — шит зі списком команди й гостей. */
+.dl-top{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--g3)}
+.ap-btn{display:flex;flex-direction:column;align-items:center;gap:var(--g1);flex-shrink:0;min-width:44px;min-height:44px;padding:0;background:none;border:none;color:var(--t3);font-family:inherit;cursor:pointer}
+.ap-orbit{position:relative;width:108px;height:64px}
+/* Аватар — скляна краплина: тон напівпрозорий, крізь нього видно картку;
+   обідок світліший зверху-зліва, як у решти скла. Без блюру фону:
+   блюр на елементі, що рухається щокадру, — та сама патологія WebKit, через яку
+   його знімають у шитах і акордеоні; прозорість дає сам color-mix. Плавання — `translate`,
+   а дотик — `transform`: це різні властивості, тож анімація не перебиває реакцію. */
+.ap-slot{--tone:var(--info);--dx:0px;--dy:0px;position:absolute;animation:apFloat 3.4s ease-in-out infinite alternate}
+.ap-av{width:100%;height:100%;display:flex;align-items:center;justify-content:center;border-radius:var(--r-pill);color:var(--t1);font-weight:var(--fw-bold);line-height:1;
+  background:var(--tone);background:color-mix(in srgb,var(--tone) 34%,transparent);
+  box-shadow:inset 1px 1px 0 rgba(255,255,255,.42),inset -1px -1px 0 rgba(255,255,255,.08),0 0 0 1px color-mix(in srgb,var(--tone) 50%,transparent),0 6px 14px -8px rgba(6,5,14,.6);
+  transition:transform var(--dur-md) var(--ease-spr)}
+@keyframes apFloat{to{transform:translateY(-3px)}}
+.ap-btn:active .ap-av{transform:translate(var(--dx),var(--dy)) scale(1.08);transition-duration:var(--dur-xs)}
+.ap-btn:active .ap-slot:first-child .ap-av{transform:scale(1.14)}
+.ap-btn:active{color:var(--t2)}
+.ap-av-row{--tone:var(--info);width:30px;height:30px;font-size:var(--fs-cap1);flex-shrink:0}
+.ap-cap{font-size:var(--fs-cap2);white-space:nowrap}
+.ap-cap b{color:var(--t1);font-weight:var(--fw-semi)}
+.ap-sub{display:block;font-size:var(--fs-cap1);color:var(--t3);overflow:hidden;text-overflow:ellipsis}
 
 /* ── INFO CARD ── */
 .info-card{margin:0 var(--g3) var(--g3);border-radius:var(--r-md);padding:var(--pad-card);display:flex;align-items:center;gap:11px}

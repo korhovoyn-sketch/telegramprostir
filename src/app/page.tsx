@@ -12,6 +12,7 @@ import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { IconWifiOff } from '@/components/Icons'
 import SplashScreen from '@/screens/SplashScreen'
 import { tr } from '@/lib/i18n'
+import { installLiquidLens } from '@/lib/liquidLens'
 import type { ScreenName } from '@/types'
 
 /** Мусить дорівнювати --bg у globals.css (нативний хром Telegram — не CSS). */
@@ -131,6 +132,9 @@ export default function Page() {
   // Дроп повз зону прийому інакше ВІДКРИВАЄ файл замість застосунку — на
   // компʼютері це втрата незбереженого стану, тож глушник глобальний.
   useGlobalDropGuard()
+
+  // Лінза Liquid Glass на кнопках — лише Chromium (див. lib/liquidLens.ts).
+  useEffect(() => installLiquidLens(), [])
 
   // TG SDK setup — runs once on mount
   useEffect(() => {
