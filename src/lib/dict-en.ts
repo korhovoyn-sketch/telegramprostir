@@ -742,6 +742,7 @@ export const EN: Record<string, string> = {
   "Обʼєктів: {0}": "Units: {0}",
   "Оголошення": "Listing",
   "Оголошення не знайдено": "Listing not found",
+  "один обʼєкт": "one unit",
   "один Telegram-акаунт — один акаунт у сервісі.": "one Telegram account — one account in the service.",
   "Одне з полів задовге. Скоротіть текст і спробуйте ще раз.": "One of the fields is too long. Shorten the text and try again.",
   "Оновити": "Refresh",

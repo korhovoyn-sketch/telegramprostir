@@ -128,8 +128,13 @@ export function installLiquidLens(root: Document = document): () => void {
   }
 
   const ro = new ResizeObserver((entries) => { for (const e of entries) apply(e.target as HTMLElement) })
-  const watched = new WeakSet<Element>()
+  // Сильний Set, а не WeakSet: ResizeObserver і так тримає ціль, тож без явного
+  // unobserve відʼєднані після навігації кнопки жили б, доки живе застосунок.
+  const watched = new Set<HTMLElement>()
   const scan = () => {
+    for (const el of watched) {
+      if (!el.isConnected) { ro.unobserve(el); watched.delete(el) }
+    }
     root.querySelectorAll<HTMLElement>(LENS_SELECTOR).forEach((el) => {
       if (watched.has(el)) return
       watched.add(el)
@@ -137,10 +142,17 @@ export function installLiquidLens(root: Document = document): () => void {
     })
   }
   scan()
-  const mo = new MutationObserver(scan)
+  // Один прохід на кадр: вікно списку додає десятки вузлів за раз, і
+  // querySelectorAll по всьому документу на кожну мутацію був би зайвою роботою.
+  let queued = 0
+  const mo = new MutationObserver(() => {
+    if (queued) return
+    queued = requestAnimationFrame(() => { queued = 0; scan() })
+  })
   mo.observe(root.body, { childList: true, subtree: true })
 
   return () => {
+    if (queued) cancelAnimationFrame(queued)
     mo.disconnect()
     ro.disconnect()
     svg.remove()

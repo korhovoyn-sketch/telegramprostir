@@ -22,12 +22,12 @@ interface Person {
   key: string
   name: string
   kind: 'team' | 'guest'
-  dbId: string
+  dbId: string | null
   propertyId: string | null
 }
 
-interface MemberRow { id: string; db_id: string; member_name: string | null }
-interface GuestRow { id: string; db_id: string | null; property_id: string | null; guest_name: string | null }
+interface MemberRow { id: string; db_id: string; user_id: string | null; member_name: string | null }
+interface GuestRow { id: string; db_id: string | null; property_id: string | null; guest_user_id: string | null; guest_name: string | null }
 
 const AVATAR_TONES = ['var(--info)', 'var(--violet)', 'var(--ok-bright)', 'var(--warn)', 'var(--pink)']
 
@@ -64,17 +64,29 @@ export default function AccessPeople({ dbs, ownerId }: { dbs: Array<{ id: string
     let alive = true
     const ids = idsKey.split(',')
     void Promise.all([
-      supabase.from('db_members').select('id,db_id,member_name').in('db_id', ids).eq('status', 'active'),
-      supabase.from('guest_links').select('id,db_id,property_id,guest_name').eq('owner_id', ownerId).eq('status', 'active'),
+      supabase.from('db_members').select('id,db_id,user_id,member_name').in('db_id', ids).eq('status', 'active'),
+      supabase.from('guest_links').select('id,db_id,property_id,guest_user_id,guest_name').eq('owner_id', ownerId).eq('status', 'active'),
     ]).then(([m, g]) => {
       if (!alive) return
+      // Одна людина — один рядок: член команди у двох базах або гість із двома
+      // посиланнями інакше роздували б «N людей мають доступ». Команда йде
+      // першою, тож людина з обома ролями показана як команда (ширше право).
+      const seen = new Set<string>()
       const out: Person[] = []
-      for (const r of (m.error ? [] : (m.data ?? [])) as MemberRow[]) {
-        out.push({ key: `t${r.id}`, name: r.member_name || tr('Учасник команди'), kind: 'team', dbId: r.db_id, propertyId: null })
+      const push = (uid: string | null, p: Person) => {
+        const k = uid ? `u${uid}` : p.key
+        if (seen.has(k)) return
+        seen.add(k)
+        out.push(p)
       }
+      for (const r of (m.error ? [] : (m.data ?? [])) as MemberRow[]) {
+        push(r.user_id, { key: `t${r.id}`, name: r.member_name || tr('Учасник команди'), kind: 'team', dbId: r.db_id, propertyId: null })
+      }
+      // Гість ОБʼЄКТА має db_id = null (CreateInviteScreen) — його не можна
+      // відкидати: доступ у нього є, просто до одного обʼєкта, а не до бази.
       for (const r of (g.error ? [] : (g.data ?? [])) as GuestRow[]) {
-        if (!r.db_id) continue
-        out.push({ key: `g${r.id}`, name: r.guest_name || tr('Гість'), kind: 'guest', dbId: r.db_id, propertyId: r.property_id })
+        if (!r.db_id && !r.property_id) continue
+        push(r.guest_user_id, { key: `g${r.id}`, name: r.guest_name || tr('Гість'), kind: 'guest', dbId: r.db_id, propertyId: r.property_id })
       }
       setPeople(out)
     })
@@ -124,14 +136,17 @@ export default function AccessPeople({ dbs, ownerId }: { dbs: Array<{ id: string
               className="sheet-row"
               onClick={() => {
                 setOpen(false)
-                if (p.kind === 'team') navigate('team', { dbId: p.dbId })
-                else navigate('manage-guests', p.propertyId ? { propertyId: p.propertyId, dbId: p.dbId } : { dbId: p.dbId })
+                if (p.kind === 'team' && p.dbId) navigate('team', { dbId: p.dbId })
+                else if (p.propertyId) navigate('manage-guests', { propertyId: p.propertyId })
+                else if (p.dbId) navigate('manage-guests', { dbId: p.dbId })
               }}
             >
               <span className="ap-av ap-av-row" style={{ ['--tone' as string]: tone(p.name) }} aria-hidden="true">{initials(p.name)}</span>
               <span className="sheet-lbl">
                 {p.name}
-                <small className="ap-sub">{p.kind === 'team' ? tr('Команда') : tr('Гість')} · {dbName.get(p.dbId) ?? ''}</small>
+                <small className="ap-sub">
+                  {p.kind === 'team' ? tr('Команда') : tr('Гість')} · {p.dbId ? (dbName.get(p.dbId) ?? '') : tr('один обʼєкт')}
+                </small>
               </span>
               <IconChevronRight size={16} className="sheet-chev" />
             </button>

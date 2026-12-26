@@ -1129,12 +1129,13 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 .ap-btn{display:flex;flex-direction:column;align-items:center;gap:var(--g1);flex-shrink:0;min-width:44px;min-height:44px;padding:0;background:none;border:none;color:var(--t3);font-family:inherit;cursor:pointer}
 .ap-orbit{position:relative;width:108px;height:64px}
 /* Аватар — скляна краплина: тон напівпрозорий, крізь нього видно картку;
-   обідок світліший зверху-зліва, як у решти скла. Плавання — `translate`,
+   обідок світліший зверху-зліва, як у решти скла. Без блюру фону:
+   блюр на елементі, що рухається щокадру, — та сама патологія WebKit, через яку
+   його знімають у шитах і акордеоні; прозорість дає сам color-mix. Плавання — `translate`,
    а дотик — `transform`: це різні властивості, тож анімація не перебиває реакцію. */
 .ap-slot{--tone:var(--info);--dx:0px;--dy:0px;position:absolute;animation:apFloat 3.4s ease-in-out infinite alternate}
 .ap-av{width:100%;height:100%;display:flex;align-items:center;justify-content:center;border-radius:var(--r-pill);color:var(--t1);font-weight:var(--fw-bold);line-height:1;
   background:var(--tone);background:color-mix(in srgb,var(--tone) 34%,transparent);
-  -webkit-backdrop-filter:blur(6px) saturate(160%);backdrop-filter:blur(6px) saturate(160%);
   box-shadow:inset 1px 1px 0 rgba(255,255,255,.42),inset -1px -1px 0 rgba(255,255,255,.08),0 0 0 1px color-mix(in srgb,var(--tone) 50%,transparent),0 6px 14px -8px rgba(6,5,14,.6);
   transition:transform var(--dur-md) var(--ease-spr)}
 @keyframes apFloat{to{transform:translateY(-3px)}}

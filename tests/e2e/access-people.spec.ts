@@ -51,3 +51,22 @@ test('без людей з доступом кластера немає — і �
   await page.waitForTimeout(800)
   await expect(page.locator('.ap-btn')).toHaveCount(0)
 })
+
+test('гість ОБʼЄКТА (db_id = null) теж має доступ, а одна людина рахується раз', async ({ page }) => {
+  await withGuests(page, [
+    // Гість одного обʼєкта: так його пише CreateInviteScreen — без db_id.
+    { id: 'g1', owner_id: 'x', db_id: null, property_id: '20000000-0000-0000-0000-000000000001', guest_user_id: 'u-ivan', guest_name: 'Іван Коваль', status: 'active' },
+    // Той самий Іван з другим посиланням — не друга людина.
+    { id: 'g2', owner_id: 'x', db_id: DB, property_id: null, guest_user_id: 'u-ivan', guest_name: 'Іван Коваль', status: 'active' },
+    // Оля вже в команді (фікстура, user_id …077) — гостьове посилання її не дублює.
+    { id: 'g3', owner_id: 'x', db_id: DB, property_id: null, guest_user_id: '00000000-0000-0000-0000-000000000077', guest_name: 'Оля Петренко', status: 'active' },
+  ])
+  await atDbList(page)
+  await expect(page.locator('.dl-card .ap-btn')).toHaveAccessibleName('2 людини мають доступ', { timeout: 15_000 })
+  await page.locator('.dl-card .ap-btn').click()
+  const rows = page.locator('.modal .sheet-row')
+  await expect(rows).toHaveCount(2)
+  await expect(rows.nth(0)).toContainText('Команда')
+  await expect(rows.nth(1)).toContainText('Іван Коваль')
+  await expect(rows.nth(1)).toContainText('один обʼєкт')
+})
