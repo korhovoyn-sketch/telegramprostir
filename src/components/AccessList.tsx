@@ -327,7 +327,7 @@ export default function AccessList({ kind }: { kind: AccessKind }) {
             className="hdr-a"
             aria-label={c.addLabel}
             onClick={() => navigate('create-invite', { kind, dbId, propertyId })}
-            style={{ background: 'none', border: 'var(--bd)' }}
+            
           >
             <IconPlus size={16} />
           </button>

@@ -675,11 +675,11 @@ export default function DatabaseObjectsScreen() {
               {tr('Готово')}
             </button>
           ) : selectMode ? (
-            <button className="hdr-a" onClick={exitSelectMode} style={{ background: 'none', border: 'var(--bd)', fontSize: 'var(--fs-foot)' }}>
+            <button className="hdr-a" onClick={exitSelectMode} style={{ fontSize: 'var(--fs-foot)' }}>
               {tr('Скасувати')}
             </button>
           ) : isOwner ? (
-            <button className="hdr-a" aria-label={tr('Меню бази')} onClick={() => setShowMenu(true)} style={{ background: 'none', border: 'var(--bd)' }}>
+            <button className="hdr-a" aria-label={tr('Меню бази')} onClick={() => setShowMenu(true)} >
               <IconDots size={16} />
             </button>
           ) : <div className="hdr-sp" />

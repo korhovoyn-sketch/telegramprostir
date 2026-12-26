@@ -596,7 +596,7 @@ export default function PropertyFormScreen() {
               className="hdr-a"
               aria-label={tr('Видалити обʼєкт')}
               onClick={handleDeleteProperty}
-              style={{ background: 'none', border: 'var(--bd)', color: 'var(--err)' }}
+              style={{ color: 'var(--err)' }}
             >
               <IconTrash size={16} />
             </button>

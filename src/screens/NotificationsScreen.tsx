@@ -153,7 +153,7 @@ export default function NotificationsScreen() {
           <button
             className="hdr-a txt"
             onClick={markAllAsRead}
-            style={{ background: 'none', border: 'var(--bd)' }}
+            
           >
             {tr('Прочитано')}
           </button>

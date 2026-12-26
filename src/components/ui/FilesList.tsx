@@ -31,7 +31,7 @@ function FileBadge({ mime }: { mime: string }) {
       display: 'flex', flexDirection: 'column',
       alignItems: 'center', justifyContent: 'center',
       background: isPdf ? 'var(--file-pdf-bg)' : 'var(--info-bg)',
-      border: `.5px solid ${isPdf ? 'var(--file-pdf-bd)' : 'var(--info-bd)'}`,
+      border: 'none',
       flexShrink: 0, gap: 1,
     }}>
       <IconFile size={14} color={isPdf ? 'var(--file-pdf)' : 'var(--info)'} />
@@ -129,26 +129,11 @@ export default function FilesList({ propertyId, isOwner }: FilesListProps) {
           <IconFile size={14} color="var(--violet)" />
           {tr('Файли')}
           {files.length > 0 && (
-            <span style={{
-              fontSize: 'var(--fs-cap2)', fontWeight: 'var(--fw-semi)', color: 'var(--t3)',
-              background: 'var(--glass-2)', borderRadius: 8, padding: '1px var(--g1-5)',
-            }}>
-              {files.length}/{maxFiles}
-            </span>
+            <span className="ps-count">{files.length}/{maxFiles}</span>
           )}
         </span>
         {canUpload && (
-          <button
-            onClick={() => fileInputRef.current?.click()}
-            style={{
-              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 'var(--g1)',
-              background: 'var(--info-bg)',
-              border: '.5px solid rgba(122,179,255,.3)',
-              // minHeight — ціль тапу 44px (Apple HIG; було 22, потім 32)
-              borderRadius: 'var(--r-xs)', padding: '0 var(--g3)', minHeight: 44,
-              color: 'var(--info)', fontSize: 'var(--fs-cap1)', fontWeight: 'var(--fw-semi)', cursor: 'pointer',
-            }}
-          >
+          <button className="ps-link" onClick={() => fileInputRef.current?.click()}>
             <IconPlus size={12} />{tr('Додати')}
           </button>
         )}
@@ -162,32 +147,19 @@ export default function FilesList({ propertyId, isOwner }: FilesListProps) {
       {/* ── Empty state ── */}
       {!loading && !loadError && files.length === 0 && !uploading && (
         <div
-          className={`drop-zone${docDrop.dropping ? ' dropping' : ''}`}
+          className={`drop-zone ps-surf ps-empty-files${docDrop.dropping ? ' dropping' : ''}`}
           {...docDrop.dropProps}
-          style={{
-            margin: '0 var(--g3) var(--g4)',
-            border: '.5px dashed rgba(255,255,255,.18)',
-            borderRadius: 'var(--r-md)', padding: '18px var(--g4)',
-            display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'var(--g2)',
-          }}
+          style={{ margin: '0 var(--g3) var(--g4)' }}
         >
           <IconCloudUpload size={26} color="var(--t4)" />
-          <div style={{ fontSize: 'var(--fs-foot)', color: 'var(--t3)', textAlign: 'center', lineHeight: 1.4 }}>
+          <p>
             {isOwner
               ? tr('Додайте PDF або Word файли (до {0} шт., макс. 20 МБ) — або перетягніть їх сюди', maxFiles)
               : tr('Файли ще не додані')}
-          </div>
+          </p>
           {isOwner && (
-            <button
-              onClick={() => fileInputRef.current?.click()}
-              style={{
-                marginTop: 'var(--g1)', background: 'var(--glass-2)', border: 'var(--bd)',
-                borderRadius: 'var(--r-pill)', color: 'var(--t1)',
-                fontSize: 'var(--fs-foot)', fontWeight: 'var(--fw-semi)', padding: '0 var(--g5)', minHeight: 44, cursor: 'pointer',
-                display: 'flex', alignItems: 'center', gap: 'var(--g1-5)',
-              }}
-            >
-              <IconPlus size={14} />{tr('Завантажити файл')}
+            <button className="ps-act" onClick={() => fileInputRef.current?.click()}>
+              <IconPlus size={14} /><span>{tr('Завантажити файл')}</span>
             </button>
           )}
         </div>
@@ -197,7 +169,7 @@ export default function FilesList({ propertyId, isOwner }: FilesListProps) {
       {loading && (
         <div style={{ margin: '0 var(--g3) var(--g4)', display: 'flex', flexDirection: 'column', gap: 'var(--g1-5)' }}>
           {[1, 2].map(i => (
-            <div key={i} className="skel" style={{ height: 58, borderRadius: 'var(--r-sm)' }} />
+            <div key={i} className="skel" style={{ height: 58, borderRadius: 'var(--r-lg)' }} />
           ))}
         </div>
       )}
@@ -205,26 +177,18 @@ export default function FilesList({ propertyId, isOwner }: FilesListProps) {
       {/* ── File rows ── */}
       {!loading && (files.length > 0 || uploading) && (
         <div
-          className={`drop-zone${docDrop.dropping ? ' dropping' : ''}`}
+          className={`drop-zone ps-files${docDrop.dropping ? ' dropping' : ''}`}
           {...docDrop.dropProps}
-          style={{ margin: '0 var(--g3) var(--g4)', display: 'flex', flexDirection: 'column', gap: 'var(--g1-5)' }}
         >
           {files.map(file => (
-            <div key={file.id} style={{
-              display: 'flex', alignItems: 'center', gap: 'var(--g2-5)',
-              padding: '9px var(--g3)', borderRadius: 'var(--r-sm)',
-              background: 'var(--glass-1)', border: 'var(--bd)',
-            }}>
+            <div key={file.id} className="ps-surf ps-file">
               <FileBadge mime={file.mime_type} />
 
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{
-                  fontSize: 'var(--fs-foot)', fontWeight: 'var(--fw-semi)', color: 'var(--t1)',
-                  overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                }}>
+                <div className="ps-file-n">
                   {file.file_name}
                 </div>
-                <div style={{ fontSize: 'var(--fs-cap2)', color: 'var(--t3)', marginTop: 2 }}>
+                <div className="ps-file-s">
                   {formatBytes(file.file_size)}
                 </div>
               </div>
@@ -233,13 +197,7 @@ export default function FilesList({ propertyId, isOwner }: FilesListProps) {
               <button
                 onClick={() => handlePreview(file)}
                 disabled={openingId === file.id}
-                style={{
-                  width: 32, height: 32, borderRadius: '50%',
-                  background: 'var(--glass-2)', border: 'var(--bd)',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  cursor: 'pointer', color: 'var(--t2)', flexShrink: 0,
-                  opacity: openingId === file.id ? 0.5 : 1, transition: 'opacity .15s',
-                }}
+                className="ps-ib"
               >
                 {openingId === file.id
                   ? <div className="loader" style={{ width: 14, height: 14, borderWidth: 2 }} />
@@ -251,12 +209,8 @@ export default function FilesList({ propertyId, isOwner }: FilesListProps) {
               {isOwner && (
                 <button
                   onClick={() => void handleDelete(file)}
-                  style={{
-                    width: 32, height: 32, borderRadius: '50%',
-                    background: 'var(--glass-2)', border: 'var(--bd)',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    cursor: 'pointer', color: 'var(--err)', flexShrink: 0,
-                  }}
+                  className="ps-ib"
+                  style={{ color: 'var(--err)' }}
                 >
                   <IconTrash size={14} />
                 </button>
@@ -266,12 +220,7 @@ export default function FilesList({ propertyId, isOwner }: FilesListProps) {
 
           {/* Upload progress row */}
           {uploading && uploadProgress && (
-            <div style={{
-              display: 'flex', alignItems: 'center', gap: 'var(--g2-5)',
-              padding: 'var(--g2-5) var(--g3)', borderRadius: 'var(--r-sm)',
-              background: 'var(--info-bg)',
-              border: '.5px solid rgba(122,179,255,.25)',
-            }}>
+            <div className="ps-surf ps-file">
               <div className="loader" style={{ width: 16, height: 16, borderWidth: 2, flexShrink: 0 }} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 'var(--fs-cap1)', fontWeight: 'var(--fw-semi)', color: 'var(--info)', marginBottom: 'var(--g1)' }}>
@@ -297,17 +246,8 @@ export default function FilesList({ propertyId, isOwner }: FilesListProps) {
 
           {/* Add more row */}
           {isOwner && files.length < maxFiles && !uploading && (
-            <button
-              onClick={() => fileInputRef.current?.click()}
-              style={{
-                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 'var(--g1-5)',
-                padding: '9px var(--g3)', borderRadius: 'var(--r-sm)',
-                border: '.5px dashed rgba(255,255,255,.2)',
-                background: 'transparent', color: 'var(--t3)',
-                fontSize: 'var(--fs-foot)', fontWeight: 'var(--fw-med)', cursor: 'pointer',
-              }}
-            >
-              <IconPlus size={14} />{tr('Додати ще файл')}
+            <button className="ps-act" onClick={() => fileInputRef.current?.click()}>
+              <IconPlus size={14} /><span>{tr('Додати ще файл')}</span>
             </button>
           )}
 
