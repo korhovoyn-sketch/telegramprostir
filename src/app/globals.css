@@ -709,6 +709,25 @@ input:focus,textarea:focus{outline:none}
    мають `overflow:hidden` під ellipsis), додається `outline-offset:-2px`, бо
    зовнішнє кільце там просто обрізалось би — той самий клас, через який на них
    не діяв `::after` (див. розділ «Читабельність» у CLAUDE.md). */
+/* ── МІКРОАНІМАЦІЇ (лише transform/opacity; prefers-reduced-motion гасить
+   глобально). ── */
+/* Іконка «втискається» разом із кнопкою — натиск відчувається пальцем, а не
+   лише бачиться. Відпускання повільніше за втиск, як у всієї родини дій. */
+.ps-act svg,.obj-act-btn svg,.hdr-a svg,.sheet-ic,.row-ic,.fold-hd-ic,.ps-link svg{transition:transform var(--dur-sm) var(--ease-out)}
+.ps-act:active svg,.obj-act-btn:active svg,.hdr-a:active svg,.sheet-row:active .sheet-ic,.row:active .row-ic,.fold-hd:active .fold-hd-ic,.ps-link:active svg{transform:scale(.86);transition-duration:var(--dur-xs)}
+/* Розгортання папки: перші картки зʼїжджають по черзі (клас ставить Collapsible). */
+.fold-opening .fold-wrap-inner>*{animation:psIn var(--dur-lg) var(--ease-out) backwards}
+.fold-opening .fold-wrap-inner>:nth-child(2){animation-delay:40ms}.fold-opening .fold-wrap-inner>:nth-child(3){animation-delay:80ms}
+.fold-opening .fold-wrap-inner>:nth-child(4){animation-delay:120ms}.fold-opening .fold-wrap-inner>:nth-child(n+5){animation-delay:160ms}
+/* Рядки меню-шита випливають по черзі, щойно шит відкрився. */
+.modal .sheet-group>.sheet-row{animation:psIn var(--dur-lg) var(--ease-out) backwards}
+.modal .sheet-group>.sheet-row:nth-child(2){animation-delay:30ms}.modal .sheet-group>.sheet-row:nth-child(3){animation-delay:60ms}
+.modal .sheet-group>.sheet-row:nth-child(4){animation-delay:90ms}.modal .sheet-group>.sheet-row:nth-child(n+5){animation-delay:120ms}
+/* Бейдж статусу зʼявляється з легким «поп», чип сортування плавно міняє тон. */
+.obj-hero-bdg,.obj-card .bdg{animation:bdgPop var(--dur-lg) var(--ease-spr) backwards}
+@keyframes bdgPop{from{opacity:0;transform:scale(.8)}}
+.sort-chip,.range-chip{transition:background var(--dur-sm) var(--ease-out),color var(--dur-sm) var(--ease-out),transform var(--dur-sm) var(--ease-out)}
+
 /* БЛОКИ БЕЗ ОБВОДОК — рішення власника («контурних обводок у блоках не повинно
    бути»). Прозорий колір, а НЕ border:none: товщина лишається, тож жоден блок не
    зсувається ні на піксель і бейслайни ловлять лише зміну кольору. !important —
@@ -1084,6 +1103,8 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
    обрізається трикрапкою (повна — в aria-label), дії — круглі іконки 44px. */
 .ps-acts{display:flex;align-items:center;gap:var(--g2);margin:0 var(--g3) var(--g4)}
 .ps-acts .ps-act-addr{flex:1;min-width:0;justify-content:flex-start}
+.ps-act-grow{flex:1}
+.ps-noprice{display:flex;align-items:center;justify-content:space-between;gap:var(--g3)}
 .ps-ic{width:44px;padding:0;flex-shrink:0}
 .ps-act{display:flex;align-items:center;justify-content:center;gap:var(--g1-5);min-height:44px;max-width:100%;padding:0 var(--g4);border-radius:var(--r-pill);background:var(--glass-card);border:none;box-shadow:none;color:var(--t1);font-family:inherit;font-size:var(--fs-foot);font-weight:var(--fw-semi);cursor:pointer;transition:transform var(--dur-sm) var(--ease-out)}
 .ps-act:active{transform:scale(.96);transition-duration:var(--dur-xs)}
@@ -1856,7 +1877,6 @@ button.notif-i{width:100%;background:none;font:inherit;color:inherit;text-align:
 /* ── STICKER / MASCOT ── */
 .sticker-wrap{position:relative;width:100%;display:flex;justify-content:center;align-items:center;margin:var(--g6) 0 var(--g4);height:200px}
 .sticker{width:170px;height:170px;position:relative;z-index:var(--z-above);animation:bounce 3s ease-in-out infinite}
-.sparkle{position:absolute;pointer-events:none;animation:sparkleFloat 4s ease-in-out infinite}
 /* Обертається ВНУТРІШНІЙ шар, а зовнішній бокс клiпає — і це не стиль.
    Квадрат 280px під `rotate` має бокс 280×√2 ≈ 396px, тобто на 360px-екрані
    виходив за край на 16px з кожного боку. Видимого дефекту не було (коло
@@ -1864,9 +1884,6 @@ button.notif-i{width:100%;background:none;font:inherit;color:inherit;text-align:
    ставав прокрутним по горизонталі, і гард пристроїв читав це як
    переповнення. Кути конічного градієнта й так прозорі, тож клiп нічого не
    змінює у вигляді. */
-.shimmer-ring{position:absolute;width:280px;height:280px;border-radius:50%;overflow:hidden;z-index:var(--z-raised)}
-.shimmer-ring::before{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent,rgba(255,255,255,.22),transparent 30%);animation:shimmerSpin 8s linear infinite}
-.glow-orb{position:absolute;width:240px;height:240px;border-radius:50%;filter:blur(40px);animation:glowPulse 4s ease-in-out infinite;z-index:var(--z-base)}
 
 /* ── AVATAR GRADIENTS ── */
 .av-grad-1{background:linear-gradient(135deg,#FF9A8B 0%,#FF6B8A 50%,#C71B6B 100%)}
@@ -1952,9 +1969,6 @@ svg.ico{overflow:visible}
 @keyframes tabbarIn{from{transform:translateY(140%) scale(.92);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
 @keyframes btnPress{0%{transform:scale(1)}40%{transform:scale(.94)}70%{transform:scale(1.02)}100%{transform:scale(1)}}
 @keyframes bounce{0%,100%{transform:translateY(0) rotate(-2deg) scale(1)}50%{transform:translateY(-10px) rotate(2deg) scale(1.04)}}
-@keyframes sparkleFloat{0%,100%{transform:translate(0,0) scale(.8) rotate(0deg);opacity:.3}25%{transform:translate(5px,-8px) scale(1.1) rotate(90deg);opacity:.9}50%{transform:translate(-3px,-15px) scale(1) rotate(180deg);opacity:.7}75%{transform:translate(-8px,-5px) scale(1.2) rotate(270deg);opacity:.9}}
-@keyframes shimmerSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
-@keyframes glowPulse{0%,100%{opacity:.55;transform:scale(1)}50%{opacity:.85;transform:scale(1.15)}}
 @keyframes btnPulse{0%,100%{opacity:1}50%{opacity:0.6}}
 /* translateY, а НЕ top: це єдина безкінечна анімація застосунку, і в top-версії
    вона перераховувала лейаут КОЖЕН кадр усі 2s циклу, поки відкритий сканер.
@@ -2100,10 +2114,9 @@ svg.ico{overflow:visible}
 /* App icon: rounded square with layered gradient + specular overlay in JSX.
    These classes handle the Liquid Glass typography for the name. */
 .splash-name{
-  font-size:36px;font-weight:800;letter-spacing:-.04em;line-height:1;margin-bottom:var(--g1-5);
-  background:linear-gradient(130deg,#e2f4ff 0%,#fff 22%,#eddeff 52%,#c6a8ff 78%,#f0e8ff 100%);
-  -webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;
-  filter:drop-shadow(0 0 22px rgba(168,140,255,.52)) drop-shadow(0 2px 5px rgba(0,0,0,.28))
+  /* Суцільний білий без градієнтного тексту й неонового ореолу: обидва — типові
+     ознаки шаблонного «ШІ-інтерфейсу», а знак має читатись як шрифт, не ефект. */
+  font-size:36px;font-weight:800;letter-spacing:-.04em;line-height:1;margin-bottom:var(--g1-5);color:var(--t1)
 }
 .splash-sub{font-size:var(--fs-cap1);color:rgba(255,255,255,.48);letter-spacing:.10em;text-transform:uppercase;margin-bottom:48px}
 
@@ -2705,7 +2718,7 @@ html[data-tg-client='mobile'] body::after { content: none; }
   }
   .nav-wrap > * { animation: none !important }
   input:-webkit-autofill { transition-duration: 600000s !important }
-  .shimmer-ring::before,.glow-orb,.sticker,.sparkle { animation: none !important }
+  .sticker { animation: none !important }
 }
 
 /* ── LEGAL PAGES (/privacy, /terms) ──────────────────────────────────────────

@@ -27,5 +27,7 @@ test('власник розділ «Файли» бачить (антиваку�
   await atDbObjects(page)
   await page.locator('.obj-card').first().locator('.obj-t').click()
   await expect(page.getByText('Корисна', { exact: true })).toBeVisible({ timeout: 15_000 })
-  await expect(page.getByText('Файли', { exact: true }).first()).toBeVisible()
+  // Порожня секція файлів — це пігулка без заголовка (заголовок лише над
+  // файлами), тож антивакуум перевіряє саму дію, а не підпис секції.
+  await expect(page.getByRole('button', { name: 'Завантажити файл' })).toBeVisible()
 })

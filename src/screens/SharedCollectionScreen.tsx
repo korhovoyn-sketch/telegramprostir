@@ -6,7 +6,7 @@ import { useAppSlice } from '@/store/appStore'
 import { StatusBadge } from '@/components/ui/Badge'
 import Header from '@/components/ui/Header'
 import RetryState from '@/components/ui/RetryState'
-import { IconBuilding, IconTelegram } from '@/components/Icons'
+import { IconBuilding, IconTelegram, IconLink, IconWifiOff } from '@/components/Icons'
 import { formatPrice, calcRent, basisArea, areaPair, computedRentUnit, photoUrl, thumbBackground } from '@/lib/utils'
 import { openTgUrl } from '@/lib/telegram'
 import type { PropertyStatus, RentType } from '@/types'
@@ -211,7 +211,7 @@ export default function SharedCollectionScreen() {
       <div className="scr bg-violet">
         <Header title={kindTitle} backLabel={tr('Назад')} />
         <RetryState
-          icon="📡"
+          icon={<IconWifiOff size={32} />}
           title={tr('Не вдалося завантажити')}
           subtitle={typeof navigator !== 'undefined' && !navigator.onLine
             ? tr('Немає зʼєднання з інтернетом. Перевірте мережу і спробуйте ще раз.')
@@ -227,7 +227,7 @@ export default function SharedCollectionScreen() {
       <div className="scr bg-violet">
         <Header title={kindTitle} backLabel={tr('Назад')} />
         <div className="empty-state" style={{ paddingTop: 48 }}>
-          <div className="empty-ic">🔗</div>
+          <div className="empty-ic"><IconLink size={32} /></div>
           <div className="empty-h">{isProp ? tr('Оголошення не знайдено') : tr('Підбірку не знайдено')}</div>
           <div className="empty-s">{isProp
             ? tr('Посилання недійсне або власник його відкликав')
@@ -244,7 +244,7 @@ export default function SharedCollectionScreen() {
       <div className="body">
         {data.properties.length === 0 ? (
           <div className="empty-state" style={{ paddingTop: 'var(--g8)' }}>
-            <div className="empty-ic">🏢</div>
+            <div className="empty-ic"><IconBuilding size={32} /></div>
             <div className="empty-h">{tr('Підбірка порожня')}</div>
             <div className="empty-s">{tr('Ріелтор ще не додав обʼєктів')}</div>
           </div>

@@ -297,7 +297,7 @@ export default function NotificationsScreen() {
             && !(showPay && payAlerts.length > 0)
             && !(showViews && viewers.length > 0) ? (
           <div className="empty-state" style={{ paddingTop: 'var(--g8)' }}>
-            <div className="empty-ic">🔔</div>
+            <div className="empty-ic"><IconBell size={32} /></div>
             <div className="empty-h">{tr('Немає сповіщень')}</div>
             <div className="empty-s">{tr('Тут зʼявляться перегляди, події та попередження про кінець договору')}</div>
           </div>

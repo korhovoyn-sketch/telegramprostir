@@ -9,7 +9,7 @@ import { supabase } from '@/lib/supabase'
 import { assertAffected } from '@/lib/dbWrite'
 import Header from '@/components/ui/Header'
 import { SkeletonList } from '@/components/ui/SkeletonLoader'
-import { IconAlertTriangle, IconCalendar, IconClock, IconPlus, IconTrash, IconFile, IconCheckCircle, IconArchive, IconLayers, IconCheck, IconX, IconEdit } from '@/components/Icons'
+import { IconAlertTriangle, IconCalendar, IconClock, IconPlus, IconTrash, IconFile, IconCheckCircle, IconArchive, IconLayers, IconCheck, IconX, IconEdit, IconFolder } from '@/components/Icons'
 import { formatPrice, humanizeDbError, objectsWord, pluralUk } from '@/lib/utils'
 import { RENT_PAYMENT_COLUMNS, RENT_TERMS_COLUMNS, ARREARS_MONTHS_MAX, TENANCY_SPAN_COLUMNS, dueDateFor, expectedRentAt, fmtDueDate, isOwedUnderLease, isPartialRecord, owedFrom, RENT_PAYMENT_RECORD_COLUMNS, RENT_PAYMENT_RECORD_COLUMNS_PRE, remainingFor, tenantOnDate, trackedFromOffset, type RentTermsRow, type TenancySpan } from '@/lib/rentPayments'
 import { fetchAllRows, fetchAllRowsOptional } from '@/lib/fetchAll'
@@ -454,7 +454,7 @@ export default function PaymentCalendarScreen() {
           // Лише на вкладці «Поточні»: архів — історія, і він лишається
           // досяжним, навіть коли зараз не здано нічого.
           <div className="empty-state" style={{ paddingTop: 'var(--g8)' }}>
-            <div className="empty-ic">📅</div>
+            <div className="empty-ic"><IconCalendar size={32} /></div>
             <div className="empty-h">{tr('Немає орендованих обʼєктів')}</div>
             <div className="empty-s">{tr('Встановіть орендарів для відстеження платежів')}</div>
           </div>
@@ -619,7 +619,7 @@ export default function PaymentCalendarScreen() {
 
             {monthSections.every(s => s.items.length === 0 && s.totalCount === 0) && propsWithoutSchedule.length === 0 && (
               <div className="empty-state" style={{ paddingTop: 'var(--g6)' }}>
-                <div className="empty-ic">📅</div>
+                <div className="empty-ic"><IconCalendar size={32} /></div>
                 <div className="empty-h">{tr('Платежів немає')}</div>
                 <div className="empty-s">{tr('Всі розклади налаштовано — тут зʼявляться майбутні платежі')}</div>
               </div>
@@ -638,7 +638,7 @@ export default function PaymentCalendarScreen() {
               />
             ) : archiveRecords.length === 0 ? (
               <div className="empty-state" style={{ paddingTop: 'var(--g8)' }}>
-                <div className="empty-ic">🗂</div>
+                <div className="empty-ic"><IconFolder size={32} /></div>
                 <div className="empty-h">{tr('Архів порожній')}</div>
                 <div className="empty-s">{tr('Підтверджені платежі зʼявляться тут')}</div>
               </div>

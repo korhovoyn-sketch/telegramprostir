@@ -8,7 +8,7 @@ import TabBar from '@/components/ui/TabBar'
 import OtherAccess from '@/components/OtherAccess'
 import SearchBar from '@/components/ui/SearchBar'
 import SkeletonLoader from '@/components/ui/SkeletonLoader'
-import { IconChevronRight, GlassDbIcon } from '@/components/Icons'
+import { IconChevronRight, GlassDbIcon, IconBuilding } from '@/components/Icons'
 import { DB_TYPE_LABELS, greeting, humanizeDbError, matchesQuery, pluralUk, objectsWord } from '@/lib/utils'
 import type { Database, DbMember, RealtorSubscription } from '@/types'
 import CoachMark from '@/components/ui/CoachMark'
@@ -148,7 +148,7 @@ export default function RealtorDashboardScreen() {
           <RetryState subtitle={loadError} onRetry={load} />
         ) : filtered.length === 0 && filteredMemberDbs.length === 0 ? (
           <div className="empty-state" style={{ paddingTop: 'var(--g8)' }}>
-            <div className="empty-ic">🏢</div>
+            <div className="empty-ic"><IconBuilding size={32} /></div>
             <div className="empty-h">
               {search ? tr('Нічого не знайдено') : tr('Немає підписок')}
             </div>

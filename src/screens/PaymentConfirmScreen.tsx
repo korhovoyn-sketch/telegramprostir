@@ -6,7 +6,7 @@ import { useAppSlice } from '@/store/appStore'
 import { useProperties } from '@/hooks/useProperties'
 import Header from '@/components/ui/Header'
 import RetryState from '@/components/ui/RetryState'
-import { IconCheckCircle, IconEdit, IconPlus, IconTrash, IconUser } from '@/components/Icons'
+import { IconCheckCircle, IconEdit, IconPlus, IconTrash, IconUser, IconBuilding } from '@/components/Icons'
 import { offlineGuard } from '@/lib/offline'
 import { confirmAction } from '@/lib/confirm'
 import { assertAffected } from '@/lib/dbWrite'
@@ -299,7 +299,7 @@ export default function PaymentConfirmScreen() {
     <div className="scr bg-teal">
       <Header title={tr('Платіж')} backLabel={tr('Назад')} />
       <RetryState
-        icon="🏚️"
+        icon={<IconBuilding size={32} />}
         title={tr('Обʼєкт не знайдено')}
         subtitle={propError}
         onRetry={() => propertyId && loadSingleProperty(propertyId)}

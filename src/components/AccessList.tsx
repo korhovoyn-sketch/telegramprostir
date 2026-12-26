@@ -51,7 +51,7 @@ interface KindCopy {
   bg: string
   title: (isProperty: boolean) => string
   addLabel: string
-  emptyIcon: string
+  emptyIcon: React.ReactNode
   emptyTitle: string
   emptyHint: string
   fallbackName: string
@@ -72,7 +72,7 @@ const COPY = (): Record<AccessKind, KindCopy> => ({
     tokenPrefix: 'guest_', bg: 'bg-blue',
     title: (isProp) => (isProp ? tr('Гості обʼєкта') : tr('Гості бази')),
     addLabel: tr('Запросити гостя'),
-    emptyIcon: '👤', emptyTitle: tr('Немає запрошень'),
+    emptyIcon: <IconUser size={32} />, emptyTitle: tr('Немає запрошень'),
     emptyHint: tr('Натисніть + щоб запросити гостя'),
     fallbackName: tr('Гість'),
     shareText: (isProp) => (isProp ? tr('Запрошення до перегляду обʼєкта') : tr('Запрошення до перегляду бази')),
@@ -85,7 +85,7 @@ const COPY = (): Record<AccessKind, KindCopy> => ({
     tokenPrefix: 'team_', bg: 'bg-teal',
     title: () => tr('Команда бази'),
     addLabel: tr('Запросити в команду'),
-    emptyIcon: '👥', emptyTitle: tr('Команди поки немає'),
+    emptyIcon: <IconUsers size={32} />, emptyTitle: tr('Команди поки немає'),
     emptyHint: tr('Натисніть + щоб запросити помічника'),
     fallbackName: tr('Запрошення'),
     shareText: () => tr('Запрошення до команди бази нерухомості'),

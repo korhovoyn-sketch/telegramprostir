@@ -10,13 +10,14 @@ import { supabase } from '@/lib/supabase'
 import TabBar from '@/components/ui/TabBar'
 import OtherAccess from '@/components/OtherAccess'
 import AccessPeople from '@/components/AccessPeople'
+import CountUp from '@/components/ui/CountUp'
 import SearchBar from '@/components/ui/SearchBar'
 import SkeletonLoader from '@/components/ui/SkeletonLoader'
 import CoachMark from '@/components/ui/CoachMark'
 import FloatingButton from '@/components/ui/FloatingButton'
 import { useOnboarding } from '@/hooks/useOnboarding'
 import { useHideOnScrollDown } from '@/hooks/useHideOnScrollDown'
-import { IconChevronRight, IconPlus, IconDatabase, IconBuilding, IconCircleCheck, IconKey, GlassDbIcon } from '@/components/Icons'
+import { IconChevronRight, IconPlus, IconDatabase, IconBuilding, IconCircleCheck, IconKey, GlassDbIcon, IconSearch } from '@/components/Icons'
 import { DB_TYPE_LABELS, formatPrice, STATUS_COLORS, STATUS_LABELS, greeting, matchesQuery, searchPattern, pluralUk, objectsWord } from '@/lib/utils'
 import type { PropertyStatus } from '@/types'
 import { tr } from '@/lib/i18n'
@@ -170,7 +171,7 @@ export default function DatabaseListScreen() {
                 <div className="dl-top">
                   <div>
                     <div className="ps-cap">{tr('Оренда на місяць')}</div>
-                    <div className="ps-price">{formatPrice(totals.income, user?.currency)}</div>
+                    <div className="ps-price"><CountUp value={totals.income} format={(n) => formatPrice(n, user?.currency)} /></div>
                   </div>
                   {access}
                 </div>
@@ -267,13 +268,13 @@ export default function DatabaseListScreen() {
           <RetryState subtitle={error} onRetry={loadDatabases} />
         ) : !showPropResults && filtered.length === 0 && search ? (
           <div className="empty-state" style={{ paddingTop: 'var(--g8)' }}>
-            <div className="empty-ic">🔍</div>
+            <div className="empty-ic"><IconSearch size={32} /></div>
             <div className="empty-h">{tr('Нічого не знайдено')}</div>
             <div className="empty-s">{tr('Немає баз за запитом "{0}"', search)}</div>
           </div>
         ) : filtered.length === 0 && !showPropResults ? (
           <div className="empty-state" style={{ paddingTop: 'var(--g8)' }}>
-            <div className="empty-ic">🏢</div>
+            <div className="empty-ic"><IconBuilding size={32} /></div>
             <div className="empty-h">{tr('Немає баз')}</div>
             <div className="empty-s">{tr('Створи першу базу обʼєктів')}</div>
             <button

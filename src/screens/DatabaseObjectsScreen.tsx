@@ -19,10 +19,10 @@ import SkeletonLoader from '@/components/ui/SkeletonLoader'
 import ActionSheet from '@/components/ui/ActionSheet'
 import { useLatch } from '@/lib/useLatch'
 import Collapsible from '@/components/ui/Collapsible'
-import { IconCheck, IconPlus, IconDots, IconPhoto, IconChevronUp, IconChevronDown, IconBuilding, IconRuler, IconParking, IconCalendar, IconActivity, IconCurrencyDollar, IconEdit, IconCopy, IconUser, IconUsers, IconFile, IconLayers, IconLayoutGrid, IconChartBar, IconKey, IconFileExport, IconCircleCheck, IconAdjustments, IconTrash, IconChevronRight, IconFolder, IconInbox, IconArchive, IconClock } from '@/components/Icons'
+import { IconCheck, IconPlus, IconDots, IconPhoto, IconChevronUp, IconChevronDown, IconBuilding, IconRuler, IconParking, IconCalendar, IconActivity, IconCurrencyDollar, IconEdit, IconCopy, IconUser, IconUsers, IconFile, IconLayers, IconLayoutGrid, IconChartBar, IconKey, IconFileExport, IconCircleCheck, IconAdjustments, IconTrash, IconChevronRight, IconFolder, IconInbox, IconArchive, IconClock, IconSearch } from '@/components/Icons'
 import DatabaseStatsPanel from '@/components/ui/DatabaseStatsPanel'
 import FloatingButton from '@/components/ui/FloatingButton'
-import { overridesLandlord, formatPrice, monthlyRent, calcRentUtils, basisArea, areaPair, hasArea, listedArea, floorSortKey, computedRentUnit, rentUnitLabel, objectsWord, DB_TYPE_LABELS, formatLeasePeriod, STATUS_COLORS, matchesQuery } from '@/lib/utils'
+import { overridesLandlord, pluralUk, formatPrice, monthlyRent, calcRentUtils, basisArea, areaPair, hasArea, listedArea, floorSortKey, computedRentUnit, rentUnitLabel, objectsWord, DB_TYPE_LABELS, formatLeasePeriod, STATUS_COLORS, matchesQuery } from '@/lib/utils'
 import { supabase } from '@/lib/supabase'
 import type { Database, Property, PropertyStatus } from '@/types'
 import CoachMark from '@/components/ui/CoachMark'
@@ -398,7 +398,7 @@ export default function DatabaseObjectsScreen() {
     <div className="scr bg-blue">
       <Header title={tr('База')} backLabel={tr('Назад')} />
       <RetryState
-        icon="🗄️"
+        icon={<IconArchive size={32} />}
         title={tr('Базу не знайдено')}
         subtitle={tr('Можливо, її видалили, або в тебе більше немає до неї доступу.')}
         onRetry={() => { setDbFetchDone(false); setDbRetryKey(k => k + 1) }}
@@ -625,14 +625,15 @@ export default function DatabaseObjectsScreen() {
                     картці, яку щойно спеціально схудли на 56px. */}
                 {ownLandlord && (
                   <div className="obj-mt" style={{ minWidth: 0 }}>
-                    <IconBuilding size={14} color="var(--t3)" />
+                    {/* Не будиночок: він уже означає поверх у цій самій картці. */}
+                    <IconKey size={14} color="var(--t3)" />
                     <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{ownLandlord}</span>
                   </div>
                 )}
                 {p.has_parking && (
                   <div className="obj-mt">
                     <IconParking size={14} color="var(--t3)" />
-                    <span>{p.parking_spaces} {tr('місць')}</span>
+                    <span>{p.parking_spaces} {pluralUk(p.parking_spaces, tr('місце'), tr('місця'), tr('місць'))}</span>
                   </div>
                 )}
                 {(p.photos?.length ?? 0) > 0 && (
@@ -795,7 +796,7 @@ export default function DatabaseObjectsScreen() {
           <RetryState subtitle={error} onRetry={() => loadProperties(screenParams.dbId)} />
         ) : filtered.length === 0 && properties.length === 0 ? (
           <div className="empty-state" style={{ paddingTop: 'var(--g6)' }}>
-            <div className="empty-ic">🏢</div>
+            <div className="empty-ic"><IconBuilding size={32} /></div>
             <div className="empty-h">{tr('Немає обʼєктів')}</div>
             <div className="empty-s">{isOwner ? tr('Додай перший обʼєкт, щоб почати облік') : tr('У цій базі поки немає обʼєктів')}</div>
             {isOwner && (
@@ -809,7 +810,7 @@ export default function DatabaseObjectsScreen() {
           </div>
         ) : filtered.length === 0 && search ? (
           <div className="empty-state" style={{ paddingTop: 'var(--g6)' }}>
-            <div className="empty-ic">🔍</div>
+            <div className="empty-ic"><IconSearch size={32} /></div>
             <div className="empty-h">{tr('Нічого не знайдено')}</div>
             <div className="empty-s">{tr('Немає результатів для "{0}"', search)}</div>
             <button
@@ -823,7 +824,7 @@ export default function DatabaseObjectsScreen() {
           // Empty because of the status tab, not search — a status-specific
           // message + a way back to all, instead of the misleading "no results".
           <div className="empty-state" style={{ paddingTop: 'var(--g6)' }}>
-            <div className="empty-ic">{tab === 'free' ? '🟢' : tab === 'occupied' ? '🔑' : '🏷️'}</div>
+            <div className="empty-ic">{tab === 'free' ? <IconCircleCheck size={32} /> : tab === 'occupied' ? <IconKey size={32} /> : <IconCurrencyDollar size={32} />}</div>
             <div className="empty-h">
               {tab === 'free' ? tr('Немає вільних обʼєктів') : tab === 'occupied' ? tr('Немає зайнятих обʼєктів') : tr('Немає обʼєктів на продаж')}
             </div>

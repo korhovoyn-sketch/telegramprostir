@@ -123,8 +123,9 @@ export default function FilesList({ propertyId, isOwner }: FilesListProps) {
 
   return (
     <>
-      {/* ── Section header ── */}
-      <div className="over">
+      {/* ── Section header ── лише коли під ним щось є: порожню секцію пояснює
+          сама пігулка «Завантажити файл», заголовок над нею — зайвий поверх. */}
+      {(loading || loadError || uploading || files.length > 0) && <div className="over">
         <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}>
           <IconFile size={14} color="var(--violet)" />
           {tr('Файли')}
@@ -137,7 +138,7 @@ export default function FilesList({ propertyId, isOwner }: FilesListProps) {
             <IconPlus size={12} />{tr('Додати')}
           </button>
         )}
-      </div>
+      </div>}
 
       {/* Збій ЗАВАНТАЖЕННЯ — окремо від «файлів немає». */}
       {!loading && loadError && !uploading && (
@@ -156,7 +157,7 @@ export default function FilesList({ propertyId, isOwner }: FilesListProps) {
               <button className="ps-act ps-act-wide" onClick={() => fileInputRef.current?.click()}>
                 <IconPlus size={14} /><span>{tr('Завантажити файл')}</span>
               </button>
-              <p>{tr('PDF або Word, до {0} шт. по 20 МБ — можна перетягнути сюди', maxFiles)}</p>
+              <p>{tr('PDF або Word, до 20 МБ')}</p>
             </>
           ) : (
             <p>{tr('Файли ще не додані')}</p>

@@ -17,7 +17,7 @@ import { withOptionalColumns } from '@/lib/optionalColumns'
 import TabBar from '@/components/ui/TabBar'
 import { StatusBadge } from '@/components/ui/Badge'
 import ActionSheet from '@/components/ui/ActionSheet'
-import { IconPlus, IconShare, IconX, IconChevronLeft, IconTrash, IconBuilding, IconChartBar, IconChevronRight } from '@/components/Icons'
+import { IconPlus, IconShare, IconX, IconChevronLeft, IconTrash, IconBuilding, IconChartBar, IconChevronRight, IconInbox } from '@/components/Icons'
 import { formatPrice, calcRent, basisArea, areaPair, computedRentUnit, objectsWord, formatDate, photoUrl, humanizeDbError, withSortedPhotos, thumbBackground } from '@/lib/utils'
 import ShareSheet from '@/components/ui/ShareSheet'
 import type { Property, Collection } from '@/types'
@@ -380,7 +380,7 @@ function CollectionDetail({
           <RetryState subtitle={propsError} onRetry={() => void loadCollectionProperties()} />
         ) : collectionProps.length === 0 ? (
           <div className="empty-state" style={{ paddingTop: 'var(--g8)' }}>
-            <div className="empty-ic">🏢</div>
+            <div className="empty-ic"><IconBuilding size={32} /></div>
             <div className="empty-h">{tr('Немає обʼєктів')}</div>
             <div className="empty-s">{tr('Додай перший обʼєкт до підбірки')}</div>
           </div>
@@ -693,7 +693,7 @@ export default function CollectionsScreen() {
           <RetryState subtitle={loadError} onRetry={loadCollections} />
         ) : collections.length === 0 ? (
           <div className="empty-state" style={{ paddingTop: 'var(--g8)' }}>
-            <div className="empty-ic">📋</div>
+            <div className="empty-ic"><IconInbox size={32} /></div>
             <div className="empty-h">{tr('Немає підбірок')}</div>
             <div className="empty-s">{tr('Створи першу підбірку обʼєктів для клієнта')}</div>
             <button

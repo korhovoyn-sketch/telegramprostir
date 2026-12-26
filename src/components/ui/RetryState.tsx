@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react'
 import { tr } from '@/lib/i18n'
+import { IconWifiOff } from '@/components/Icons'
 
 interface RetryStateProps {
   onRetry: () => void
@@ -9,8 +10,9 @@ interface RetryStateProps {
   title?: string
   /** Optional detail line (e.g. the humanized error). */
   subtitle?: ReactNode
-  /** Leading emoji — defaults to the 📡 network glyph. */
-  icon?: string
+  /** Іконка з бібліотеки — за замовчуванням «немає мережі». Емодзі тут
+   *  були ознакою шаблонного інтерфейсу й іншого стилю, ніж решта іконок. */
+  icon?: ReactNode
 }
 
 /**
@@ -19,7 +21,7 @@ interface RetryStateProps {
  * раз</button></div>` block that was copy-pasted across 8 screens. CSS lives in
  * globals.css (.retry-wrap/.retry-ic/.retry-h/.retry-s/.retry-btn).
  */
-export default function RetryState({ onRetry, title = tr('Не вдалося завантажити'), subtitle, icon = '📡' }: RetryStateProps) {
+export default function RetryState({ onRetry, title = tr('Не вдалося завантажити'), subtitle, icon = <IconWifiOff size={32} /> }: RetryStateProps) {
   return (
     <div className="retry-wrap">
       <div className="retry-ic">{icon}</div>

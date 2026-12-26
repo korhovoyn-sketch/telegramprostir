@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase'
 import { useAppSlice } from '@/store/appStore'
 import { useAuth } from '@/hooks/useAuth'
 import { DB_TYPE_LABELS, areaPair, rentUnitLabel, objectsWord, DB_COLORS, STATUS_BADGE_CLS, formatPrice } from '@/lib/utils'
-import { IconBuilding, IconRuler, IconCurrencyDollar, IconX } from '@/components/Icons'
+import { IconBuilding, IconRuler, IconCurrencyDollar, IconX, IconAlertTriangle, IconLink } from '@/components/Icons'
 import { tr } from '@/lib/i18n'
 import { lsSet } from '@/lib/localState'
 
@@ -170,7 +170,7 @@ export default function GuestDatabaseScreen() {
           <div className="hdr-t">{guestMode ? tr('Запрошення') : tr('Перегляд бази')}</div>
         </div>
         <div className="empty-state" style={{ paddingTop: 60 }}>
-          <div className="empty-ic">{isLinkProblem ? '🔗' : '⚠️'}</div>
+          <div className="empty-ic">{isLinkProblem ? <IconLink size={32} /> : <IconAlertTriangle size={32} />}</div>
           <div className="empty-h">{isLinkProblem ? tr('Посилання недійсне') : tr('Помилка завантаження')}</div>
           <div className="empty-s">
             {isLinkProblem
