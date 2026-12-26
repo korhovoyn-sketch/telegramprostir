@@ -236,7 +236,7 @@ for (const lang of LANGS) {
       // Вхід — чип «Календар платежів» на екрані обʼєкта. Раніше тут ловилось
       // слово «Payments» у ПІДЗАГОЛОВКУ старої плити («Track and mark
       // payments»); плиту замінив чип без підзаголовка.
-      const cal = page.locator('.ps-act', { hasText: t('Календар платежів') })
+      const cal = page.getByRole('button', { name: t('Календар платежів') })
       await expect(cal).toBeVisible({ timeout: 10_000 })
       await cal.click()
 

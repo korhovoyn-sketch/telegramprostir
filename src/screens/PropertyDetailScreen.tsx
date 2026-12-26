@@ -463,10 +463,13 @@ export default function PropertyDetailScreen() {
               <button
                 type="button"
                 className="ps-act"
+                aria-label={tr('Календар платежів')}
                 onClick={() => { hapticImpact('light'); navigate('payment-calendar', { propertyId: property.id, dbId: screenParams.dbId }) }}
               >
                 <IconCalendar size={16} color="var(--ok-fg)" />
-                <span>{tr('Календар платежів')}</span>
+                {/* Коротко: у чипі на пів ширини 390px повна назва обрізалась
+                    до «Календар плате…». Повна — в aria-label. */}
+                <span>{tr('Платежі')}</span>
               </button>
             )}
             {property.owner_id === user?.id && (
