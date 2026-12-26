@@ -1091,7 +1091,8 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 .stat-g.dl-sum{display:block;padding:0;margin-bottom:0}
 .dl-card{margin-top:var(--g2)}
 .dl-card>.dl-facts:first-child{margin-top:0;padding-top:0;border-top:none}
-.dl-facts{grid-template-columns:repeat(3,max-content)}
+.dl-facts{grid-template-columns:repeat(4,max-content);column-gap:var(--g3)}
+.dl-facts .ps-fact+.ps-fact{padding-left:var(--g3)}
 .dl-sub{margin-top:var(--g1);font-size:var(--fs-foot);color:var(--t3);line-height:var(--lh-snug)}
 .dl-sub b{font-weight:var(--fw-semi);color:var(--t1)}
 .dl-row{border:none;border-radius:var(--r-lg);box-shadow:var(--shadow-float)}

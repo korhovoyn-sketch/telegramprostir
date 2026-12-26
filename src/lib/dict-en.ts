@@ -430,6 +430,7 @@ export const EN: Record<string, string> = {
   "Завтра": "Tomorrow",
   "заг: {0} м²": "rentable: {0} m²",
   "Зайнятість": "Occupancy",
+  "зайнято": "occupied",
   "Зайнято": "Occupied",
   "Зайнято ({0})": "Occupied ({0})",
   "закінчився": "ended",

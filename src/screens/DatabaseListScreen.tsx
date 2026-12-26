@@ -16,7 +16,7 @@ import CoachMark from '@/components/ui/CoachMark'
 import FloatingButton from '@/components/ui/FloatingButton'
 import { useOnboarding } from '@/hooks/useOnboarding'
 import { useHideOnScrollDown } from '@/hooks/useHideOnScrollDown'
-import { IconChevronRight, IconPlus, IconDatabase, IconBuilding, IconCircleCheck, GlassDbIcon } from '@/components/Icons'
+import { IconChevronRight, IconPlus, IconDatabase, IconBuilding, IconCircleCheck, IconKey, GlassDbIcon } from '@/components/Icons'
 import { DB_TYPE_LABELS, formatPrice, STATUS_COLORS, STATUS_LABELS, greeting, matchesQuery, searchPattern, pluralUk, objectsWord } from '@/lib/utils'
 import type { PropertyStatus } from '@/types'
 import { tr } from '@/lib/i18n'
@@ -174,10 +174,11 @@ export default function DatabaseListScreen() {
                   </div>
                   {access}
                 </div>
-                <div className="dl-sub">
-                  {tr('Зайнято')} {totals.occupied}
-                  {totals.utils > 0 && <> · {tr('експлуатаційні')} <b>+{formatPrice(totals.utils, user?.currency)}</b></>}
-                </div>
+                {/* Під орендою — лише те, що до неї додається; «зайнято» — у
+                    лічильниках поруч із «вільно», де ці два числа й порівнюють. */}
+                {totals.utils > 0 && (
+                  <div className="dl-sub"><b>+{formatPrice(totals.utils, user?.currency)}</b> {tr('експлуатаційні')}</div>
+                )}
               </div>
             ) : null}
             <div className="ps-facts dl-facts">
@@ -188,6 +189,10 @@ export default function DatabaseListScreen() {
               <div className="ps-fact">
                 <b>{totals.props}</b>
                 <span><IconBuilding size={12} />{objectsWord(totals.props)}</span>
+              </div>
+              <div className="ps-fact">
+                <b>{totals.occupied}</b>
+                <span><IconKey size={12} />{tr('зайнято')}</span>
               </div>
               <div className="ps-fact">
                 <b style={{ color: 'var(--ok-fg)' }}>{totals.free}</b>
