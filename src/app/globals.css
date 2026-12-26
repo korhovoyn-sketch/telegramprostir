@@ -1141,7 +1141,7 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 @keyframes apFloat{to{transform:translateY(-3px)}}
 .ap-btn:active .ap-av{transform:translate(var(--dx),var(--dy)) scale(1.08);transition-duration:var(--dur-xs)}
 .ap-btn:active .ap-slot:first-child .ap-av{transform:scale(1.14)}
-.ap-btn:active .ap-cap{color:var(--t2)}
+.ap-btn:active{color:var(--t2)}
 .ap-av-row{--tone:var(--info);width:30px;height:30px;font-size:var(--fs-cap1);flex-shrink:0}
 .ap-cap{font-size:var(--fs-cap2);white-space:nowrap}
 .ap-cap b{color:var(--t1);font-weight:var(--fw-semi)}
