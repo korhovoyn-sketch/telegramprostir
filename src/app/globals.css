@@ -1072,9 +1072,9 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 /* Адреса, платежі, гості — ОДИН рядок: адреса забирає вільну ширину й
    обрізається трикрапкою (повна — в aria-label), дії — круглі іконки 44px. */
 .ps-acts{display:flex;align-items:center;gap:var(--g2);margin:0 var(--g3) var(--g4)}
-.ps-act-addr{flex:1;min-width:0;justify-content:flex-start}
+.ps-acts .ps-act-addr{flex:1;min-width:0;justify-content:flex-start}
 .ps-ic{width:44px;padding:0;flex-shrink:0}
-.ps-act{display:flex;align-items:center;justify-content:center;gap:var(--g1-5);min-height:44px;max-width:100%;padding:0 var(--g4);border-radius:var(--r-pill);background:var(--glass-card);border:none;box-shadow:var(--shadow-float-sm);color:var(--t1);font-family:inherit;font-size:var(--fs-foot);font-weight:var(--fw-semi);cursor:pointer;transition:transform var(--dur-sm) var(--ease-out)}
+.ps-act{display:flex;align-items:center;justify-content:center;gap:var(--g1-5);min-height:44px;max-width:100%;padding:0 var(--g4);border-radius:var(--r-pill);background:var(--glass-card);border:none;box-shadow:none;color:var(--t1);font-family:inherit;font-size:var(--fs-foot);font-weight:var(--fw-semi);cursor:pointer;transition:transform var(--dur-sm) var(--ease-out)}
 .ps-act:active{transform:scale(.96);transition-duration:var(--dur-xs)}
 .ps-act span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .ps-act svg{flex-shrink:0}

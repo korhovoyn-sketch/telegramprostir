@@ -51,7 +51,8 @@ test('зайнятий без експлуатаційних: оренда од�
 
   const ten = page.locator('.ps-ten')
   await expect(ten).toContainText('ФОП Фіруз')
-  await expect(ten).toContainText('Договір до 31.12.2026')
+  // Обидві дати договору — укладення і кінець, а не лише «до».
+  await expect(ten).toContainText('01.01.2024 — 31.12.2026')
   await expect(ten.locator('.soon')).toHaveText(/ще 5 дн\./)
   await expect(page.locator('.ps-avt')).toHaveText('Ф')
   await expect(page.getByText('Договір оренди', { exact: true })).toHaveCount(0)

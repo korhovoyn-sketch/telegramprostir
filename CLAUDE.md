@@ -67,7 +67,7 @@ Every file in `src/screens/` is a self-contained screen component. Screens pull 
 не мають `border`: край скла малює `--shadow-rim` (світліший зверху-зліва, тьмяніший знизу-справа,
 плюс внутрішнє світло знизу) — так читається товща скла, а не рамка. Блюр знижено (28→16 на
 картках), щоб фон просвічував. Справжнє ЗАЛОМЛЕННЯ — `lib/liquidLens.ts`: SVG-фільтр із картою
-зсуву в `backdrop-filter: url()` на `.ps-act/.fbtn/.mbtn/.btn-glass`. WebKit (Telegram iOS і
+зсуву в `backdrop-filter: url()` на `.fbtn/.mbtn/.btn-glass` (чипи `.ps-act` — БЕЗ лінзи й без обідка: власник просив їх зовсім без обводки, а заломлення по краю читається саме як обводка). WebKit (Telegram iOS і
 macOS) такого фільтра не застосовує (WebKit #245510, відкрито з 2022) — там кнопки лишаються
 на CSS-рецепті; `CSS.supports` цього не виявляє, тож вибір за UA (`lensSupported`). Фільтр
 ПЕРЕНОСИТЬ blur/saturate/brightness із computed-рецепта кнопки: інакше лінза освітлила б ґрунт

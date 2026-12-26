@@ -20,7 +20,9 @@ test.describe('Chromium', () => {
     await atDetail(page)
     const cta = page.locator('.fbtn, .btn-glass').first()
     await expect(cta).toHaveAttribute('data-lens', /lens-\d+/)
-    await expect(page.locator('.ps-act').first()).toHaveAttribute('data-lens', /lens-\d+/)
+    // Чипи дій (адреса, платежі, гості) свідомо БЕЗ лінзи: заломлення по краю
+    // читалось як обідок, а власник просив чипи без жодної обводки.
+    expect(await page.locator('.ps-act[data-lens]').count()).toBe(0)
     const id = await cta.getAttribute('data-lens')
     // brightness(.52) первинної кнопки мусить дожити до фільтра: інакше лінза
     // освітлить ґрунт під білим підписом і контраст впаде нижче AA.

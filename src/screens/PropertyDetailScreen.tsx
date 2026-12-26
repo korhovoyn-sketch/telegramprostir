@@ -175,7 +175,11 @@ export default function PropertyDetailScreen() {
     property.floor && { icon: <IconBuildingSkyscraper size={12} />, label: tr('Поверх'), value: property.floor },
   ].filter((f): f is { icon: React.ReactElement; label: string; value: string } => !!f)
   const leaseEnd = property.lease_end_date
-  const leaseLine = leaseEnd ? tr('Договір до {0}', formatLeaseDate(leaseEnd)) : formatLeasePeriod(property.lease_start_date, null)
+  // Обидві дати, коли відомі: «до 31.12» без дати укладання не каже, скільки
+  // договір уже триває. Одна дата — тоді явне «Договір до …» / «від …».
+  const leaseLine = property.lease_start_date && leaseEnd
+    ? formatLeasePeriod(property.lease_start_date, leaseEnd)
+    : leaseEnd ? tr('Договір до {0}', formatLeaseDate(leaseEnd)) : formatLeasePeriod(property.lease_start_date, null)
   const leaseDaysLeft = leaseEnd ? daysUntil(leaseEnd) : null
   const leaseProgress = property.lease_start_date && leaseEnd
     ? (() => {
