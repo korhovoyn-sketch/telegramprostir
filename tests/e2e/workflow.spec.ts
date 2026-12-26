@@ -233,8 +233,12 @@ for (const lang of LANGS) {
       await expect(page.getByText(t('Мої бази'))).toBeVisible({ timeout: 20_000 })
       await page.getByText('Rubin BC').first().click()
       await page.getByText('Office 101').first().click()
-      await expect(page.getByText(t('Платежі')).first()).toBeVisible({ timeout: 10_000 })
-      await page.getByText(t('Платежі')).first().click()
+      // Вхід — чип «Календар платежів» на екрані обʼєкта. Раніше тут ловилось
+      // слово «Payments» у ПІДЗАГОЛОВКУ старої плити («Track and mark
+      // payments»); плиту замінив чип без підзаголовка.
+      const cal = page.locator('.ps-act', { hasText: t('Календар платежів') })
+      await expect(cal).toBeVisible({ timeout: 10_000 })
+      await cal.click()
 
       await expect(page.getByText(new RegExp(`${t('Календар платежів')}|${t('Платежі')} —`)))
         .toBeVisible({ timeout: 10_000 })

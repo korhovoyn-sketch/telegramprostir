@@ -11,18 +11,27 @@ import { confirmAction } from '@/lib/confirm'
 import { useProperties } from '@/hooks/useProperties'
 import { useMemberAccess } from '@/hooks/useMemberAccess'
 import Header from '@/components/ui/Header'
-import { StatusBadge } from '@/components/ui/Badge'
-import { IconEdit, IconShare, IconMapPin, IconPhoto, IconX, IconCamera, IconRuler, IconBuildingSkyscraper, IconCircleCheck, IconCurrencyDollar, IconCarGarage, IconUser, IconKey, IconBolt, IconCalendar, IconFile, IconChevronRight, IconBuilding } from '@/components/Icons'
+import { IconEdit, IconShare, IconMapPin, IconRuler, IconBuildingSkyscraper, IconParking, IconLayers, IconChevronRight, IconPhoto, IconX, IconCamera, IconCircleCheck, IconCurrencyDollar, IconCarGarage, IconUser, IconKey, IconCalendar, IconFile, IconBuilding } from '@/components/Icons'
 import FilesList from '@/components/ui/FilesList'
 import FloatingButton from '@/components/ui/FloatingButton'
 import SpaceOrb, { type OrbStatus } from '@/components/ui/SpaceOrb'
 import { Photo } from '@/components/ui/Photo'
-import { effectiveLandlord, formatPrice, calcRentUtils, hasArea, computedRentUnit, parkingTypeLabel, STATUS_LABELS, STATUS_COLORS, formatLeasePeriod, photoUrl, daysUntil } from '@/lib/utils'
+import { effectiveLandlord, formatPrice, calcRentUtils, hasArea, computedRentUnit, parkingTypeLabel, STATUS_LABELS, STATUS_COLORS, formatLeasePeriod, formatLeaseDate, photoUrl, daysUntil, pluralUk } from '@/lib/utils'
 import { UTILITY_META } from '@/lib/utilityMeta'
 import { supabase } from '@/lib/supabase'
 import { recordPropertyView } from '@/lib/viewTracking'
-import { tr } from '@/lib/i18n'
+import { tr, locale } from '@/lib/i18n'
 
+
+// Ініціали для аватара орендаря. Юридична форма («ФОП», «ТОВ»…) — не імʼя:
+// «ФОП Фіруз» мусить дати «Ф», а не «ФФ», інакше в усіх ФОП-ів однаковий кружок.
+const LEGAL_FORMS = new Set(['фоп', 'тов', 'пп', 'прат', 'ат', 'тзов', 'llc', 'ltd'])
+function initials(name: string): string {
+  const words = name.replace(/[«»"'.,]/g, ' ').split(/\s+/).filter(Boolean)
+  const meaningful = words.filter(w => !LEGAL_FORMS.has(w.toLowerCase()))
+  const src = meaningful.length ? meaningful : words
+  return src.slice(0, 2).map(w => [...w][0]).join('').toUpperCase()
+}
 
 export default function PropertyDetailScreen() {
   const { screenParams, navigate, user, showToast, databases } = useAppSlice('screenParams', 'navigate', 'user', 'showToast', 'databases')
@@ -142,6 +151,53 @@ export default function PropertyDetailScreen() {
   // total — for per_day we show the line items but no combined "Разом на місяць".
   const isDaily = property.rent_type === 'per_day'
   const photos = property.photos ?? []
+
+  const num = (n: number) => n.toLocaleString(locale(), { maximumFractionDigits: 2 })
+  const primary = property.status === 'for_sale' && property.sale_price != null
+    ? { kind: 'sale', label: tr('Ціна продажу'), value: formatPrice(property.sale_price, user?.currency), unit: '' }
+    : rent > 0
+      ? (utils > 0 && !isDaily
+          // З експлуатаційними головна цифра — те, що орендар платить щомісяця
+          // РАЗОМ; оренда й послуги — рядками під нею. Інакше «Оренда» стояла
+          // в картці двічі: великою цифрою і першим рядком розкладки.
+          ? { kind: 'rent', label: tr('Разом на місяць'), value: formatPrice(total, user?.currency), unit: tr('/міс') }
+          : { kind: 'rent', label: tr('Оренда'), value: formatPrice(rent, user?.currency), unit: computedRentUnit(property.rent_type) })
+      : property.sale_price != null
+        ? { kind: 'sale', label: tr('Ціна продажу'), value: formatPrice(property.sale_price, user?.currency), unit: '' }
+        : utils > 0 && !isDaily
+          // Ставки оренди немає, а послуги є: головна — сума за місяць, інакше
+          // картка казала «Ціну не вказано» над рядком «+X/міс».
+          ? { kind: 'rent', label: tr('Разом на місяць'), value: formatPrice(total, user?.currency), unit: tr('/міс') }
+          : null
+  const facts = [
+    hasArea(property.area_useful) && { icon: <IconRuler size={12} />, label: isParking ? tr('Площа місця') : tr('Корисна'), value: `${num(property.area_useful)} ${tr('м²')}` },
+    hasArea(property.area_total) && { icon: <IconRuler size={12} />, label: tr('Розрахункова'), value: `${num(property.area_total)} ${tr('м²')}` },
+    property.floor && { icon: <IconBuildingSkyscraper size={12} />, label: tr('Поверх'), value: property.floor },
+  ].filter((f): f is { icon: React.ReactElement; label: string; value: string } => !!f)
+  const leaseEnd = property.lease_end_date
+  const leaseLine = leaseEnd ? tr('Договір до {0}', formatLeaseDate(leaseEnd)) : formatLeasePeriod(property.lease_start_date, null)
+  const leaseDaysLeft = leaseEnd ? daysUntil(leaseEnd) : null
+  const leaseProgress = property.lease_start_date && leaseEnd
+    ? (() => {
+        const start = new Date(property.lease_start_date).getTime()
+        const end = new Date(leaseEnd).getTime()
+        return end > start ? Math.min(100, Math.max(0, ((Date.now() - start) / (end - start)) * 100)) : null
+      })()
+    : null
+  const chips: { text: string; icon: React.ReactNode }[] = []
+  if (property.has_parking && !isParking) chips.push({ text: `${property.parking_spaces} ${pluralUk(property.parking_spaces, tr('місце'), tr('місця'), tr('місць'))}`, icon: <IconParking size={14} /> })
+  const pType = parkingTypeLabel(property.parking_type)
+  if (pType) chips.push({ text: pType, icon: <IconLayers size={14} /> })
+  if (property.ev_charger) chips.push({ text: tr('Зарядка EV'), icon: <IconCarGarage size={14} /> })
+  // Експлуатаційні послуги — теж чипами в картці, а не окремим розділом із
+  // підписом над голим градієнтом: там навіть білий підпис падав до 4.2:1,
+  // а розділ додавав ще одну «полицю» на екран, що й так складався з плит.
+  for (const uid of property.utilities ?? []) {
+    const meta = UTILITY_META().find(m => m.id === uid)
+    if (meta) chips.push({ text: meta.label, icon: <meta.Icon size={14} color={meta.color} /> })
+  }
+  if (primary?.kind === 'sale' && rent > 0) chips.push({ text: `${tr('Оренда')} ${formatPrice(rent, user?.currency)}${computedRentUnit(property.rent_type)}`, icon: <IconKey size={14} /> })
+  if (primary?.kind === 'rent' && property.sale_price != null) chips.push({ text: `${tr('Продаж')} ${formatPrice(property.sale_price, user?.currency)}`, icon: <IconCurrencyDollar size={14} /> })
 
   function openGallery(index: number) {
     navigate('photo-gallery', { photos, initialIndex: index })
@@ -282,267 +338,149 @@ export default function PropertyDetailScreen() {
           )}
         </div>
 
-        {/* Details grid */}
-        <div className="glass-s" style={{ margin: 'var(--g4) var(--g3) var(--g3)', borderRadius: 'var(--r-md)', padding: '14px' }}>
-          <div className="obj-grid">
-            {hasArea(property.area_useful) && (
-              <div className="obj-f">
-                <div className="obj-fl" style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                  <IconRuler size={14} color="var(--info)" />{isParking ? tr('Площа місця') : tr('Корисна площа')}
+        {/* Зведення обʼєкта. Була рівна сітка «підпис над значенням», де оренда
+            мала ту саму вагу, що й поверх, підписи резервували два рядки, а
+            оренда й строк договору повторювались нижче («Фінанси», окрема смуга
+            договору). Тепер ієрархія: головна сума → три факти → орендар із
+            терміном договору → додаткове чипами. Кожна цифра на екрані — раз. */}
+        <div className="glass-s ps-card">
+          <div className="ps-top">
+            <div style={{ minWidth: 0 }}>
+              {primary ? (
+                <>
+                  <div className="ps-cap">{primary.label}</div>
+                  <div className="ps-price">{primary.value}{primary.unit && <small>{primary.unit}</small>}</div>
+                </>
+              ) : (
+                <div className="ps-cap">{tr('Ціну не вказано')}</div>
+              )}
+            </div>
+          </div>
+
+          {facts.length > 0 && (
+            <div className="ps-facts" style={{ gridTemplateColumns: `repeat(${facts.length}, max-content)` }}>
+              {facts.map(f => (
+                <div key={f.label} className="ps-fact">
+                  <b>{f.value}</b>
+                  <span>{f.icon}{f.label}</span>
                 </div>
-                <div className="obj-fv">{property.area_useful} {tr('м²')}</div>
+              ))}
+            </div>
+          )}
+
+
+          {/* Розкладка — лише коли є експлуатаційні: без них «Разом» = оренда,
+              яка вже стоїть угорі картки. Усередині картки, а не окремим блоком:
+              екран складався з шести поспіль скляних плит. */}
+          {utils > 0 && rent > 0 && (
+            <div className="ps-fin">
+              {rent > 0 && (
+                <div className="ps-fin-r"><span>{tr('Оренда')}</span><span>{formatPrice(rent, user?.currency)}{computedRentUnit(property.rent_type)}</span></div>
+              )}
+              <div className="ps-fin-r"><span>{tr('Експлуатаційні')}</span><span>+{formatPrice(utils, user?.currency)}{tr('/міс')}</span></div>
+            </div>
+          )}
+
+          {/* Договір і орендар — лише для зайнятого: у вільного зі старими
+              датами картка показувала б «Договір оренди · Завершено». */}
+          {property.status === 'occupied' && (property.tenant_name || property.lease_start_date || property.lease_end_date) ? (
+            <div className="ps-ten">
+              <div className="ps-avt" aria-hidden="true">
+                {property.tenant_name ? initials(property.tenant_name) : <IconKey size={16} />}
               </div>
-            )}
-            {hasArea(property.area_total) && (
-              <div className="obj-f">
-                <div className="obj-fl" style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                  <IconRuler size={14} color="var(--info)" />{tr('Розрахункова площа')}
-                </div>
-                <div className="obj-fv">{property.area_total} {tr('м²')}</div>
-              </div>
-            )}
-            {property.floor && (
-              <div className="obj-f">
-                <div className="obj-fl" style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                  <IconBuildingSkyscraper size={14} color="var(--violet)" />{tr('Поверх')}
-                </div>
-                <div className="obj-fv">{property.floor}</div>
-              </div>
-            )}
-            <div className="obj-f">
-              <div className="obj-fl" style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                <IconCircleCheck size={14} color="var(--ok-bright)" />{tr('Статус')}
-              </div>
-              <div className="obj-fv">
-                <StatusBadge status={property.status} />
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div className="ps-ten-n">{property.tenant_name || tr('Договір оренди')}</div>
+                {leaseLine && (
+                  <div className="ps-ten-d">
+                    {leaseLine}
+                    {leaseDaysLeft !== null && (
+                      <>
+                        {' · '}
+                        <span className={leaseDaysLeft < 0 ? 'ended' : leaseDaysLeft < 30 ? 'soon' : undefined}>
+                          {leaseDaysLeft > 0 ? tr('ще {0} дн.', leaseDaysLeft) : leaseDaysLeft === 0 ? tr('сьогодні') : tr('Завершено')}
+                        </span>
+                      </>
+                    )}
+                  </div>
+                )}
+                {leaseProgress !== null && (
+                  <div className="ps-bar">
+                    <div
+                      className="anim-progress"
+                      style={{ '--pw': `${leaseProgress}%`, background: leaseDaysLeft !== null && leaseDaysLeft < 30 ? 'var(--warn)' : 'var(--ok-light)' } as React.CSSProperties}
+                    />
+                  </div>
+                )}
               </div>
             </div>
-            {property.has_parking && !isParking && (
-              <div className="obj-f">
-                <div className="obj-fl" style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                  <IconCarGarage size={14} color="var(--warn)" />{tr('Паркінг')}
-                </div>
-                <div className="obj-fv">{property.parking_spaces} {tr('місць')}</div>
-              </div>
-            )}
-            {parkingTypeLabel(property.parking_type) && (
-              <div className="obj-f">
-                <div className="obj-fl" style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                  <IconCarGarage size={14} color="var(--warn)" />{tr('Тип місця')}
-                </div>
-                <div className="obj-fv">{parkingTypeLabel(property.parking_type)}</div>
-              </div>
-            )}
-            {property.ev_charger && (
-              <div className="obj-f">
-                <div className="obj-fl" style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                  <IconBolt size={14} color="var(--ok-bright)" />{tr('Зарядка EV')}
-                </div>
-                <div className="obj-fv">{tr('Є')}</div>
-              </div>
-            )}
-            {rent > 0 && (
-              <div className="obj-f">
-                <div className="obj-fl" style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                  <IconCurrencyDollar size={14} color="var(--ok-fg)" />{tr('Оренда')}
-                </div>
-                <div className="obj-fv">{formatPrice(rent, user?.currency)}{computedRentUnit(property.rent_type)}</div>
-              </div>
-            )}
-            {property.sale_price != null && (
-              <div className="obj-f">
-                <div className="obj-fl" style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                  <IconCurrencyDollar size={14} color="var(--ok-fg)" />{tr('Ціна продажу')}
-                </div>
-                <div className="obj-fv">{formatPrice(property.sale_price, user?.currency)}</div>
-              </div>
-            )}
-            {property.tenant_name && (
-              <div className="obj-f" style={{ gridColumn: '1 / -1' }}>
-                <div className="obj-fl" style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                  <IconUser size={14} color="var(--violet)" />{tr('Орендар')}
-                </div>
-                <div className="obj-fv">{property.tenant_name}</div>
-              </div>
-            )}
-            {landlord && (
-              <div className="obj-f" style={{ gridColumn: '1 / -1' }}>
-                <div className="obj-fl" style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                  <IconBuilding size={14} color="var(--violet)" />{tr('Орендодавець')}
-                </div>
-                <div className="obj-fv">{landlord}</div>
-              </div>
-            )}
-            {(property.lease_start_date || property.lease_end_date) && (
-              // Останній рядок сітки — сидить на найсвітлішій ділянці екранного
-              // градієнта (він темнішає догори), backdrop-filter карти семплить
-              // саме її: підпис падав нижче WCAG AA (4.17:1). Темніший ґрунт —
-              // той самий прийом, що вже підняв .obj-tot-l/v/sub.
-              <div className="obj-f" style={{ gridColumn: '1 / -1', background: 'var(--glass-card)', borderRadius: 'var(--r-sm)', padding: 'var(--g2) var(--g2-5)', margin: '2px 0 -4px' }}>
-                <div className="obj-fl" style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                  <IconKey size={14} color="var(--violet)" />{tr('Строк договору')}
-                </div>
-                <div className="obj-fv">
-                  {formatLeasePeriod(property.lease_start_date, property.lease_end_date)}
-                </div>
-              </div>
-            )}
-          </div>
+          ) : property.status === 'free' ? (
+            <div className="ps-empty"><IconKey size={14} />{tr('Орендаря немає — обʼєкт вільний')}</div>
+          ) : null}
+
+          {landlord && (
+            <div className="ps-line">
+              <IconBuilding size={14} color="var(--t3)" />
+              <span>{tr('Орендодавець')}</span>
+              <b>{landlord}</b>
+            </div>
+          )}
+
+          {chips.length > 0 && (
+            <div className="ps-chips">
+              {chips.map((c, i) => (
+                <span key={i}>{c.icon}{c.text}</span>
+              ))}
+            </div>
+          )}
         </div>
 
-        {/* Address — tap opens Google Maps */}
-        {property.address && (
-          <div
-            className="glass-s tap-card"
-            style={{ margin: '0 var(--g3) var(--g3)', borderRadius: 'var(--r-md)', padding: 'var(--g2-5) 14px', display: 'flex', alignItems: 'center', gap: 'var(--g2)', cursor: 'pointer' }}
-            onClick={() => {
-              const url = `https://maps.google.com/?q=${encodeURIComponent(property.address!)}`
-              window.Telegram?.WebApp?.openLink?.(url)
-            }}
-          >
-            <IconMapPin size={14} color="var(--info)" />
-            <span style={{ fontSize: 'var(--fs-foot)', color: 'var(--t2)', flex: 1 }}>{property.address}</span>
-            <IconChevronRight size={12} color="var(--t4)" />
-          </div>
-        )}
 
-        {/* Utilities */}
-        {(property.utilities ?? []).length > 0 && (
-          <div style={{ margin: '0 var(--g3) var(--g3)' }}>
-            <div style={{ fontSize: 'var(--fs-cap1)', color: 'var(--t3)', fontWeight: 'var(--fw-semi)', textTransform: 'uppercase', letterSpacing: '.04em', marginBottom: 'var(--g2-5)' }}>{tr('Експлуатаційні послуги')}</div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7 }}>
-              {(property.utilities ?? []).map(uid => {
-                const meta = UTILITY_META().find(m => m.id === uid)
-                if (!meta) return null
-                return (
-                  <div key={uid} style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)', padding: 'var(--g1-5) 13px', borderRadius: 'var(--r-pill)', background: 'var(--glass-2)', border: '.5px solid var(--glass-3)', fontSize: 'var(--fs-cap1)', fontWeight: 'var(--fw-med)', color: meta.color }}>
-                    <meta.Icon size={14} />
-                    {meta.label}
-                  </div>
-                )
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* Financial breakdown */}
-        {total > 0 && (
-          <div className="glass-s" style={{ margin: '0 var(--g3) var(--g3)', borderRadius: 'var(--r-md)', padding: 'var(--g3) 14px' }}>
-            <div style={{ fontSize: 'var(--fs-cap2)', color: 'var(--t3)', fontWeight: 'var(--fw-semi)', textTransform: 'uppercase', letterSpacing: '.04em', marginBottom: 'var(--g3)', display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}>
-              <IconCurrencyDollar size={12} color="var(--ok-fg)" />{tr('Фінанси')}
-            </div>
-            {rent > 0 && (
-              <div className="cost-row">
-                <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}>
-                  <span style={{ width: 24, height: 24, borderRadius: 8, background: 'var(--ok-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                    <IconKey size={12} color="var(--ok-fg)" />
-                  </span>
-                  {tr('Оренда')}
-                </span>
-                <span style={{ color: 'var(--ok-fg)', fontWeight: 'var(--fw-semi)' }}>{formatPrice(rent, user?.currency)}{computedRentUnit(property.rent_type)}</span>
-              </div>
+        {/* Дії обʼєкта — чипами, а не трьома плитами на всю ширину. Кожен чип —
+            `<button>` із зоною дотику 44px; «Гості» — САМЕ власник рядка (не
+            редактор: роздача доступу — рівень власника, як шаринг і команда
+            на рівні бази); календар — власник і гість, лише для зайнятого. */}
+        {(property.address || property.owner_id === user?.id || ((isOwner || isGuest) && property.status === 'occupied')) && (
+          <div className="ps-acts">
+            {property.address && (
+              <button
+                type="button"
+                className="ps-act ps-act-addr"
+                aria-label={tr('Адреса на карті: {0}', property.address)}
+                onClick={() => {
+                  hapticImpact('light')
+                  const url = `https://maps.google.com/?q=${encodeURIComponent(property.address!)}`
+                  // `?.` поза Telegram — мовчазний no-op: чип виглядав би живим і не робив нічого.
+                  if (window.Telegram?.WebApp?.openLink) window.Telegram.WebApp.openLink(url)
+                  else window.open(url, '_blank', 'noopener')
+                }}
+              >
+                <IconMapPin size={16} color="var(--info)" />
+                <span>{property.address}</span>
+                <IconChevronRight size={14} color="var(--t4)" />
+              </button>
             )}
-            {utils > 0 && (
-              <div className="cost-row">
-                <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}>
-                  <span style={{ width: 24, height: 24, borderRadius: 8, background: 'var(--warn-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                    <IconBolt size={12} color="#fbbf24" />
-                  </span>
-                  {tr('Експлуатаційні')}
-                </span>
-                <span style={{ color: 'var(--t2)', fontWeight: 'var(--fw-semi)' }}>+{formatPrice(utils, user?.currency)}{tr('/міс')}</span>
-              </div>
+            {(isOwner || isGuest) && property.status === 'occupied' && (
+              <button
+                type="button"
+                className="ps-act"
+                onClick={() => { hapticImpact('light'); navigate('payment-calendar', { propertyId: property.id, dbId: screenParams.dbId }) }}
+              >
+                <IconCalendar size={16} color="var(--ok-fg)" />
+                <span>{tr('Календар платежів')}</span>
+              </button>
             )}
-            {!isDaily && rent > 0 && utils > 0 && (
-              <div className="cost-row" style={{ marginTop: 'var(--g1)' }}>
-                <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)', fontWeight: 'var(--fw-semi)', color: 'var(--t1)' }}>
-                  <span style={{ width: 24, height: 24, borderRadius: 8, background: 'var(--info-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                    <IconCalendar size={12} color="var(--info)" />
-                  </span>
-                  {tr('Разом на місяць')}
-                </span>
-                <span className="cost-ttl">{formatPrice(total, user?.currency)}</span>
-              </div>
-            )}
-            {!isDaily && (rent === 0 || utils === 0) && (
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 'var(--g1)' }}>
-                <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)', fontSize: 'var(--fs-cap1)', color: 'var(--t3)' }}>
-                  <span style={{ width: 24, height: 24, borderRadius: 8, background: 'var(--info-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <IconCalendar size={12} color="var(--info)" />
-                  </span>
-                  {tr('Разом на місяць')}
-                </span>
-                <span className="cost-ttl">{formatPrice(total, user?.currency)}</span>
-              </div>
+            {property.owner_id === user?.id && (
+              <button
+                type="button"
+                className="ps-act"
+                onClick={() => { hapticImpact('light'); navigate('manage-guests', { propertyId: property.id }) }}
+              >
+                <IconUser size={16} color="var(--violet)" />
+                <span>{tr('Гості')}</span>
+              </button>
             )}
           </div>
         )}
-
-        {/* Гості — САМЕ власник рядка, не редактор команди. `isOwner` тут не
-            годиться: він дає права й членам команди, а роздача доступу до
-            обʼєкта — це рівень власника (так само гейтяться шаринг, гості й
-            команда на рівні бази). Раніше редактор бачив цю картку, хоч
-            DB-рівневий пункт «Управління гостями» від нього ховали. */}
-        {property.owner_id === user?.id && (
-          <div
-            className="glass-s tap-card"
-            style={{ margin: '0 var(--g3) var(--g3)', borderRadius: 'var(--r-md)', padding: '11px 14px', display: 'flex', alignItems: 'center', gap: 'var(--g2-5)', cursor: 'pointer' }}
-            onClick={() => { hapticImpact('light'); navigate('manage-guests', { propertyId: property.id }) }}
-          >
-            <IconUser size={16} color="var(--violet)" />
-            <div style={{ flex: 1 }}>
-              <div style={{ fontSize: 'var(--fs-note)', fontWeight: 'var(--fw-semi)', color: 'var(--t1)' }}>{tr('Гості')}</div>
-              <div style={{ fontSize: 'var(--fs-cap1)', color: 'var(--t3)', marginTop: 1 }}>{tr('Запрошення та керування доступом')}</div>
-            </div>
-            <IconChevronRight size={12} color="var(--t4)" />
-          </div>
-        )}
-
-        {/* Payment calendar shortcut — owner and guest, occupied property */}
-        {(isOwner || isGuest) && property.status === 'occupied' && (
-          <div
-            className="glass-s tap-card"
-            style={{ margin: '0 var(--g3) var(--g3)', borderRadius: 'var(--r-md)', padding: '11px 14px', display: 'flex', alignItems: 'center', gap: 'var(--g2-5)', cursor: 'pointer' }}
-            onClick={() => { hapticImpact('light'); navigate('payment-calendar', { propertyId: property.id, dbId: screenParams.dbId }) }}
-          >
-            <IconCalendar size={16} color="var(--info)" />
-            <div style={{ flex: 1 }}>
-              <div style={{ fontSize: 'var(--fs-note)', fontWeight: 'var(--fw-semi)', color: 'var(--t1)' }}>{tr('Календар платежів')}</div>
-              <div style={{ fontSize: 'var(--fs-cap1)', color: 'var(--t3)', marginTop: 1 }}>{tr('Відстежувати та відмічати оплати')}</div>
-            </div>
-            <IconChevronRight size={12} color="var(--t4)" />
-          </div>
-        )}
-
-        {/* Lease progress bar */}
-        {property.status === 'occupied' && property.lease_start_date && property.lease_end_date && (() => {
-          const start = new Date(property.lease_start_date).getTime()
-          const end = new Date(property.lease_end_date).getTime()
-          const now = Date.now()
-          const progress = Math.min(100, Math.max(0, ((now - start) / (end - start)) * 100))
-          const daysLeft = daysUntil(property.lease_end_date!)
-          const barColor = daysLeft < 30 ? 'var(--warn)' : 'var(--ok-light)'
-          return (
-            <div className="glass-s" style={{ margin: '0 var(--g3) var(--g3)', borderRadius: 'var(--r-md)', padding: 'var(--g3) 14px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--g2-5)' }}>
-                <span style={{ fontSize: 'var(--fs-cap2)', color: 'var(--t3)', fontWeight: 'var(--fw-semi)', textTransform: 'uppercase', letterSpacing: '.04em' }}>{tr('Договір оренди')}</span>
-                <span style={{ fontSize: 'var(--fs-cap1)', color: daysLeft < 30 ? 'var(--warn)' : 'var(--t3)', fontWeight: 'var(--fw-semi)' }}>
-                  {daysLeft > 0 ? tr('{0} дн.', daysLeft) : tr('Завершено')}
-                </span>
-              </div>
-              <div style={{ height: 4, borderRadius: 'var(--r-pill)', background: 'var(--glass-2)', overflow: 'hidden' }}>
-                <div
-                  className="anim-progress"
-                  style={{ '--pw': `${progress}%`, height: '100%', borderRadius: 'var(--r-pill)', background: barColor } as React.CSSProperties}
-                />
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 'var(--g1-5)', fontSize: 'var(--fs-cap2)', color: 'var(--t4)' }}>
-                <span>{property.lease_start_date}</span>
-                <span>{property.lease_end_date}</span>
-              </div>
-            </div>
-          )
-        })()}
 
         {/* Photo strip with real images + delete + add */}
         <div className="over">
@@ -574,15 +512,9 @@ export default function PropertyDetailScreen() {
                 <button
                   aria-label={tr('Видалити фото')}
                   onClick={(e) => { e.stopPropagation(); hapticImpact('light'); void askDeletePhoto({ id: photo.id, path: photo.storage_path }) }}
-                  style={{
-                    position: 'absolute', top: 3, right: 3,
-                    width: 20, height: 20, borderRadius: '50%',
-                    background: 'var(--glass-off)', border: 'none',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    color: 'var(--t1)', cursor: 'pointer', zIndex: 'var(--z-content)',
-                  }}
+                  className="photo-del"
                 >
-                  <IconX size={12} />
+                  <span><IconX size={12} /></span>
                 </button>
               )}
             </div>

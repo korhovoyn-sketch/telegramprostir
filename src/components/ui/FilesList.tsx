@@ -144,8 +144,8 @@ export default function FilesList({ propertyId, isOwner }: FilesListProps) {
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 'var(--g1)',
               background: 'var(--info-bg)',
               border: '.5px solid rgba(122,179,255,.3)',
-              // minHeight — комфортна ціль тапу (було 22px, нижче за WCAG-мінімум)
-              borderRadius: 'var(--r-xs)', padding: '0 var(--g3)', minHeight: 32,
+              // minHeight — ціль тапу 44px (Apple HIG; було 22, потім 32)
+              borderRadius: 'var(--r-xs)', padding: '0 var(--g3)', minHeight: 44,
               color: 'var(--info)', fontSize: 'var(--fs-cap1)', fontWeight: 'var(--fw-semi)', cursor: 'pointer',
             }}
           >
@@ -183,7 +183,7 @@ export default function FilesList({ propertyId, isOwner }: FilesListProps) {
               style={{
                 marginTop: 'var(--g1)', background: 'var(--glass-2)', border: 'var(--bd)',
                 borderRadius: 'var(--r-pill)', color: 'var(--t1)',
-                fontSize: 'var(--fs-foot)', fontWeight: 'var(--fw-semi)', padding: 'var(--g2) var(--g5)', cursor: 'pointer',
+                fontSize: 'var(--fs-foot)', fontWeight: 'var(--fw-semi)', padding: '0 var(--g5)', minHeight: 44, cursor: 'pointer',
                 display: 'flex', alignItems: 'center', gap: 'var(--g1-5)',
               }}
             >
