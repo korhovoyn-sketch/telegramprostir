@@ -181,7 +181,7 @@ export default function DatabaseListScreen() {
               </div>
               <div className="ps-fact">
                 <b style={{ color: 'var(--ok-fg)' }}>{totals.free}</b>
-                <span><IconCircleCheck size={12} />{tr('Вільно')}</span>
+                <span><IconCircleCheck size={12} color="var(--ok-fg)" />{tr('Вільно')}</span>
               </div>
             </div>
           </div>
@@ -247,7 +247,7 @@ export default function DatabaseListScreen() {
 
         {/* Databases list */}
         {loading ? (
-          <SkeletonLoader rowHeight={88} />
+          <SkeletonLoader rowHeight={66} />
         ) : error && databases.length === 0 ? (
           <RetryState subtitle={error} onRetry={loadDatabases} />
         ) : !showPropResults && filtered.length === 0 && search ? (
