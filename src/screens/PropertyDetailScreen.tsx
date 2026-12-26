@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { cloneElement, useEffect, useRef, useState, type ReactElement } from 'react'
 import { useAppSlice } from '@/store/appStore'
 import { useFileDrop } from '@/hooks/useFileDrop'
 import { isImage } from '@/lib/fileType'
@@ -11,7 +11,7 @@ import { confirmAction } from '@/lib/confirm'
 import { useProperties } from '@/hooks/useProperties'
 import { useMemberAccess } from '@/hooks/useMemberAccess'
 import Header from '@/components/ui/Header'
-import { IconEdit, IconShare, IconMapPin, IconRuler, IconBuildingSkyscraper, IconParking, IconLayers, IconChevronRight, IconPhoto, IconX, IconCamera, IconCircleCheck, IconCurrencyDollar, IconCarGarage, IconUser, IconKey, IconCalendar, IconFile, IconBuilding } from '@/components/Icons'
+import { IconEdit, IconShare, IconMapPin, IconRuler, IconBuildingSkyscraper, IconParking, IconLayers, IconChevronRight, IconPhoto, IconX, IconPlus, IconCamera, IconCircleCheck, IconCurrencyDollar, IconCarGarage, IconUser, IconKey, IconCalendar, IconFile, IconBuilding } from '@/components/Icons'
 import FilesList from '@/components/ui/FilesList'
 import FloatingButton from '@/components/ui/FloatingButton'
 import SpaceOrb, { type OrbStatus } from '@/components/ui/SpaceOrb'
@@ -185,6 +185,13 @@ export default function PropertyDetailScreen() {
       })()
     : null
   const chips: { text: string; icon: React.ReactNode }[] = []
+  // Один факт — це не ряд, а окрема «полиця» з одним числом (на пристрої
+  // «-1 / Поверх» займало пів екрана). Тоді він стає першим чипом.
+  const loneFact = facts.length === 1 ? facts[0] : null
+  if (loneFact) chips.push({
+    text: property.floor && loneFact.value === property.floor ? tr('{0} поверх', property.floor) : `${loneFact.label} ${loneFact.value}`,
+    icon: cloneElement(loneFact.icon as ReactElement<{ size: number }>, { size: 14 }),
+  })
   if (property.has_parking && !isParking) chips.push({ text: `${property.parking_spaces} ${pluralUk(property.parking_spaces, tr('місце'), tr('місця'), tr('місць'))}`, icon: <IconParking size={14} /> })
   const pType = parkingTypeLabel(property.parking_type)
   if (pType) chips.push({ text: pType, icon: <IconLayers size={14} /> })
@@ -266,7 +273,7 @@ export default function PropertyDetailScreen() {
             className="hdr-a"
             aria-label={tr('Редагувати обʼєкт')}
             onClick={() => { hapticImpact('light'); navigate('property-form', { propertyId: property.id, dbId: screenParams.dbId ?? property.db_id, editMode: true }) }}
-            style={{ background: 'none', border: 'var(--bd)' }}
+            
           >
             <IconEdit size={16} />
           </button>
@@ -357,7 +364,7 @@ export default function PropertyDetailScreen() {
             </div>
           </div>
 
-          {facts.length > 0 && (
+          {facts.length > 1 && (
             <div className="ps-facts" style={{ gridTemplateColumns: `repeat(${facts.length}, max-content)` }}>
               {facts.map(f => (
                 <div key={f.label} className="ps-fact">
@@ -494,7 +501,7 @@ export default function PropertyDetailScreen() {
         </div>
         <div className={`photos-strip${photoDrop.dropping ? ' dropping' : ''}`} {...photoDrop.dropProps}>
           {photos.map((photo, i) => (
-            <div key={photo.id} className="photo-t" style={{ position: 'relative' }}>
+            <div key={photo.id} className="photo-t ps-tile" style={{ position: 'relative' }}>
               {/* Відкриває галерею `<button>`, а не клікабельний `<img>`: до
                   картинки не дійти з клавіатури і читалка її не оголошує як дію.
                   Плитка лишається `<div>`, бо поруч кнопка видалення, а
@@ -530,15 +537,11 @@ export default function PropertyDetailScreen() {
             <button
               type="button"
               aria-label={tr('Додати фото')}
-              className="photo-t"
+              className="photo-t ps-tile"
               onClick={() => fileInputRef.current?.click()}
-              style={{
-                border: '.5px dashed rgba(255,255,255,.28)', fontSize: 'var(--fs-t1)',
-                color: 'var(--t4)', cursor: 'pointer', font: 'inherit', padding: 0,
-                fontFamily: 'inherit', lineHeight: 1,
-              }}
+              style={{ background: 'var(--glass-card)', color: 'var(--t3)', cursor: 'pointer', font: 'inherit', padding: 0 }}
             >
-              +
+              <IconPlus size={20} />
             </button>
           )}
         </div>
@@ -568,7 +571,7 @@ export default function PropertyDetailScreen() {
         {property.description && (
           <>
             <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconFile size={14} color="var(--violet)" />{tr('Опис')}</span></div>
-            <div className="descr glass-s">
+            <div className="descr glass-s ps-surf">
               <div className="descr-t">{property.description}</div>
             </div>
           </>

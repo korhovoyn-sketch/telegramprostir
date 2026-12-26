@@ -214,8 +214,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
      повз токен. */
   /* Картка, що «парить»: без контуру — глибину дає тінь (широка розмита
      нижче + щільна біля краю) і 1px відблиск по верхньому краю, як у скла iOS. */
-  --shadow-float:inset 0 1px 0 rgba(255,255,255,.08),0 2px 4px rgba(6,5,14,.18),0 18px 36px -16px rgba(6,5,14,.55);
-  --shadow-float-sm:inset 0 1px 0 rgba(255,255,255,.08),0 2px 4px rgba(6,5,14,.16),0 12px 24px -14px rgba(6,5,14,.5);
+  --shadow-float:inset 0 1px 0 rgba(255,255,255,.1),0 10px 30px -14px rgba(6,5,14,.28);
+  --shadow-float-sm:inset 0 1px 0 rgba(255,255,255,.1);
   --shadow-glass-btn:inset 0 1px 0 rgba(255,255,255,.30),inset 0 -1px 0 rgba(0,0,0,.20);
   --shadow-glass-btn-danger:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(0,0,0,.20);
   --shadow-glass-off:inset 0 1px 0 rgba(255,255,255,.10);
@@ -784,7 +784,7 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 .retry-btn:active{opacity:.7}
 
 /* ── SEARCH ── */
-.search-inline{margin:0 var(--g3) var(--g3);padding:9px var(--g3);border-radius:var(--r-pill);background:var(--glass-2);display:flex;align-items:center;gap:var(--g2);border:var(--bd);transition:border-color .2s,background .2s}
+.search-inline{margin:0 var(--g3) var(--g3);padding:9px var(--g3);border-radius:var(--r-pill);background:var(--glass-2);display:flex;align-items:center;gap:var(--g2);border:none;transition:background .2s}
 .search-inline:focus-within{border-color:rgba(122,179,255,.5) !important;background:rgba(34,158,217,.08) !important}
 .search-inline input{flex:1;background:transparent;border:none;outline:none;color:var(--t1);font-size:var(--fs-call);font-family:inherit}
 .search-inline input::placeholder{color:var(--t4)}
@@ -1042,7 +1042,7 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 .obj-hero-addr{font-size:var(--fs-cap1);color:rgba(255,255,255,.75);margin-top:2px;display:flex;align-items:center;gap:3px}
 .obj-body{padding:14px var(--pad-card)}
 /* Зведення обʼєкта (екран деталей): сума → факти → орендар → чипи. */
-.ps-card{margin:var(--g4) var(--g3) var(--g4);border-radius:var(--r-md);padding:var(--pad-card);border:none;box-shadow:var(--shadow-float)}
+.ps-card{margin:var(--g4) var(--g3) var(--g4);border-radius:var(--r-lg);padding:var(--pad-card);border:none;box-shadow:var(--shadow-float)}
 .ps-top{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--g3)}
 .ps-cap{font-size:var(--fs-cap1);color:var(--t3);line-height:var(--lh-snug)}
 .ps-price{font-size:var(--fs-t1);font-weight:var(--fw-bold);letter-spacing:-.02em;line-height:var(--lh-tight);color:var(--ok-fg);margin-top:2px;overflow-wrap:anywhere}
@@ -1063,7 +1063,7 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 .ps-line{display:flex;align-items:center;gap:var(--g1-5);margin-top:var(--g2-5);font-size:var(--fs-foot);color:var(--t3);min-width:0}
 .ps-line b{font-weight:var(--fw-semi);color:var(--t1);overflow-wrap:anywhere}
 .ps-chips{display:flex;flex-wrap:wrap;gap:var(--g1-5);margin-top:var(--g3)}
-.ps-chips span{display:inline-flex;align-items:center;gap:var(--g1);padding:var(--g1-5) var(--g2-5);border-radius:var(--r-xs);background:var(--glass-2);font-size:var(--fs-cap1);font-weight:var(--fw-semi);color:var(--t2)}
+.ps-chips span{display:inline-flex;align-items:center;gap:var(--g1);padding:var(--g1-5) var(--g2-5);border-radius:var(--r-pill);background:var(--glass-2);font-size:var(--fs-cap1);font-weight:var(--fw-semi);color:var(--t1)}
 .ps-fin{margin-top:var(--g3);padding-top:var(--g1-5);border-top:.5px solid var(--glass-bd)}
 .ps-fin-r{display:flex;justify-content:space-between;align-items:baseline;gap:var(--g3);padding:var(--g1-5) 0;font-size:var(--fs-foot);color:var(--t2)}
 .ps-fin-r span:last-child{color:var(--t1);font-weight:var(--fw-semi)}
@@ -1084,6 +1084,40 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 @keyframes psIn{from{opacity:0;transform:translateY(6px)}}
 .ps-ten-d .soon::before{content:'';display:inline-block;width:6px;height:6px;margin:0 var(--g1) 1px 0;border-radius:var(--r-pill);background:var(--warn);animation:psPulse 1.8s ease-in-out infinite}
 @keyframes psPulse{50%{opacity:.35;transform:scale(.7)}}
+
+/* «Мої бази»: те саме «парящее» зведення, що й на екрані обʼєкта. */
+.stat-g.dl-sum{display:block;padding:0;margin-bottom:0}
+.dl-card{margin-top:var(--g2)}
+.dl-card>.dl-facts:first-child{margin-top:0;padding-top:0;border-top:none}
+.dl-facts{grid-template-columns:repeat(3,max-content)}
+.dl-sub{margin-top:var(--g1);font-size:var(--fs-foot);color:var(--t3);line-height:var(--lh-snug)}
+.dl-sub b{font-weight:var(--fw-semi);color:var(--t1)}
+.dl-row{border:none;border-radius:var(--r-lg);box-shadow:var(--shadow-float)}
+.dl-r{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex-shrink:0;text-align:right}
+.dl-r b{font-size:var(--fs-foot);font-weight:var(--fw-semi);color:var(--ok-fg);font-variant-numeric:tabular-nums;white-space:nowrap}
+.dl-r small{font-size:var(--fs-cap2);font-weight:var(--fw-semi);color:var(--t3);margin-left:1px}
+.dl-r span{font-size:var(--fs-cap1);color:var(--t3);white-space:nowrap}
+.dl-r em{font-style:normal;color:var(--ok-fg);font-weight:var(--fw-semi)}
+.list>.dl-row{animation:psIn var(--dur-lg) var(--ease-out) backwards}
+.list>.dl-row:nth-child(2){animation-delay:40ms}.list>.dl-row:nth-child(3){animation-delay:80ms}.list>.dl-row:nth-child(n+4){animation-delay:120ms}
+
+/* Секції екрана обʼєкта — ТОЙ САМИЙ рецепт, що й картка-зведення:
+   радіус --r-lg, темне скло, без контуру, мʼяка тінь. Кнопки — пігулки.
+   Дві форми на весь екран: поверхня (20px) і контрол (пігулка). */
+.ps-surf{border-radius:var(--r-lg);background:var(--glass-card);border:none;box-shadow:var(--shadow-float)}
+.ps-files{margin:0 var(--g3) var(--g4);display:flex;flex-direction:column;gap:var(--g2)}
+.ps-file{display:flex;align-items:center;gap:var(--g2-5);padding:var(--g2-5) var(--g3)}
+.ps-file-n{font-size:var(--fs-foot);font-weight:var(--fw-semi);color:var(--t1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ps-file-s{font-size:var(--fs-cap2);color:var(--t3);margin-top:2px}
+.ps-ib{width:32px;height:32px;border-radius:50%;background:var(--glass-2);border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--t2);flex-shrink:0;transition:transform var(--dur-sm) var(--ease-out)}
+.ps-ib:active{transform:scale(.92);transition-duration:var(--dur-xs)}
+.ps-ib:disabled{color:var(--t4);cursor:default}
+.ps-empty-files{display:flex;flex-direction:column;align-items:center;gap:var(--g2);padding:var(--g5) var(--g4);text-align:center}
+.ps-empty-files p{margin:0;font-size:var(--fs-foot);color:var(--t3);line-height:1.4}
+.ps-link{display:inline-flex;align-items:center;gap:var(--g1);min-height:44px;padding:0 var(--g1);background:none;border:none;color:var(--info);font-family:inherit;font-size:var(--fs-cap1);font-weight:var(--fw-semi);letter-spacing:0;text-transform:none;cursor:pointer}
+.ps-link:active{transform:scale(.96)}
+.ps-count{font-size:var(--fs-cap2);font-weight:var(--fw-semi);color:var(--t3);background:var(--glass-2);border-radius:var(--r-pill);padding:1px var(--g1-5)}
+.photo-t.ps-tile{border:none;border-radius:var(--r-lg);box-shadow:var(--shadow-float)}
 
 /* ── INFO CARD ── */
 .info-card{margin:0 var(--g3) var(--g3);border-radius:var(--r-md);padding:var(--pad-card);display:flex;align-items:center;gap:11px}
@@ -2174,7 +2208,7 @@ svg.ico{overflow:visible}
 .obj-hero-photos{font-size:var(--fs-cap2);color:rgba(255,255,255,.88);background:rgba(0,0,0,.4);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:3px var(--g2);border-radius:var(--r-sm);display:flex;align-items:center;gap:var(--g1)}
 
 /* ── DESCRIPTION ── */
-.descr{margin:0 var(--g3) var(--g3);padding:14px var(--pad-card);border-radius:var(--r-md)}
+.descr{margin:0 var(--g3) var(--g3);padding:14px var(--pad-card);border-radius:var(--r-lg)}
 /* Description body — Subhead Regular, relaxed line height for readability */
 .descr-t{font-size:var(--fs-sub);color:var(--t1);line-height:var(--lh-relax)}
 .descr-t b{color:var(--t1);font-weight:var(--fw-semi)}

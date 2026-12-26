@@ -320,7 +320,7 @@ function CollectionDetail({
           className="hdr-a"
           aria-label={tr('Назад')}
           onClick={onBack}
-          style={{ background: 'none', border: 'var(--bd)' }}
+          
         >
           <IconChevronLeft size={16} />
         </button>
@@ -337,7 +337,7 @@ function CollectionDetail({
             className="hdr-a"
             aria-label={tr('Видалити підбірку')}
             onClick={deleteCollection}
-            style={{ background: 'none', border: 'var(--bd)', color: 'var(--err)' }}
+            style={{ color: 'var(--err)' }}
           >
             <IconTrash size={16} />
           </button>
@@ -345,7 +345,7 @@ function CollectionDetail({
             className="hdr-a"
             aria-label={tr('Поділитись підбіркою')}
             onClick={shareCollection}
-            style={{ background: 'none', border: 'var(--bd)' }}
+            
           >
             <IconShare size={16} />
           </button>
