@@ -786,7 +786,7 @@ export default function DatabaseObjectsScreen() {
             <div className="empty-s">{isOwner ? tr('Додай перший обʼєкт, щоб почати облік') : tr('У цій базі поки немає обʼєктів')}</div>
             {isOwner && (
               <button
-                className="mbtn success mbtn-flow"
+                className="mbtn success mbtn-flow cta-pulse"
                 onClick={() => navigate('property-form', { dbId: screenParams.dbId })}
               >
                 {tr('Додати перший обʼєкт')}
