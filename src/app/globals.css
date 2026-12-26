@@ -556,7 +556,7 @@ button.row{width:100%;font:inherit;color:inherit;text-align:left}
 /* Row primary name — Subhead Semibold (Apple list item title) */
 .row-t{font-size:var(--fs-sub);font-weight:var(--fw-semi);color:var(--t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:var(--lh-snug)}
 /* Row secondary metadata — Caption 1 */
-.row-s{font-size:var(--fs-cap1);color:var(--t3);margin-top:3px;display:flex;align-items:center;gap:5px;flex-wrap:wrap;line-height:var(--lh-snug)}
+.row-s{font-size:var(--fs-cap1);color:var(--t2);margin-top:3px;display:flex;align-items:center;gap:5px;flex-wrap:wrap;line-height:var(--lh-snug)}
 .row-r{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0}
 /* Monthly total in compact row — money is always green */
 .row-tot{font-size:var(--fs-sub);font-weight:var(--fw-bold);color:var(--ok-fg);letter-spacing:-.02em;line-height:1}
@@ -1138,7 +1138,7 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
    від суми (референс власника), тап — шит зі списком команди й гостей. */
 .dl-top{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--g3)}
 .ap-btn{display:flex;flex-direction:column;align-items:center;gap:var(--g1);flex-shrink:0;min-width:44px;min-height:44px;padding:0;background:none;border:none;color:var(--t3);font-family:inherit;cursor:pointer;transition:transform var(--dur-md) var(--ease-spr)}
-.ap-orbit{position:relative;width:108px;height:64px}
+.ap-orbit{display:block;position:relative;width:108px;height:64px}
 /* Аватар — скляна краплина: тон напівпрозорий, крізь нього видно картку;
    обідок світліший зверху-зліва, як у решти скла. Без блюру фону:
    блюр на елементі, що рухається щокадру, — та сама патологія WebKit, через яку
@@ -1246,10 +1246,10 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 .view-av{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:var(--fs-note);flex-shrink:0;border:var(--bd);color:#fff}
 .view-mn{flex:1;min-width:0}
 .view-n{font-size:var(--fs-foot);font-weight:600;color:var(--t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.view-a{font-size:var(--fs-cap1);color:var(--t2);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.view-a{font-size:var(--fs-cap1);color:var(--t1);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .view-r{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex-shrink:0}
 .view-dot{width:7px;height:7px;border-radius:50%;box-shadow:0 0 8px currentColor}
-.view-t{font-size:var(--fs-cap2);color:var(--t2)}
+.view-t{font-size:var(--fs-cap2);color:var(--t1)}
 
 /* ── PROFILE ── */
 .profile-c{margin:0 var(--g3) var(--g4);padding:var(--pad-card);border-radius:var(--r-md);display:flex;align-items:center;gap:var(--g3)}
