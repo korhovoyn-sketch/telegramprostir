@@ -1,4 +1,7 @@
 {
+  "з експлуатаційними": "incl. service charges",
+  "ще {0} міс.": "{0} mo left",
+  "Строк договору": "Lease term",
   "Вказати ставку": "Set the rate",
   "PDF або Word, до 20 МБ": "PDF or Word, up to 20 MB",
   "один обʼєкт": "one unit",
@@ -1144,7 +1147,6 @@
   "обрано": "selected",
   "один Telegram-акаунт — один акаунт у сервісі.": "one Telegram account — one account in the service.",
   "оренда": "rent",
-  "оренда + експлуатаційні": "rent + service charges",
   "отримати копію своїх даних;": "obtain a copy of your data;",
   "очищення сповіщень": "clearing notifications",
   "переглянув": "viewed",
