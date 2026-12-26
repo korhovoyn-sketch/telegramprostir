@@ -962,16 +962,32 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 .dash-panel::-webkit-scrollbar{display:none}
 /* Auto-width with a floor: a fixed 146px clipped big money values («₴149 99…»).
    The panel scrolls horizontally, so letting a card grow costs nothing. */
-.dash-card{flex-shrink:0;min-width:146px;max-width:240px;border-radius:var(--r-md);padding:14px 14px;scroll-snap-align:start;backdrop-filter:blur(28px) saturate(185%);-webkit-backdrop-filter:blur(28px) saturate(185%);border:.5px solid transparent;box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 4px 20px rgba(0,0,0,.18)}
-.dash-ic{margin-bottom:var(--g2-5);line-height:1}
+/* Плитка — 150px, без іконки: колір несе сегментна шкала. Скло прозоріше
+   за решту (.2 темного), бо в плитці лише цифра й шкала — читати крізь неї
+   нічого не заважає. Ширина може рости під довгу суму («₴149 999»). */
+.dash-card{flex-shrink:0;min-width:150px;max-width:240px;border-radius:var(--r-md);padding:var(--g3);scroll-snap-align:start;background:rgba(6,5,14,.2);backdrop-filter:blur(16px) saturate(170%);-webkit-backdrop-filter:blur(16px) saturate(170%);border:.5px solid transparent;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 8px 24px rgba(0,0,0,.14)}
+.dash-card.t-blue{--a:#2a2fd6;--z:#9fe3ff;--glow:rgba(110,200,255,.85)}
+.dash-card.t-green{--a:#0d7a44;--z:#b6ffcf;--glow:rgba(90,240,150,.85)}
+.dash-card.t-amber{--a:#b34a00;--z:#ffe1a6;--glow:rgba(255,180,60,.85)}
+.dash-card.t-purple{--a:#4a1fc9;--z:#e2d3ff;--glow:rgba(170,130,255,.85)}
+.dash-card.t-teal{--a:#056b66;--z:#b8fff4;--glow:rgba(60,230,200,.85)}
+.dash-card.t-pink{--a:#a3125c;--z:#ffd0e8;--glow:rgba(255,110,180,.85)}
+/* Dash label — Caption 2 Semibold, sentence case */
+.dash-l{font-size:var(--fs-cap2);color:var(--t2);font-weight:var(--fw-semi);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* Dash number — Title 3 Bold */
-.dash-n{font-size:var(--fs-t3);font-weight:var(--fw-bold);color:var(--t1);letter-spacing:-.04em;line-height:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dash-bar{height:3px;background:rgba(255,255,255,.1);border-radius:var(--r-pill);margin:var(--g2) 0 5px;overflow:hidden}
-.dash-bar-fill{height:100%;border-radius:var(--r-pill)}
-/* Dash label — Caption 2 uppercase */
-.dash-l{font-size:var(--fs-cap2);color:var(--t3);font-weight:var(--fw-semi);text-transform:uppercase;letter-spacing:.06em;line-height:1.2}
+.dash-n{font-size:var(--fs-t3);font-weight:var(--fw-bold);color:var(--t1);letter-spacing:-.04em;line-height:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:var(--g1) 0 var(--g2)}
+.dash-seg{--d:0ms;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;height:20px}
+.dash-seg i{--k:0;--m:100;position:relative;border-radius:2px;background:var(--glass-2);overflow:hidden}
+.dash-seg i.on{background:var(--z);background:color-mix(in oklab,var(--z) calc(var(--m) * 1%),var(--a));animation:segLit .5s var(--ease-out) backwards;animation-delay:calc(var(--k) * 28ms + var(--d))}
+.dash-seg i.tip{box-shadow:0 0 10px var(--glow)}
+.dash-seg i.on::after{content:"";position:absolute;inset:0;background:color-mix(in oklab,var(--z) 70%,#fff);opacity:0;animation:segWave 2.6s ease-in-out infinite;animation-delay:calc(var(--k) * 45ms + var(--d) + 900ms)}
+@keyframes segLit{0%{opacity:0;transform:scaleY(.4)}60%{opacity:1;transform:scaleY(1.15)}100%{opacity:1;transform:scaleY(1)}}
+@keyframes segWave{0%,100%{opacity:0}18%{opacity:.85}36%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.dash-seg i.on{animation:none}.dash-seg i.on::after{animation:none}}
+.dash-ft{display:flex;justify-content:space-between;align-items:baseline;gap:var(--g1-5);margin-top:7px}
 /* Dash subtext — Caption 2 */
-.dash-sub{font-size:var(--fs-cap2);color:var(--t4);margin-top:3px;line-height:var(--lh-snug)}
+.dash-sub{font-size:var(--fs-cap2);color:var(--t3);line-height:var(--lh-snug);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dash-pct{font-size:var(--fs-cap2);font-weight:var(--fw-bold);color:var(--z);font-variant-numeric:tabular-nums;flex-shrink:0}
 
 /* ── OBJ HERO ── */
 .obj-hero{height:min(184px,27vh);position:relative;background:linear-gradient(145deg,#152d52,#2563a8);display:flex;align-items:center;justify-content:center}
