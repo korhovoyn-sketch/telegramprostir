@@ -889,6 +889,7 @@ export default function DatabaseObjectsScreen() {
         <FloatingButton
           ref={fabRef}
           variant="create"
+        tone="blue"
           compact
           raised
           // Порожня база вже має свою дію в потоці — друга така сама кнопка

@@ -1,6 +1,8 @@
 'use client'
 
-import { forwardRef } from 'react'
+import { forwardRef, useEffect, useRef, useState } from 'react'
+import { IconPlus } from '@/components/Icons'
+import { lsGet, lsSet } from '@/lib/localState'
 
 /**
  * Плаваюча дія над списком: «Здати в оренду», «Звільнити обʼєкт», «Поділитись»,
@@ -32,10 +34,94 @@ interface FloatingButtonProps {
       `:active` і читається як зламана кнопка. Неактивність показує КОЛІР
       (`.btn-glass:disabled`), не `opacity`. */
   disabled?: boolean
+  /** Тон кнопки «створити» — колір ЕКРАНА, на якому вона стоїть (синій на
+      обʼєктах, фіолетовий на «Моїх базах», малиновий у підбірках). Для решти
+      варіантів не діє: там колір несе семантика дії. */
+  tone?: 'blue' | 'purple' | 'violet'
 }
 
+/** Кнопка вже хоч раз натискалась — далі кільце світла не біжить, лишається
+ *  тихе світіння. Один ключ на всі екрани: людина, що зрозуміла плюс на одному,
+ *  зрозуміла його всюди. */
+const USED_KEY = 'ps_fab_used'
+/** Підказка при першому відкритті — раз за сесію на кожен підпис. Модульна
+ *  множина, а не сховище: «перше відкриття» тут означає цей запуск. */
+const tipShown = new Set<string>()
+const LONG_PRESS_MS = 450
+const TIP_MS = 2000
+
+/**
+ * Кругла скляна кнопка «створити» з плюсом (рішення власника, грудень 2026):
+ * пігулка з підписом над списком читалась як наліпка поверх скла. Підпис не
+ * зникає — він спливає підказкою ліворуч при першому відкритті екрана і на
+ * довгий натиск, а для читалки й тестів лишається в `aria-label`.
+ */
+const CreateFab = forwardRef<HTMLButtonElement, Omit<FloatingButtonProps, 'variant' | 'icon' | 'compact'>>(
+  function CreateFab({ label, onClick, raised, hidden, disabled, tone = 'blue' }, ref) {
+    const [fresh, setFresh] = useState(() => !lsGet(USED_KEY))
+    const [tip, setTip] = useState(false)
+    const pressTimer = useRef(0)
+    const tipTimer = useRef(0)
+    const longFired = useRef(false)
+
+    const showTip = () => {
+      setTip(true)
+      clearTimeout(tipTimer.current)
+      tipTimer.current = window.setTimeout(() => setTip(false), TIP_MS)
+    }
+
+    useEffect(() => {
+      if (hidden || tipShown.has(label)) return
+      tipShown.add(label)
+      const t = window.setTimeout(showTip, 600)
+      return () => clearTimeout(t)
+    }, [hidden, label])
+
+    useEffect(() => () => { clearTimeout(pressTimer.current); clearTimeout(tipTimer.current) }, [])
+
+    const cancelPress = () => clearTimeout(pressTimer.current)
+
+    return (
+      <>
+        <span className={`fplus-tip${raised ? ' raised' : ''}${tip && !hidden ? ' on' : ''}`} aria-hidden="true">{label}</span>
+        <button
+          ref={ref}
+          aria-label={label}
+          className={`fbtn fplus t-${tone}${fresh ? ' fresh' : ''}${raised ? ' raised' : ''}${hidden ? ' fab-off' : ''}`}
+          onPointerDown={() => {
+            longFired.current = false
+            cancelPress()
+            pressTimer.current = window.setTimeout(() => { longFired.current = true; showTip() }, LONG_PRESS_MS)
+          }}
+          onPointerUp={cancelPress}
+          onPointerLeave={cancelPress}
+          onPointerCancel={cancelPress}
+          // Довгий натиск на тачі відкриває системне меню — тут він означає «підказка».
+          onContextMenu={(e) => e.preventDefault()}
+          onClick={() => {
+            // Довгий натиск лише показує підказку і НЕ виконує дію: інакше людина,
+            // що хотіла прочитати підпис, опинялась на формі створення.
+            if (longFired.current) { longFired.current = false; return }
+            if (fresh) { lsSet(USED_KEY, '1'); setFresh(false) }
+            onClick()
+          }}
+          disabled={disabled}
+          aria-busy={disabled}
+          inert={hidden || undefined}
+          aria-hidden={hidden || undefined}
+        >
+          <IconPlus size={20} />
+        </button>
+      </>
+    )
+  }
+)
+
 const FloatingButton = forwardRef<HTMLButtonElement, FloatingButtonProps>(
-  function FloatingButton({ variant, icon, label, onClick, raised, hidden, compact, disabled }, ref) {
+  function FloatingButton({ variant, icon, label, onClick, raised, hidden, compact, disabled, tone }, ref) {
+    if (variant === 'create') {
+      return <CreateFab ref={ref} label={label} onClick={onClick} raised={raised} hidden={hidden} disabled={disabled} tone={tone} />
+    }
     return (
       <button
         ref={ref}

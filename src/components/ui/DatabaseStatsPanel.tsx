@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, useMemo, type CSSProperties } from 'react'
-import { monthlyRent, calcRentUtils, basisArea, formatPrice, objectsWord } from '@/lib/utils'
+import { monthlyRent, calcRentUtils, basisArea, formatPrice } from '@/lib/utils'
 import { prefersReducedMotion } from '@/lib/motion'
 import type { Property } from '@/types'
 import { locale, tr } from '@/lib/i18n'
@@ -144,7 +144,6 @@ export default function DatabaseStatsPanel({ properties, currency = 'USD', dbTyp
       ).utils, 0)
 
     const occupiedUseful = occupied.reduce((sum, p) => sum + (p.area_useful ?? 0), 0)
-    const occupiedTotal = occupied.reduce((sum, p) => sum + (p.area_total ?? 0), 0)
     const totalUseful = properties.reduce((sum, p) => sum + (p.area_useful ?? 0), 0)
     const totalArea = properties.reduce((sum, p) => sum + (p.area_total ?? 0), 0)
     const freeUseful = free.reduce((sum, p) => sum + (p.area_useful ?? 0), 0)
@@ -157,7 +156,6 @@ export default function DatabaseStatsPanel({ properties, currency = 'USD', dbTyp
       totalRent,
       totalUtils,
       occupiedUseful: Math.round(occupiedUseful),
-      occupiedTotal: Math.round(occupiedTotal),
       totalUseful: Math.round(totalUseful),
       totalArea: Math.round(totalArea),
       freeUseful: Math.round(freeUseful),
@@ -188,35 +186,37 @@ export default function DatabaseStatsPanel({ properties, currency = 'USD', dbTyp
       tone: 'green',
       label: tr('Оренда / міс'),
       value: formatPrice(animRent, currency),
-      sub: `${stats.occupiedCount} ${objectsWord(stats.occupiedCount)}`,
+      // Відсоток праворуч мусить казати, ВІД ЧОГО він: «84%» поруч із «1 обʼєкт»
+      // читалось як частка обʼєктів. Кількість зайнятих і так у плитці зайнятості.
+      sub: tr('від доходу'),
       part: income > 0 ? stats.totalRent / income : 0,
     } satisfies CardData] : []),
     ...(stats.totalUtils > 0 ? [{
       tone: 'amber',
       label: tr('Експлуатаційні / міс'),
       value: formatPrice(animUtils, currency),
-      sub: tr('від зайнятих'),
+      sub: tr('від доходу'),
       part: income > 0 ? stats.totalUtils / income : 0,
     } satisfies CardData] : []),
     ...(stats.occupiedUseful > 0 ? [{
       tone: 'purple',
       label: tr('Площа зайнятих'),
       value: tr('{0} м²', animOccupiedUseful.toLocaleString(locale())),
-      sub: stats.occupiedTotal > 0 ? tr('заг: {0} м²', stats.occupiedTotal.toLocaleString(locale())) : undefined,
+      sub: tr('з {0} м²', stats.totalUseful.toLocaleString(locale())),
       part: stats.totalUseful > 0 ? stats.occupiedUseful / stats.totalUseful : 0,
     } satisfies CardData] : []),
     ...(stats.totalUseful > 0 ? [{
       tone: 'teal',
       label: tr('Вся корисна площа'),
       value: tr('{0} м²', animTotalUseful.toLocaleString(locale())),
-      sub: stats.totalArea > 0 ? tr('заг: {0} м²', stats.totalArea.toLocaleString(locale())) : undefined,
+      sub: stats.totalArea > 0 ? tr('з {0} м² заг.', stats.totalArea.toLocaleString(locale())) : tr('від загальної'),
       part: stats.totalArea > 0 ? Math.min(1, stats.totalUseful / stats.totalArea) : 1,
     } satisfies CardData] : []),
     ...(stats.freeUseful > 0 ? [{
       tone: 'pink',
       label: tr('Вільна площа'),
       value: tr('{0} м²', animFree.toLocaleString(locale())),
-      sub: tr('{0} вільних', stats.freeCount),
+      sub: tr('з {0} м²', stats.totalUseful.toLocaleString(locale())),
       part: stats.totalUseful > 0 ? stats.freeUseful / stats.totalUseful : 0,
     } satisfies CardData] : []),
   ]

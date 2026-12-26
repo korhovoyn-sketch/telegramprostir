@@ -324,6 +324,7 @@ export default function DatabaseListScreen() {
       <FloatingButton
         ref={fabRef}
         variant="create"
+        tone="purple"
         compact
         raised
         hidden={fabHidden || showEmptyCta}

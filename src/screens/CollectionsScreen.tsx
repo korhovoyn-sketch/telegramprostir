@@ -435,6 +435,7 @@ function CollectionDetail({
       {/* Add button */}
       <FloatingButton
         variant="create"
+        tone="violet"
         compact
         hidden={fabHidden}
         icon={<IconPlus size={14} />}
@@ -723,6 +724,7 @@ export default function CollectionsScreen() {
       <FloatingButton
         ref={fabRef}
         variant="create"
+        tone="violet"
         compact
         raised
         hidden={fabHidden || showEmptyCta}

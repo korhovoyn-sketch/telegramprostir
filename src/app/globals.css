@@ -899,7 +899,7 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 .obj-price-v{display:flex;align-items:baseline;gap:1px;white-space:nowrap}
 .obj-body .obj-tot-v{color:var(--ok-fg)}
 .obj-unit{font-size:var(--fs-cap1);color:var(--t3);font-weight:var(--fw-semi)}
-.obj-body .obj-more{width:44px;height:44px;margin:-12px -12px -12px -6px}
+.obj-body .obj-more{width:44px;height:44px;margin:-12px -12px -12px -6px;position:relative}
 .obj-sum-note{font-size:var(--fs-cap2);color:var(--t3);white-space:nowrap;margin-top:2px}
 .obj-body .obj-ten-name{align-items:flex-start}
 .obj-body .obj-ten-name svg{margin-top:1px}
@@ -1569,6 +1569,39 @@ button.notif-i{width:100%;background:none;font:inherit;color:inherit;text-align:
    вона тепер спільна для всієї родини, див. `.fbtn` вище. Клас не прибрано,
    бо на нього спираються існуючі селектори і тести. */
 .fbtn.compact{height:46px;padding:0 var(--g6);min-width:0;font-size:var(--fs-foot)}
+
+/* ── Кнопка «створити»: кругле скло з кільцем світла ──
+   Прозоріша за решту скла (.14 темного): у ній лише плюс. Колір — тон ЕКРАНА
+   (`t-*`), а не рожева «наліпка», як було. Кільце світла біжить по обідку лише
+   поки кнопку жодного разу не натискали (`fresh`), далі лишається тихе
+   статичне світіння в тон. Лінза рідкого скла приходить сама: `.fbtn` у
+   LENS_SELECTOR, рецепт береться з backdrop-filter нижче. */
+.fbtn.fplus{left:auto;right:var(--g4);translate:none;width:52px;height:52px;padding:0;border:0;border-radius:var(--r-pill);
+  display:grid;place-items:center;color:var(--t1);cursor:pointer;-webkit-tap-highlight-color:transparent;
+  background:radial-gradient(80% 80% at 30% 22%,rgba(255,255,255,.2),rgba(255,255,255,.03) 60%),rgba(6,5,14,.14);
+  backdrop-filter:blur(10px) saturate(180%) brightness(.9);-webkit-backdrop-filter:blur(10px) saturate(180%) brightness(.9);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),inset 0 1px 0 rgba(255,255,255,.32),0 0 18px var(--fp-glow),0 8px 22px rgba(0,0,0,.28);
+  transition:translate .34s var(--ease-out),opacity .34s var(--ease-out),transform var(--dur-sm) var(--ease-spr)}
+.fbtn.fplus.t-blue{--fp-c:#9fc4ff;--fp-glow:rgba(90,140,255,.38)}
+.fbtn.fplus.t-purple{--fp-c:#dccaff;--fp-glow:rgba(162,123,255,.4)}
+.fbtn.fplus.t-violet{--fp-c:#ffc2d0;--fp-glow:rgba(255,111,143,.36)}
+.fbtn.fplus::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;
+  background:conic-gradient(from 0deg,transparent 0 62%,var(--fp-c) 80%,var(--t1) 86%,transparent 92%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:0}
+.fbtn.fplus.fresh::before{opacity:1;animation:fpSpin 3.2s linear infinite}
+@keyframes fpSpin{to{transform:rotate(1turn)}}
+.fbtn.fplus .ico{transition:transform .45s var(--ease-spr)}
+.fbtn.fplus:active{transform:scale(.9)}
+.fbtn.fplus:active .ico{transform:rotate(90deg)}
+.fbtn.fplus.fab-off{translate:0 calc(100% + 96px);opacity:0;pointer-events:none}
+.fplus-tip{position:absolute;right:calc(var(--g4) + 62px);bottom:calc(26px + var(--safe-bottom));z-index:var(--z-float);
+  font-size:var(--fs-cap1);font-weight:var(--fw-semi);color:var(--t1);white-space:nowrap;pointer-events:none;
+  padding:7px var(--g3);border-radius:var(--r-pill);background:rgba(6,5,14,.42);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:inset 0 1px 0 rgba(255,255,255,.12);
+  opacity:0;transform:translateX(8px);transition:opacity var(--dur-sm) var(--ease-out),transform var(--dur-sm) var(--ease-out)}
+.fplus-tip.raised{bottom:calc(92px + var(--safe-bottom))}
+.fplus-tip.on{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.fbtn.fplus.fresh::before{animation:none}}
 /* Ховається зсувом вниз на гортанні (варіант «б» — інакше пігулка на всю
    ширину закриває більше картки, ніж колишній кутовий .fab). Явний -50% у
    translate тримає горизонтальне центрування під час зсуву.
