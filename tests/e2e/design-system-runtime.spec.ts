@@ -171,7 +171,7 @@ test('радіуси й розміри шрифту — лише зі шкали
 
   await walkAll(browser, async (page, label) => {
     const res = await page.evaluate(() => {
-      const radii: { v: string; cls: string; parentR: number | null; pad: number | null }[] = []
+      const radii: { v: string; cls: string; parentR: number | null; pad: number | null; meter: boolean }[] = []
       const fonts: { v: number; cls: string; text: string }[] = []
       document.querySelectorAll('*').forEach((el) => {
         const cs = getComputedStyle(el)
@@ -196,7 +196,7 @@ test('радіуси й розміри шрифту — лише зі шкали
               if (Number.isFinite(pp)) pad = pp
             }
           }
-          radii.push({ v: r, cls, parentR, pad })
+          radii.push({ v: r, cls, parentR, pad, meter: !!el.closest('.dash-seg') })
         }
         const fs = parseFloat(cs.fontSize)
         // Тільки елементи з ВЛАСНИМ текстом: успадкований розмір перевіряти
@@ -234,7 +234,10 @@ test('радіуси й розміри шрифту — лише зі шкали
       const concentric = r.parentR !== null && r.pad !== null
         && RADII.has(r.parentR)
         && Math.abs(px - (r.parentR - r.pad)) < 0.51
-      const derived = concentric || exportPreview
+      // Сегмент шкали плитки статистики (`.dash-seg i`, ~6×20px) — ПОХІДНА
+      // геометрія, як колишня 3px-смуга `.dash-bar`: 2px округлює торці
+      // поділки, а будь-яке число зі шкали зробило б із неї пігулку.
+      const derived = concentric || exportPreview || r.meter
       if (!RADII.has(px) && !derived) badRadius.add(`${label}: ${r.v} на .${r.cls}`)
     }
     for (const f of res.fonts) {
