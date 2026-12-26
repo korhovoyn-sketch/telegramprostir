@@ -1,4 +1,13 @@
 {
+  "база": "database",
+  "бази": "databases",
+  "баз": "databases",
+  "людина має доступ": "person has access",
+  "людини мають доступ": "people have access",
+  "людей мають доступ": "people have access",
+  "Хто має доступ": "Who has access",
+  "Команда редагує, гості лише переглядають": "Team can edit, guests can only view",
+  "Учасник команди": "Team member",
   "PDF або Word, до {0} шт. по 20 МБ — можна перетягнути сюди": "PDF or Word, up to {0} files of 20 MB — or drag them here",
   " · {0} поверх": " · floor {0}",
   " та ще {0}": " and {0} more",

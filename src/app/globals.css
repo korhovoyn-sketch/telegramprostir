@@ -1122,6 +1122,18 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 .ps-count{font-size:var(--fs-cap2);font-weight:var(--fw-semi);color:var(--t3);background:var(--glass-2);border-radius:var(--r-pill);padding:1px var(--g1-5)}
 .photo-t.ps-tile{border:none;border-radius:var(--r-lg);box-shadow:var(--shadow-float)}
 
+/* «Хто має доступ» у картці-зведенні «Мої бази»: аватари орбітою праворуч
+   від суми (референс власника), тап — шит зі списком команди й гостей. */
+.dl-top{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--g3)}
+.ap-btn{display:flex;flex-direction:column;align-items:center;gap:var(--g1);flex-shrink:0;min-width:44px;min-height:44px;padding:0;background:none;border:none;color:var(--t3);font-family:inherit;cursor:pointer;transition:transform var(--dur-sm) var(--ease-out)}
+.ap-btn:active{transform:scale(.96);transition-duration:var(--dur-xs)}
+.ap-orbit{position:relative;width:108px;height:64px}
+.ap-av{position:absolute;display:flex;align-items:center;justify-content:center;border-radius:var(--r-pill);color:#06050e;font-weight:var(--fw-bold);box-shadow:0 0 0 2px rgba(6,5,14,.55),var(--shadow-float-sm);line-height:1}
+.ap-av-row{position:static;width:30px;height:30px;font-size:var(--fs-cap1);flex-shrink:0}
+.ap-cap{font-size:var(--fs-cap2);white-space:nowrap}
+.ap-cap b{color:var(--t1);font-weight:var(--fw-semi)}
+.ap-sub{display:block;font-size:var(--fs-cap1);color:var(--t3);overflow:hidden;text-overflow:ellipsis}
+
 /* ── INFO CARD ── */
 .info-card{margin:0 var(--g3) var(--g3);border-radius:var(--r-md);padding:var(--pad-card);display:flex;align-items:center;gap:11px}
 .info-ic{width:44px;height:44px;border-radius:var(--r-sm);background:rgba(125,30,235,.32);display:flex;align-items:center;justify-content:center;font-size:var(--fs-t3);flex-shrink:0;border:var(--bd)}
