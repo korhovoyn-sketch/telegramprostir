@@ -78,7 +78,7 @@ test('з експлуатаційними: у картці розкладка о
   await expect(page.locator('.ps-chips')).toContainText('Зарядка EV')
 })
 
-test('адреса, календар і гості — чипи-кнопки з зоною дотику 44px', async ({ page }) => {
+test('адреса, календар і гості — один рядок: адреса тягнеться, дії — іконки 44px', async ({ page }) => {
   await openWith(page, {
     name: 'Офіс 1', floor: '1', status: 'occupied', area_useful: 25, area_total: 27.75, rent_rate: 11.8919,
     tenant_name: 'ФОП Фіруз', lease_start_date: '2024-01-01', lease_end_date: '2026-12-31',
@@ -86,12 +86,35 @@ test('адреса, календар і гості — чипи-кнопки з 
   const acts = page.locator('.ps-acts > button')
   await expect(acts).toHaveCount(3)
   await expect(acts.nth(0)).toContainText('Дегтярівська 27-Т')
-  await expect(acts.nth(1)).toHaveText('Платежі')
   await expect(acts.nth(1)).toHaveAccessibleName('Календар платежів')
-  await expect(acts.nth(2)).toHaveText('Гості')
-  for (const h of await acts.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))) expect(h).toBeGreaterThanOrEqual(44)
+  await expect(acts.nth(2)).toHaveAccessibleName('Гості')
+  const boxes = await acts.evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((b) => ({ top: b.top, w: b.width, h: b.height })))
+  for (const b of boxes) expect(b.h).toBeGreaterThanOrEqual(44)
+  expect(new Set(boxes.map((b) => Math.round(b.top))).size, 'усі три — в одному рядку').toBe(1)
+  expect(boxes[1].w).toBeGreaterThanOrEqual(44)
+  expect(boxes[0].w, 'адреса забирає вільну ширину').toBeGreaterThan(boxes[1].w * 3)
   await acts.nth(1).click()
   await expect(page.getByText(/Календар платежів|Платежі —/).first()).toBeVisible({ timeout: 15_000 })
+})
+
+test('довга адреса обрізається трикрапкою і не виштовхує дії з рядка', async ({ page }) => {
+  await openWith(page, {
+    name: 'Офіс 1', floor: '1', status: 'occupied', area_useful: 25, rent_rate: 10,
+    address: 'м. Київ, вулиця Дегтярівська, будинок 27-Т, бізнес-центр «Рубін», корпус Б, вхід з двору',
+    tenant_name: 'ФОП Фіруз', lease_start_date: '2024-01-01', lease_end_date: '2026-12-31',
+  })
+  const acts = page.locator('.ps-acts > button')
+  await expect(acts).toHaveCount(3)
+  const r = await page.evaluate(() => {
+    const row = document.querySelector('.ps-acts')!.getBoundingClientRect()
+    const span = document.querySelector('.ps-act-addr span') as HTMLElement
+    const btns = [...document.querySelectorAll('.ps-acts > button')].map((b) => b.getBoundingClientRect())
+    return { clipped: span.scrollWidth > span.clientWidth, inside: btns.every((b) => b.right <= row.right + 0.5), tops: new Set(btns.map((b) => Math.round(b.top))).size }
+  })
+  expect(r.clipped, 'довга адреса мусить обрізатись, а не переносити рядок').toBe(true)
+  expect(r.inside, 'кнопки виїхали за край').toBe(true)
+  expect(r.tops).toBe(1)
+  await expect(acts.nth(0)).toHaveAccessibleName(/вхід з двору/)
 })
 
 test('на продаж: головна цифра — ціна продажу, без «/міс»', async ({ page }) => {
