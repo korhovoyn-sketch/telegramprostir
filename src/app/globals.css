@@ -334,25 +334,34 @@ body{
 .nav-wrap > .scr-wait{animation:none}
 .scr-wait .loader{animation:spin .8s linear infinite,navFade .2s ease .3s backwards}
 
+/* Меш і зерно (рішення власника, грудень 2026). Кожен екран лишає СВІЙ
+   градієнт — плями з тієї ж палітри лягають ПОВЕРХ нього (світліша зліва
+   знизу, сусідній тон праворуч, відсвіт угорі, тінь праворуч унизу для
+   глибини), тож колір і яскравість екрана не змінюються. Перший варіант на
+   «чистому» меші гасив малиновий і рожевий у бруд — тому не заміна, а шар.
+   Зерно — сіре (R=G=B=шум) з альфою 5%: світлий низ трохи темнішає, темний
+   верх трохи світлішає, а сходинки градієнта на OLED зникають. Статична
+   SVG-плитка 160px: растеризується раз, без анімації. */
+:root{--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 0 .05'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 /* ── BACKGROUNDS — reference: a rich multi-tone color field fills the
    lower ~70% of the screen and dissolves into black across the top
    quarter. Built as a vertical linear ramp (black → deep tone → bright
    tone) with 1-2 large soft radial accents for the second hue. ── */
 /* 1. Purple-blue: violet body, blue tint upper-right */
-.bg-purple{--bg-end:#7e58d6;background:radial-gradient(95% 75% at 85% 28%,rgba(55,80,255,.42) 0%,transparent 62%),radial-gradient(95% 60% at 22% 96%,rgba(200,135,255,.4) 0%,transparent 66%),linear-gradient(180deg,#050310 0%,#0c0726 24%,#2c1a68 48%,#5e40b8 72%,#7e58d6 100%)}
+.bg-purple{--bg-end:#7e58d6;background:var(--grain),radial-gradient(110% 55% at 0% 100%,rgba(122,86,216,0.55) 0%,transparent 62%),radial-gradient(85% 50% at 100% 62%,rgba(200,135,255,0.4) 0%,transparent 62%),radial-gradient(75% 40% at 90% 2%,rgba(55,80,255,0.34) 0%,transparent 60%),radial-gradient(70% 45% at 100% 100%,rgba(6,5,14,.38) 0%,transparent 70%),radial-gradient(95% 75% at 85% 28%,rgba(55,80,255,.42) 0%,transparent 62%),radial-gradient(95% 60% at 22% 96%,rgba(200,135,255,.4) 0%,transparent 66%),linear-gradient(180deg,#050310 0%,#0c0726 24%,#2c1a68 48%,#5e40b8 72%,#7e58d6 100%)}
 /* 2. Magenta-pink: pink body, violet lower edge */
-.bg-pink{--bg-end:#a846cc;background:radial-gradient(90% 60% at 68% 52%,rgba(255,120,210,.4) 0%,transparent 62%),linear-gradient(180deg,#0a0312 0%,#1c0a32 24%,#6e2696 50%,#c050b8 76%,#a846cc 100%)}
-.bg-green{--bg-end:#46b67d;background:radial-gradient(90% 65% at 78% 40%,rgba(90,60,220,.3) 0%,transparent 60%),linear-gradient(180deg,#030a07 0%,#08160e 26%,#1c5e40 54%,#369a68 78%,#46b67d 100%)}
+.bg-pink{--bg-end:#a846cc;background:var(--grain),radial-gradient(110% 55% at 0% 100%,rgba(184,76,196,0.55) 0%,transparent 62%),radial-gradient(85% 50% at 100% 62%,rgba(255,120,210,0.4) 0%,transparent 62%),radial-gradient(75% 40% at 90% 2%,rgba(106,48,200,0.34) 0%,transparent 60%),radial-gradient(70% 45% at 100% 100%,rgba(6,5,14,.38) 0%,transparent 70%),radial-gradient(90% 60% at 68% 52%,rgba(255,120,210,.4) 0%,transparent 62%),linear-gradient(180deg,#0a0312 0%,#1c0a32 24%,#6e2696 50%,#c050b8 76%,#a846cc 100%)}
+.bg-green{--bg-end:#46b67d;background:var(--grain),radial-gradient(110% 55% at 0% 100%,rgba(54,168,108,0.55) 0%,transparent 62%),radial-gradient(85% 50% at 100% 62%,rgba(42,184,176,0.4) 0%,transparent 62%),radial-gradient(75% 40% at 90% 2%,rgba(90,60,220,0.34) 0%,transparent 60%),radial-gradient(70% 45% at 100% 100%,rgba(6,5,14,.38) 0%,transparent 70%),radial-gradient(90% 65% at 78% 40%,rgba(90,60,220,.3) 0%,transparent 60%),linear-gradient(180deg,#030a07 0%,#08160e 26%,#1c5e40 54%,#369a68 78%,#46b67d 100%)}
 /* Blue-violet: property screens */
-.bg-blue{--bg-end:#5480dc;background:radial-gradient(90% 70% at 80% 30%,rgba(120,60,255,.36) 0%,transparent 62%),linear-gradient(180deg,#04060f 0%,#081032 26%,#1c3890 52%,#3a64c8 76%,#5480dc 100%)}
+.bg-blue{--bg-end:#5480dc;background:var(--grain),radial-gradient(110% 55% at 0% 100%,rgba(58,100,200,0.55) 0%,transparent 62%),radial-gradient(85% 50% at 100% 62%,rgba(24,150,190,0.4) 0%,transparent 62%),radial-gradient(75% 40% at 90% 2%,rgba(106,72,224,0.34) 0%,transparent 60%),radial-gradient(70% 45% at 100% 100%,rgba(6,5,14,.38) 0%,transparent 70%),radial-gradient(90% 70% at 80% 30%,rgba(120,60,255,.36) 0%,transparent 62%),linear-gradient(180deg,#04060f 0%,#081032 26%,#1c3890 52%,#3a64c8 76%,#5480dc 100%)}
 /* 5. Cyan-blue: bright cyan low-left, blue-violet upper field */
-.bg-cyan{--bg-end:#36a4cc;background:radial-gradient(85% 55% at 14% 94%,rgba(40,240,230,.5) 0%,transparent 60%),radial-gradient(90% 65% at 85% 50%,rgba(110,100,235,.34) 0%,transparent 62%),linear-gradient(180deg,#03050e 0%,#0a1232 28%,#22368a 54%,#2c6cb4 78%,#36a4cc 100%)}
+.bg-cyan{--bg-end:#36a4cc;background:var(--grain),radial-gradient(110% 55% at 0% 100%,rgba(44,124,192,0.55) 0%,transparent 62%),radial-gradient(85% 50% at 100% 62%,rgba(40,224,220,0.4) 0%,transparent 62%),radial-gradient(75% 40% at 90% 2%,rgba(110,100,235,0.34) 0%,transparent 60%),radial-gradient(70% 45% at 100% 100%,rgba(6,5,14,.38) 0%,transparent 70%),radial-gradient(85% 55% at 14% 94%,rgba(40,240,230,.5) 0%,transparent 60%),radial-gradient(90% 65% at 85% 50%,rgba(110,100,235,.34) 0%,transparent 62%),linear-gradient(180deg,#03050e 0%,#0a1232 28%,#22368a 54%,#2c6cb4 78%,#36a4cc 100%)}
 .bg-orange{--bg-end:#e08048;background:radial-gradient(85% 60% at 75% 55%,rgba(255,95,160,.32) 0%,transparent 62%),linear-gradient(180deg,#0c0504 0%,#1e0c06 26%,#7e3a1a 54%,#d4703a 80%,#e08048 100%)}
 /* 4. Rose-pink: muted rose-red body, warm tint upper-right */
-.bg-violet{--bg-end:#d2526f;background:radial-gradient(85% 60% at 78% 38%,rgba(160,70,55,.3) 0%,transparent 60%),linear-gradient(180deg,#0b0406 0%,#1e080e 26%,#74223c 54%,#c44464 80%,#d2526f 100%)}
+.bg-violet{--bg-end:#d2526f;background:var(--grain),radial-gradient(110% 55% at 0% 100%,rgba(200,68,102,0.55) 0%,transparent 62%),radial-gradient(85% 50% at 100% 62%,rgba(255,138,90,0.4) 0%,transparent 62%),radial-gradient(75% 40% at 90% 2%,rgba(138,42,122,0.34) 0%,transparent 60%),radial-gradient(70% 45% at 100% 100%,rgba(6,5,14,.38) 0%,transparent 70%),radial-gradient(85% 60% at 78% 38%,rgba(160,70,55,.3) 0%,transparent 60%),linear-gradient(180deg,#0b0406 0%,#1e080e 26%,#74223c 54%,#c44464 80%,#d2526f 100%)}
 /* 6. Teal-green: emerald, brightest at lower-right */
-.bg-teal{--bg-end:#44b87a;background:radial-gradient(90% 60% at 80% 88%,rgba(80,240,150,.42) 0%,transparent 64%),linear-gradient(180deg,#030a07 0%,#071510 26%,#1a5a3c 54%,#329864 80%,#44b87a 100%)}
-.bg-welcome{--bg-end:#6346bc;background:radial-gradient(95% 70% at 80% 35%,rgba(60,85,255,.32) 0%,transparent 62%),linear-gradient(180deg,#050310 0%,#0a0620 26%,#241555 52%,#4a3296 78%,#6346bc 100%)}
+.bg-teal{--bg-end:#44b87a;background:var(--grain),radial-gradient(110% 55% at 0% 100%,rgba(54,168,108,0.55) 0%,transparent 62%),radial-gradient(85% 50% at 100% 62%,rgba(42,184,176,0.4) 0%,transparent 62%),radial-gradient(75% 40% at 90% 2%,rgba(80,240,150,0.34) 0%,transparent 60%),radial-gradient(70% 45% at 100% 100%,rgba(6,5,14,.38) 0%,transparent 70%),radial-gradient(90% 60% at 80% 88%,rgba(80,240,150,.42) 0%,transparent 64%),linear-gradient(180deg,#030a07 0%,#071510 26%,#1a5a3c 54%,#329864 80%,#44b87a 100%)}
+.bg-welcome{--bg-end:#6346bc;background:var(--grain),radial-gradient(110% 55% at 0% 100%,rgba(90,60,176,0.55) 0%,transparent 62%),radial-gradient(85% 50% at 100% 62%,rgba(60,85,255,0.4) 0%,transparent 62%),radial-gradient(75% 40% at 90% 2%,rgba(154,106,232,0.34) 0%,transparent 60%),radial-gradient(70% 45% at 100% 100%,rgba(6,5,14,.38) 0%,transparent 70%),radial-gradient(95% 70% at 80% 35%,rgba(60,85,255,.32) 0%,transparent 62%),linear-gradient(180deg,#050310 0%,#0a0620 26%,#241555 52%,#4a3296 78%,#6346bc 100%)}
 .bg-success{--bg-end:#3cba82;background:radial-gradient(90% 60% at 75% 50%,rgba(70,190,240,.28) 0%,transparent 62%),linear-gradient(180deg,#030a08 0%,#06140f 26%,#176048 54%,#2c9e6e 80%,#3cba82 100%)}
 /* 3. Coral-red: red field, orange hint left, crimson right */
 .bg-error{--bg-end:#e05a56;background:radial-gradient(80% 55% at 18% 58%,rgba(255,150,70,.32) 0%,transparent 60%),radial-gradient(80% 60% at 88% 65%,rgba(255,45,105,.36) 0%,transparent 62%),linear-gradient(180deg,#0c0305 0%,#200608 26%,#84202a 54%,#d8524e 80%,#e05a56 100%)}
@@ -874,6 +883,43 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
   margin:-10px -12px -10px -2px;background:none;border:none;color:var(--t3);cursor:pointer;
   border-radius:var(--r-sm);transition:background .15s,color .15s}
 .obj-more:active{background:var(--glass-2);color:var(--t1)}
+/* Картка обʼєкта власника — іконка типу ліворуч, сума в шапці, строк договору
+   шкалою. Скоуп `.obj-body`: `.obj-hd`/`.obj-s` ще живуть у картках рієлтора й
+   гостя зі старою розкладкою. Повітря між рядками — 6px усередині блоку і 12px
+   між блоками; довгі назва й орендар переносяться (до двох рядків), а не
+   обрізаються, бо це саме те, по чому картку впізнають. */
+.obj-body{padding:var(--pad-card)}
+.obj-row{display:flex;align-items:flex-start;gap:var(--g3)}
+.obj-lead{width:44px;height:44px;flex-shrink:0;border-radius:var(--r-sm);display:flex;align-items:center;justify-content:center;
+  color:var(--tone,var(--t2));background:color-mix(in srgb,var(--tone,#fff) 20%,transparent)}
+.obj-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--g1-5)}
+.obj-body .obj-hd{padding:0;display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:start;column-gap:var(--g2)}
+.obj-body .obj-t{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;padding-top:1px}
+.obj-price{display:flex;flex-direction:column;align-items:flex-end;padding-top:1px}
+.obj-price-v{display:flex;align-items:baseline;gap:1px;white-space:nowrap}
+.obj-body .obj-tot-v{color:var(--ok-fg)}
+.obj-unit{font-size:var(--fs-cap1);color:var(--t3);font-weight:var(--fw-semi)}
+.obj-body .obj-more{width:44px;height:44px;margin:-12px -12px -12px -6px;position:relative}
+.obj-sum-note{font-size:var(--fs-cap2);color:var(--t3);white-space:nowrap;margin-top:2px}
+.obj-body .obj-ten-name{align-items:flex-start}
+.obj-body .obj-ten-name svg{margin-top:1px}
+.obj-body .obj-ten-name .obj-ell{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.obj-ell{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.obj-body .obj-s{margin-top:0;gap:var(--g1-5)}
+.obj-st{font-weight:var(--fw-semi)}
+.obj-st.free{color:var(--ok-fg)}.obj-st.occupied{color:var(--warn-fg)}.obj-st.for_sale{color:var(--info)}
+.obj-body .obj-met{padding:0;gap:var(--g1-5) var(--g4)}
+.obj-body .obj-mt{font-size:var(--fs-cap1)}
+.obj-lease{margin-top:var(--g3)}
+.obj-lease-bar{height:4px;border-radius:var(--r-pill);background:var(--glass-2);overflow:hidden}
+.obj-lease-bar i{display:block;height:100%;transform-origin:left;border-radius:inherit;background:linear-gradient(90deg,var(--info),var(--accent))}
+.obj-lease.lvl-soon .obj-lease-bar i{background:var(--warn)}
+.obj-lease.lvl-over .obj-lease-bar i{background:var(--err)}
+.obj-lease-d{display:flex;justify-content:space-between;align-items:baseline;gap:var(--g2);margin-top:var(--g1-5);font-size:var(--fs-cap2);color:var(--t3);font-variant-numeric:tabular-nums;white-space:nowrap}
+.obj-lease-d b,.obj-lease-line b{color:var(--t2);font-weight:var(--fw-semi)}
+.obj-lease.lvl-soon b,.obj-lease-line.lvl-soon b{color:var(--warn-fg)}
+.obj-lease.lvl-over b,.obj-lease-line.lvl-over b{color:var(--err-fg)}
+.obj-lease-line{margin-top:var(--g3);display:flex;align-items:center;gap:var(--g1-5);font-size:var(--fs-cap1);color:var(--t3);flex-wrap:wrap}
 
 /* Дії в рядку доступу (гості, команда). Окремий клас, а не `.obj-act-btn`:
    там 35px — СВІДОМИЙ виняток, бо над кнопками лежить тіло картки, яке
@@ -925,16 +971,32 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 .dash-panel::-webkit-scrollbar{display:none}
 /* Auto-width with a floor: a fixed 146px clipped big money values («₴149 99…»).
    The panel scrolls horizontally, so letting a card grow costs nothing. */
-.dash-card{flex-shrink:0;min-width:146px;max-width:240px;border-radius:var(--r-md);padding:14px 14px;scroll-snap-align:start;backdrop-filter:blur(28px) saturate(185%);-webkit-backdrop-filter:blur(28px) saturate(185%);border:.5px solid transparent;box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 4px 20px rgba(0,0,0,.18)}
-.dash-ic{margin-bottom:var(--g2-5);line-height:1}
+/* Плитка — 150px, без іконки: колір несе сегментна шкала. Скло прозоріше
+   за решту (.2 темного), бо в плитці лише цифра й шкала — читати крізь неї
+   нічого не заважає. Ширина може рости під довгу суму («₴149 999»). */
+.dash-card{flex-shrink:0;min-width:150px;max-width:240px;border-radius:var(--r-md);padding:var(--g3);scroll-snap-align:start;background:rgba(6,5,14,.2);backdrop-filter:blur(16px) saturate(170%);-webkit-backdrop-filter:blur(16px) saturate(170%);border:.5px solid transparent;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 8px 24px rgba(0,0,0,.14)}
+.dash-card.t-blue{--a:#2a2fd6;--z:#9fe3ff;--glow:rgba(110,200,255,.85)}
+.dash-card.t-green{--a:#0d7a44;--z:#b6ffcf;--glow:rgba(90,240,150,.85)}
+.dash-card.t-amber{--a:#b34a00;--z:#ffe1a6;--glow:rgba(255,180,60,.85)}
+.dash-card.t-purple{--a:#4a1fc9;--z:#e2d3ff;--glow:rgba(170,130,255,.85)}
+.dash-card.t-teal{--a:#056b66;--z:#b8fff4;--glow:rgba(60,230,200,.85)}
+.dash-card.t-pink{--a:#a3125c;--z:#ffd0e8;--glow:rgba(255,110,180,.85)}
+/* Dash label — Caption 2 Semibold, sentence case */
+.dash-l{font-size:var(--fs-cap2);color:var(--t2);font-weight:var(--fw-semi);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* Dash number — Title 3 Bold */
-.dash-n{font-size:var(--fs-t3);font-weight:var(--fw-bold);color:var(--t1);letter-spacing:-.04em;line-height:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dash-bar{height:3px;background:rgba(255,255,255,.1);border-radius:var(--r-pill);margin:var(--g2) 0 5px;overflow:hidden}
-.dash-bar-fill{height:100%;border-radius:var(--r-pill)}
-/* Dash label — Caption 2 uppercase */
-.dash-l{font-size:var(--fs-cap2);color:var(--t3);font-weight:var(--fw-semi);text-transform:uppercase;letter-spacing:.06em;line-height:1.2}
+.dash-n{font-size:var(--fs-t3);font-weight:var(--fw-bold);color:var(--t1);letter-spacing:-.04em;line-height:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:var(--g1) 0 var(--g2)}
+.dash-seg{--d:0ms;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;height:20px}
+.dash-seg i{--k:0;--m:100;position:relative;border-radius:2px;background:var(--glass-2);overflow:hidden}
+.dash-seg i.on{background:var(--z);background:color-mix(in oklab,var(--z) calc(var(--m) * 1%),var(--a));animation:segLit .5s var(--ease-out) backwards;animation-delay:calc(var(--k) * 28ms + var(--d))}
+.dash-seg i.tip{box-shadow:0 0 10px var(--glow)}
+.dash-seg i.on::after{content:"";position:absolute;inset:0;background:color-mix(in oklab,var(--z) 70%,#fff);opacity:0;animation:segWave 2.6s ease-in-out infinite;animation-delay:calc(var(--k) * 45ms + var(--d) + 900ms)}
+@keyframes segLit{0%{opacity:0;transform:scaleY(.4)}60%{opacity:1;transform:scaleY(1.15)}100%{opacity:1;transform:scaleY(1)}}
+@keyframes segWave{0%,100%{opacity:0}18%{opacity:.85}36%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.dash-seg i.on{animation:none}.dash-seg i.on::after{animation:none}}
+.dash-ft{display:flex;justify-content:space-between;align-items:baseline;gap:var(--g1-5);margin-top:7px}
 /* Dash subtext — Caption 2 */
-.dash-sub{font-size:var(--fs-cap2);color:var(--t4);margin-top:3px;line-height:var(--lh-snug)}
+.dash-sub{font-size:var(--fs-cap2);color:var(--t3);line-height:var(--lh-snug);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dash-pct{font-size:var(--fs-cap2);font-weight:var(--fw-bold);color:var(--z);font-variant-numeric:tabular-nums;flex-shrink:0}
 
 /* ── OBJ HERO ── */
 .obj-hero{height:min(184px,27vh);position:relative;background:linear-gradient(145deg,#152d52,#2563a8);display:flex;align-items:center;justify-content:center}
@@ -1507,6 +1569,46 @@ button.notif-i{width:100%;background:none;font:inherit;color:inherit;text-align:
    вона тепер спільна для всієї родини, див. `.fbtn` вище. Клас не прибрано,
    бо на нього спираються існуючі селектори і тести. */
 .fbtn.compact{height:46px;padding:0 var(--g6);min-width:0;font-size:var(--fs-foot)}
+
+/* ── Кнопка «створити»: кругле скло з кільцем світла ──
+   Прозоріша за решту скла (.14 темного): у ній лише плюс. Колір — тон ЕКРАНА
+   (`t-*`), а не рожева «наліпка», як було. Кільце світла біжить по обідку лише
+   поки кнопку жодного разу не натискали (`fresh`), далі лишається тихе
+   статичне світіння в тон. Лінза рідкого скла приходить сама: `.fbtn` у
+   LENS_SELECTOR, рецепт береться з backdrop-filter нижче. */
+.fbtn.fplus{left:auto;right:var(--g4);translate:none;width:52px;height:52px;padding:0;border:0;border-radius:var(--r-pill);
+  display:grid;place-items:center;color:var(--t1);cursor:pointer;-webkit-tap-highlight-color:transparent;
+  background:radial-gradient(80% 80% at 30% 22%,rgba(255,255,255,.2),rgba(255,255,255,.03) 60%),rgba(6,5,14,.14);
+  backdrop-filter:blur(10px) saturate(180%) brightness(.9);-webkit-backdrop-filter:blur(10px) saturate(180%) brightness(.9);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),inset 0 1px 0 rgba(255,255,255,.32),0 0 18px var(--fp-glow),0 8px 22px rgba(0,0,0,.28);
+  transition:translate .34s var(--ease-out),opacity .34s var(--ease-out),transform var(--dur-sm) var(--ease-spr)}
+.fbtn.fplus.t-blue{--fp-c:#9fc4ff;--fp-glow:rgba(90,140,255,.38)}
+.fbtn.fplus.t-purple{--fp-c:#dccaff;--fp-glow:rgba(162,123,255,.4)}
+.fbtn.fplus.t-violet{--fp-c:#ffc2d0;--fp-glow:rgba(255,111,143,.36)}
+.fbtn.fplus::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;
+  background:conic-gradient(from 0deg,transparent 0 62%,var(--fp-c) 80%,var(--t1) 86%,transparent 92%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:0}
+.fbtn.fplus.fresh::before{opacity:1;animation:fpSpin 3.2s linear infinite}
+@keyframes fpSpin{to{transform:rotate(1turn)}}
+.fbtn.fplus .ico{transition:transform .45s var(--ease-spr)}
+.fbtn.fplus:active{transform:scale(.9)}
+.fbtn.fplus:active .ico{transform:rotate(90deg)}
+.fbtn.fplus.fab-off{translate:0 calc(100% + 96px);opacity:0;pointer-events:none}
+.fplus-tip{position:absolute;right:calc(var(--g4) + 62px);bottom:calc(26px + var(--safe-bottom));z-index:var(--z-float);
+  font-size:var(--fs-cap1);font-weight:var(--fw-semi);color:var(--t1);white-space:nowrap;pointer-events:none;
+  padding:7px var(--g3);border-radius:var(--r-pill);background:rgba(6,5,14,.42);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:inset 0 1px 0 rgba(255,255,255,.12);
+  opacity:0;transform:translateX(8px);transition:opacity var(--dur-sm) var(--ease-out),transform var(--dur-sm) var(--ease-out)}
+.fplus-tip.raised{bottom:calc(92px + var(--safe-bottom))}
+.fplus-tip.on{opacity:1;transform:none}
+/* Порожній список: плаваюча «створити» схована (дія вже в потоці), тож
+   пульсує САМА кнопка порожнього стану — це і є «перша дія» екрана. */
+.mbtn-flow.cta-pulse{position:relative}
+.mbtn-flow.cta-pulse::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--ok) 70%,transparent);animation:ctaPulse 2.8s var(--ease-out) infinite}
+@keyframes ctaPulse{0%{opacity:.9;transform:scale(1)}70%,100%{opacity:0;transform:scale(1.12,1.35)}}
+@media (prefers-reduced-motion:reduce){.mbtn-flow.cta-pulse::after{animation:none;opacity:0}}
+@media (prefers-reduced-motion:reduce){.fbtn.fplus.fresh::before{animation:none}}
 /* Ховається зсувом вниз на гортанні (варіант «б» — інакше пігулка на всю
    ширину закриває більше картки, ніж колишній кутовий .fab). Явний -50% у
    translate тримає горизонтальне центрування під час зсуву.

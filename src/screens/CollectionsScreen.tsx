@@ -435,6 +435,7 @@ function CollectionDetail({
       {/* Add button */}
       <FloatingButton
         variant="create"
+        tone="violet"
         compact
         hidden={fabHidden}
         icon={<IconPlus size={14} />}
@@ -697,7 +698,7 @@ export default function CollectionsScreen() {
             <div className="empty-h">{tr('Немає підбірок')}</div>
             <div className="empty-s">{tr('Створи першу підбірку обʼєктів для клієнта')}</div>
             <button
-              className={`mbtn success mbtn-flow${creating ? ' is-loading' : ''}`}
+              className={`mbtn success mbtn-flow cta-pulse${creating ? ' is-loading' : ''}`}
               disabled={creating}
               aria-busy={creating}
               onClick={createCollection}
@@ -723,6 +724,7 @@ export default function CollectionsScreen() {
       <FloatingButton
         ref={fabRef}
         variant="create"
+        tone="violet"
         compact
         raised
         hidden={fabHidden || showEmptyCta}

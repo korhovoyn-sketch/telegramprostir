@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, useMemo, useRef } from 'react'
+import { useEffect, useState, useMemo, useRef, type CSSProperties } from 'react'
 import { useAppStore, useAppSlice } from '@/store/appStore'
 import { recordDbView } from '@/lib/viewTracking'
 import RetryState from '@/components/ui/RetryState'
@@ -19,10 +19,11 @@ import SkeletonLoader from '@/components/ui/SkeletonLoader'
 import ActionSheet from '@/components/ui/ActionSheet'
 import { useLatch } from '@/lib/useLatch'
 import Collapsible from '@/components/ui/Collapsible'
-import { IconCheck, IconPlus, IconDots, IconPhoto, IconChevronUp, IconChevronDown, IconBuilding, IconRuler, IconParking, IconCalendar, IconActivity, IconCurrencyDollar, IconEdit, IconCopy, IconUser, IconUsers, IconFile, IconLayers, IconLayoutGrid, IconChartBar, IconKey, IconFileExport, IconCircleCheck, IconAdjustments, IconTrash, IconChevronRight, IconFolder, IconInbox, IconArchive, IconClock, IconSearch } from '@/components/Icons'
+import LeaseTrack from '@/components/ui/LeaseTrack'
+import { IconCheck, IconPlus, IconDots, IconPhoto, IconChevronUp, IconChevronDown, IconBuilding, IconBuildingSkyscraper, IconRuler, IconParking, IconCalendar, IconActivity, IconCurrencyDollar, IconEdit, IconCopy, IconUser, IconUsers, IconFile, IconLayers, IconLayoutGrid, IconChartBar, IconKey, IconFileExport, IconCircleCheck, IconAdjustments, IconTrash, IconChevronRight, IconFolder, IconInbox, IconArchive, IconClock, IconSearch } from '@/components/Icons'
 import DatabaseStatsPanel from '@/components/ui/DatabaseStatsPanel'
 import FloatingButton from '@/components/ui/FloatingButton'
-import { overridesLandlord, pluralUk, formatPrice, monthlyRent, calcRentUtils, basisArea, areaPair, hasArea, listedArea, floorSortKey, computedRentUnit, rentUnitLabel, objectsWord, DB_TYPE_LABELS, formatLeasePeriod, STATUS_COLORS, matchesQuery } from '@/lib/utils'
+import { overridesLandlord, pluralUk, formatPrice, monthlyRent, calcRentUtils, basisArea, areaPair, hasArea, listedArea, floorSortKey, computedRentUnit, rentUnitLabel, objectsWord, DB_TYPE_LABELS, STATUS_COLORS, STATUS_LABELS, matchesQuery } from '@/lib/utils'
 import { supabase } from '@/lib/supabase'
 import type { Database, Property, PropertyStatus } from '@/types'
 import CoachMark from '@/components/ui/CoachMark'
@@ -565,99 +566,83 @@ export default function DatabaseObjectsScreen() {
             </div>
           </div>
         ) : (
-          <div style={selectMode ? { flex: 1, minWidth: 0 } : undefined}>
-            <div className="obj-hd">
-              <div style={{ minWidth: 0, flex: 1 }}>
-                <div className="obj-t" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {p.name}
+          <div className="obj-body" style={selectMode ? { flex: 1, minWidth: 0 } : undefined}>
+            <div className="obj-row">
+              {/* Іконка типу, тонована статусом: список читається як каталог, а
+                  колір дає статус ще до того, як прочитано слово. */}
+              <span className="obj-lead" style={{ '--tone': STATUS_COLORS[p.status].color } as CSSProperties} aria-hidden="true">
+                {db?.type === 'parking' ? <IconParking size={20} /> : <IconBuildingSkyscraper size={20} />}
+              </span>
+              <div className="obj-main">
+                <div className="obj-hd">
+                  <div className="obj-t" title={p.name}>{p.name}</div>
+                  {p.status === 'for_sale' && (p.sale_price ?? 0) > 0 ? (
+                    <div className="obj-price">
+                      <div className="obj-price-v"><span className="obj-tot-v">{formatPrice(p.sale_price!, user?.currency)}</span></div>
+                    </div>
+                  ) : dispVal > 0 && (
+                    <div className="obj-price">
+                      <div className="obj-price-v">
+                        <span className="obj-tot-v">{formatPrice(dispVal, user?.currency)}</span>
+                        <span className="obj-unit">{dispUnit}</span>
+                      </div>
+                      {/* Що входить у суму — колись це казав окремий підвал картки. */}
+                      {!isDaily && utils > 0 && (
+                        <div className="obj-sum-note">{rent > 0 ? tr('з експлуатаційними') : tr('експлуатаційні')}</div>
+                      )}
+                    </div>
+                  )}
+                  {!selectMode && !reorderMode && (
+                    <button
+                      className="obj-more"
+                      aria-label={tr('Дії з обʼєктом «{0}»', p.name)}
+                      onClick={(e) => { e.stopPropagation(); hapticSelection(); setActionsFor(p) }}
+                    >
+                      <IconDots size={18} />
+                    </button>
+                  )}
                 </div>
-                {/* Один рядок фактів: поверх · площа — компактно, без розсипаної сітки */}
+                {p.status === 'occupied' && p.tenant_name?.trim() && (
+                  <div className="obj-ten-name">
+                    <IconUser size={14} color="var(--accent)" />
+                    <span className="obj-ell">{p.tenant_name}</span>
+                  </div>
+                )}
                 <div className="obj-s">
-                  {p.floor && <><IconBuilding size={14} color="var(--t3)" /><span>{tr('{0} поверх', p.floor)}</span></>}
+                  <span className={`obj-st ${p.status}`}>{STATUS_LABELS()[p.status]}</span>
+                  {p.floor && <><span className="obj-s-sep">·</span><IconLayers size={14} color="var(--t3)" /><span>{tr('{0} поверх', p.floor)}</span></>}
                   {areaPair(p.area_useful, p.area_total) && <>
-                    {p.floor && <span className="obj-s-sep">·</span>}
+                    <span className="obj-s-sep">·</span>
                     <IconRuler size={14} color="var(--t3)" /><span>{areaPair(p.area_useful, p.area_total)} {tr('м²')}</span>
                   </>}
                 </div>
-              </div>
-              {/* Бейдж і «⋯» — РЯДКОМ. Колонку пробував і відкинув ЗА ЗАМІРОМ:
-                  вона прибирає перенос фактів, але робить шапку 87px замість 65
-                  на КОЖНІЙ картці, тож виграш падає з −56 до −34px. У рядку
-                  платять лише картки з довшими фактами (там факти йдуть у два
-                  рядки), і навіть вони лишаються на 36px нижчими за старі. */}
-              <div className="obj-hd-r">
-                <StatusBadge status={p.status} />
-                {!selectMode && !reorderMode && (
-                  <button
-                    className="obj-more"
-                    aria-label={tr('Дії з обʼєктом «{0}»', p.name)}
-                    onClick={(e) => { e.stopPropagation(); hapticSelection(); setActionsFor(p) }}
-                  >
-                    <IconDots size={18} />
-                  </button>
+                {(p.has_parking || (p.photos?.length ?? 0) > 0 || ownLandlord) && (
+                  <div className="obj-met">
+                    {/* Орендодавець — ЛИШЕ коли обʼєкт перевизначає базу: спільний
+                        дав би той самий рядок на кожній картці. */}
+                    {ownLandlord && (
+                      <div className="obj-mt" style={{ minWidth: 0 }}>
+                        <IconKey size={14} color="var(--t3)" />
+                        <span className="obj-ell">{ownLandlord}</span>
+                      </div>
+                    )}
+                    {p.has_parking && (
+                      <div className="obj-mt">
+                        <IconParking size={14} color="var(--t3)" />
+                        <span>{p.parking_spaces} {pluralUk(p.parking_spaces, tr('місце'), tr('місця'), tr('місць'))}</span>
+                      </div>
+                    )}
+                    {(p.photos?.length ?? 0) > 0 && (
+                      <div className="obj-mt">
+                        <IconPhoto size={14} />
+                        <span>{p.photos!.length}</span>
+                      </div>
+                    )}
+                  </div>
                 )}
               </div>
             </div>
-
-            {/* Зайнятий обʼєкт: хто орендує і до якого терміну — ключова інформація картки */}
-            {p.status === 'occupied' && (p.tenant_name?.trim() || formatLeasePeriod(p.lease_start_date, p.lease_end_date)) && (
-              <div className="obj-ten">
-                {p.tenant_name?.trim() && (
-                  <div className="obj-ten-name">
-                    <IconUser size={14} color="var(--accent)" />
-                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.tenant_name}</span>
-                  </div>
-                )}
-                {formatLeasePeriod(p.lease_start_date, p.lease_end_date) && (
-                  <div className="obj-ten-lease">
-                    <IconCalendar size={14} color="var(--t3)" />
-                    <span>{formatLeasePeriod(p.lease_start_date, p.lease_end_date)}</span>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Другорядні позначки — лише коли є що показати */}
-            {(p.has_parking || (p.photos?.length ?? 0) > 0 || ownLandlord) && (
-              <div className="obj-met">
-                {/* Орендодавець на картці — ЛИШЕ коли обʼєкт перевизначає базу.
-                    Спільний на всю базу дав би той самий рядок на кожній
-                    картці, яку щойно спеціально схудли на 56px. */}
-                {ownLandlord && (
-                  <div className="obj-mt" style={{ minWidth: 0 }}>
-                    {/* Не будиночок: він уже означає поверх у цій самій картці. */}
-                    <IconKey size={14} color="var(--t3)" />
-                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{ownLandlord}</span>
-                  </div>
-                )}
-                {p.has_parking && (
-                  <div className="obj-mt">
-                    <IconParking size={14} color="var(--t3)" />
-                    <span>{p.parking_spaces} {pluralUk(p.parking_spaces, tr('місце'), tr('місця'), tr('місць'))}</span>
-                  </div>
-                )}
-                {(p.photos?.length ?? 0) > 0 && (
-                  <div className="obj-mt">
-                    <IconPhoto size={14} />
-                    <span>{p.photos!.length}</span>
-                  </div>
-                )}
-              </div>
-            )}
-            {dispVal > 0 && (
-              <div className="obj-tot">
-                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}>
-                  <span style={{ width: 22, height: 22, borderRadius: 'var(--r-xs)', background: 'var(--ok-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                    <IconCurrencyDollar size={12} color="var(--ok-fg)" />
-                  </span>
-                  <div>
-                    <div className="obj-tot-l">{isDaily ? tr('За добу') : tr('На місяць')}</div>
-                    <div className="obj-tot-sub">{isDaily ? tr('подобово') : rent > 0 && utils > 0 ? tr('оренда + експлуатаційні') : rent > 0 ? tr('оренда') : tr('експлуатаційні')}</div>
-                  </div>
-                </div>
-                <div className="obj-tot-v">{formatPrice(dispVal, user?.currency)}</div>
-              </div>
-            )}
+            {p.status === 'occupied' && <LeaseTrack start={p.lease_start_date} end={p.lease_end_date} />}
           </div>
         )}
       </div>
@@ -801,7 +786,7 @@ export default function DatabaseObjectsScreen() {
             <div className="empty-s">{isOwner ? tr('Додай перший обʼєкт, щоб почати облік') : tr('У цій базі поки немає обʼєктів')}</div>
             {isOwner && (
               <button
-                className="mbtn success mbtn-flow"
+                className="mbtn success mbtn-flow cta-pulse"
                 onClick={() => navigate('property-form', { dbId: screenParams.dbId })}
               >
                 {tr('Додати перший обʼєкт')}
@@ -904,6 +889,7 @@ export default function DatabaseObjectsScreen() {
         <FloatingButton
           ref={fabRef}
           variant="create"
+        tone="blue"
           compact
           raised
           // Порожня база вже має свою дію в потоці — друга така сама кнопка

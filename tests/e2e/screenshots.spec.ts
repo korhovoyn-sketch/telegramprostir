@@ -66,7 +66,7 @@ async function snap(page: Page, name: string, nav: () => Promise<void>, extraMas
   await expect(page).toHaveScreenshot(`${name}.png`, {
     // Смуга заповненості — єдиний елемент, чия ширина залежить від даних, які
     // цей екран рахує наживо.
-    mask: [page.locator('.dash-bar-fill'), ...extraMask],
+    mask: [page.locator('.dash-seg'), ...extraMask],
   })
 }
 

@@ -278,7 +278,7 @@ export default function DatabaseListScreen() {
             <div className="empty-h">{tr('Немає баз')}</div>
             <div className="empty-s">{tr('Створи першу базу обʼєктів')}</div>
             <button
-              className="mbtn success mbtn-flow"
+              className="mbtn success mbtn-flow cta-pulse"
               onClick={() => { hapticImpact('light'); navigate('create-db') }}
             >
               {tr('Створити першу базу')}
@@ -324,6 +324,7 @@ export default function DatabaseListScreen() {
       <FloatingButton
         ref={fabRef}
         variant="create"
+        tone="purple"
         compact
         raised
         hidden={fabHidden || showEmptyCta}

@@ -1,8 +1,7 @@
 'use client'
 
-import { useEffect, useRef, useState, useMemo, type ReactNode } from 'react'
-import { monthlyRent, calcRentUtils, basisArea, formatPrice, objectsWord } from '@/lib/utils'
-import { IconActivity, IconCurrencyDollar, IconBolt, IconRuler, IconLayers, IconCircleCheck } from '@/components/Icons'
+import { useEffect, useRef, useState, useMemo, type CSSProperties } from 'react'
+import { monthlyRent, calcRentUtils, basisArea, formatPrice } from '@/lib/utils'
 import { prefersReducedMotion } from '@/lib/motion'
 import type { Property } from '@/types'
 import { locale, tr } from '@/lib/i18n'
@@ -22,16 +21,20 @@ interface Props {
   dbType?: string | null
 }
 
+/** Тон шкали плитки: пара «глибокий → світлий» живе в CSS (`.dash-card.t-*`),
+ *  бо кольори — це токени дизайну, а не дані компонента. */
+type Tone = 'blue' | 'green' | 'amber' | 'purple' | 'teal' | 'pink'
+
 interface CardData {
-  icon: ReactNode
+  tone: Tone
   label: string
   value: string
   sub?: string
-  accentBg: string
-  accentBorder: string
-  bar?: number
-  barColor?: string
+  /** Частка 0…1, яку показує сегментна шкала. */
+  part: number
 }
+
+const SEGMENTS = 18
 
 function useCountUp(target: number, duration = 620): number {
   // З вимкненим рухом стартуємо ВІДРАЗУ з цілі, а не з нуля: інакше лишався б
@@ -70,56 +73,29 @@ function useCountUp(target: number, duration = 620): number {
 }
 
 /**
- * Кольорова плитка під іконку. Сама іконка — з єдиної бібліотеки Icons.tsx:
- * раніше панель тримала ВЛАСНИЙ набір SVG-шляхів (інша геометрія, інша товщина
- * обведення 2.5), і дашборд читався як третій стиль поруч із картками й
- * модалками.
+ * Сегментна шкала замість іконки: колір несе сама шкала, тож шість плиток
+ * розрізняються без шести гліфів. Тон іде від глибокого до світлого вздовж
+ * засвічених сегментів, кінчик світиться, а після заповнення по них раз на
+ * кілька секунд пробігає світліша хвиля (лише `opacity` псевдоелемента —
+ * композитор, без перемальовування).
  */
-function GradientIcon({ from, to, glow, children }: {
-  from: string
-  to: string
-  glow: string
-  children: ReactNode
-}) {
+function SegBar({ part, label, delay }: { part: number; label: string; delay: number }) {
+  const pct = Math.round(Math.min(1, Math.max(0, part)) * 100)
+  const on = pct > 0 ? Math.max(1, Math.round((pct / 100) * SEGMENTS)) : 0
   return (
-    <div style={{
-      width: 32,
-      height: 32,
-      borderRadius: 'var(--r-xs)',
-      background: `linear-gradient(135deg, ${from}, ${to})`,
-      boxShadow: `0 4px 12px ${glow}, inset 0 1px 0 rgba(255,255,255,.28)`,
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      flexShrink: 0,
-    }}>
-      {children}
+    <div className="dash-seg" role="img" aria-label={tr('{0}: {1}%', label, pct)} style={{ '--d': `${delay}ms` } as CSSProperties}>
+      {Array.from({ length: SEGMENTS }, (_, k) => (
+        <i
+          key={k}
+          className={k < on ? (k === on - 1 ? 'on tip' : 'on') : undefined}
+          style={k < on ? { '--k': k, '--m': on > 1 ? Math.round((k / (on - 1)) * 100) : 100 } as CSSProperties : undefined}
+        />
+      ))}
     </div>
   )
 }
 
-const CHIP = 'rgba(255,255,255,.95)'
-
-const ICON_ACTIVITY = (
-  <GradientIcon from="#4F8EF7" to="#7AB3FF" glow="rgba(79,142,247,.42)"><IconActivity size={16} color={CHIP} /></GradientIcon>
-)
-const ICON_DOLLAR = (
-  <GradientIcon from="#2CC459" to="#4ADB7A" glow="rgba(44,196,89,.42)"><IconCurrencyDollar size={16} color={CHIP} /></GradientIcon>
-)
-const ICON_ZAP = (
-  <GradientIcon from="#FF9500" to="#FFB340" glow="rgba(255,149,0,.42)"><IconBolt size={16} color={CHIP} /></GradientIcon>
-)
-const ICON_EXPAND = (
-  <GradientIcon from="#A855F7" to="#C084FC" glow="rgba(168,85,247,.42)"><IconRuler size={16} color={CHIP} /></GradientIcon>
-)
-const ICON_LAYERS = (
-  <GradientIcon from="#6366F1" to="#818CF8" glow="rgba(99,102,241,.42)"><IconLayers size={16} color={CHIP} /></GradientIcon>
-)
-const ICON_CHECK = (
-  <GradientIcon from="#06B6D4" to="#22D3EE" glow="rgba(6,182,212,.42)"><IconCircleCheck size={16} color={CHIP} /></GradientIcon>
-)
-
-function StatCard({ icon, label, value, sub, accentBg, accentBorder, bar, barColor, delay }: CardData & { delay: number }) {
+function StatCard({ tone, label, value, sub, part, delay }: CardData & { delay: number }) {
   const [on, setOn] = useState(false)
 
   useEffect(() => {
@@ -127,35 +103,23 @@ function StatCard({ icon, label, value, sub, accentBg, accentBorder, bar, barCol
     return () => clearTimeout(t)
   }, [delay])
 
+  const pct = Math.round(Math.min(1, Math.max(0, part)) * 100)
   return (
     <div
-      className="dash-card"
+      className={`dash-card t-${tone}`}
       style={{
-        background: accentBg,
-        borderColor: accentBorder,
         opacity: on ? 1 : 0,
         transform: on ? 'translateY(0) scale(1)' : 'translateY(12px) scale(0.96)',
         transition: 'opacity .38s ease, transform .42s cubic-bezier(.16,1,.3,1)',
       }}
     >
-      <div className="dash-ic">{icon}</div>
-      <div className="dash-n">{value}</div>
-      {bar !== undefined ? (
-        <div className="dash-bar">
-          <div
-            className="dash-bar-fill"
-            style={{
-              width: on ? `${Math.round(bar * 100)}%` : '0%',
-              background: barColor ?? 'var(--t2)',
-              transition: 'width .9s cubic-bezier(.16,1,.3,1)',
-            }}
-          />
-        </div>
-      ) : (
-        <div style={{ height: 6 }} />
-      )}
       <div className="dash-l">{label}</div>
-      {sub && <div className="dash-sub">{sub}</div>}
+      <div className="dash-n">{value}</div>
+      <SegBar part={part} label={label} delay={delay} />
+      <div className="dash-ft">
+        <span className="dash-sub">{sub}</span>
+        <span className="dash-pct">{pct}%</span>
+      </div>
     </div>
   )
 }
@@ -180,7 +144,6 @@ export default function DatabaseStatsPanel({ properties, currency = 'USD', dbTyp
       ).utils, 0)
 
     const occupiedUseful = occupied.reduce((sum, p) => sum + (p.area_useful ?? 0), 0)
-    const occupiedTotal = occupied.reduce((sum, p) => sum + (p.area_total ?? 0), 0)
     const totalUseful = properties.reduce((sum, p) => sum + (p.area_useful ?? 0), 0)
     const totalArea = properties.reduce((sum, p) => sum + (p.area_total ?? 0), 0)
     const freeUseful = free.reduce((sum, p) => sum + (p.area_useful ?? 0), 0)
@@ -193,7 +156,6 @@ export default function DatabaseStatsPanel({ properties, currency = 'USD', dbTyp
       totalRent,
       totalUtils,
       occupiedUseful: Math.round(occupiedUseful),
-      occupiedTotal: Math.round(occupiedTotal),
       totalUseful: Math.round(totalUseful),
       totalArea: Math.round(totalArea),
       freeUseful: Math.round(freeUseful),
@@ -209,58 +171,53 @@ export default function DatabaseStatsPanel({ properties, currency = 'USD', dbTyp
 
   if (properties.length === 0) return null
 
+  const income = stats.totalRent + stats.totalUtils
   const cards: CardData[] = [
     {
-      icon: ICON_ACTIVITY,
+      tone: 'blue',
       label: tr('Зайнятість'),
       value: `${stats.occupiedCount} / ${stats.total}`,
       sub: stats.forSaleCount > 0
-        ? tr('{0}% · {1} на продаж', Math.round(stats.ratio * 100), stats.forSaleCount)
-        : tr('{0}% заповнено', Math.round(stats.ratio * 100)),
-      accentBg: 'var(--dv-blue-bg)',
-      accentBorder: 'var(--dv-blue-bd)',
-      bar: stats.ratio,
-      barColor: 'var(--dv-blue)',
+        ? tr('{0} на продаж', stats.forSaleCount)
+        : tr('{0} вільних', stats.freeCount),
+      part: stats.ratio,
     },
     ...(stats.totalRent > 0 ? [{
-      icon: ICON_DOLLAR,
+      tone: 'green',
       label: tr('Оренда / міс'),
       value: formatPrice(animRent, currency),
-      sub: `${stats.occupiedCount} ${objectsWord(stats.occupiedCount)}`,
-      accentBg: 'var(--dv-green-bg)',
-      accentBorder: 'var(--dv-green-bd)',
+      // Відсоток праворуч мусить казати, ВІД ЧОГО він: «84%» поруч із «1 обʼєкт»
+      // читалось як частка обʼєктів. Кількість зайнятих і так у плитці зайнятості.
+      sub: tr('від доходу'),
+      part: income > 0 ? stats.totalRent / income : 0,
     } satisfies CardData] : []),
     ...(stats.totalUtils > 0 ? [{
-      icon: ICON_ZAP,
+      tone: 'amber',
       label: tr('Експлуатаційні / міс'),
       value: formatPrice(animUtils, currency),
-      sub: tr('від зайнятих'),
-      accentBg: 'var(--dv-amber-bg)',
-      accentBorder: 'var(--dv-amber-bd)',
+      sub: tr('від доходу'),
+      part: income > 0 ? stats.totalUtils / income : 0,
     } satisfies CardData] : []),
     ...(stats.occupiedUseful > 0 ? [{
-      icon: ICON_EXPAND,
+      tone: 'purple',
       label: tr('Площа зайнятих'),
       value: tr('{0} м²', animOccupiedUseful.toLocaleString(locale())),
-      sub: stats.occupiedTotal > 0 ? tr('заг: {0} м²', stats.occupiedTotal.toLocaleString(locale())) : undefined,
-      accentBg: 'var(--dv-purple-bg)',
-      accentBorder: 'var(--dv-purple-bd)',
+      sub: tr('з {0} м²', stats.totalUseful.toLocaleString(locale())),
+      part: stats.totalUseful > 0 ? stats.occupiedUseful / stats.totalUseful : 0,
     } satisfies CardData] : []),
     ...(stats.totalUseful > 0 ? [{
-      icon: ICON_LAYERS,
+      tone: 'teal',
       label: tr('Вся корисна площа'),
       value: tr('{0} м²', animTotalUseful.toLocaleString(locale())),
-      sub: stats.totalArea > 0 ? tr('заг: {0} м²', stats.totalArea.toLocaleString(locale())) : undefined,
-      accentBg: 'var(--dv-indigo-bg)',
-      accentBorder: 'var(--dv-indigo-bd)',
+      sub: stats.totalArea > 0 ? tr('з {0} м² заг.', stats.totalArea.toLocaleString(locale())) : tr('від загальної'),
+      part: stats.totalArea > 0 ? Math.min(1, stats.totalUseful / stats.totalArea) : 1,
     } satisfies CardData] : []),
     ...(stats.freeUseful > 0 ? [{
-      icon: ICON_CHECK,
+      tone: 'pink',
       label: tr('Вільна площа'),
       value: tr('{0} м²', animFree.toLocaleString(locale())),
-      sub: tr('{0} вільних', stats.freeCount),
-      accentBg: 'var(--dv-cyan-bg)',
-      accentBorder: 'var(--dv-cyan-bd)',
+      sub: tr('з {0} м²', stats.totalUseful.toLocaleString(locale())),
+      part: stats.totalUseful > 0 ? stats.freeUseful / stats.totalUseful : 0,
     } satisfies CardData] : []),
   ]
 
