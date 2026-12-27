@@ -5,7 +5,7 @@
 -- Джерело правди — supabase/migrations/; CI звіряє, що цей файл їм
 -- відповідає (робота `migrations`, крок «RELEASE.sql не розійшовся»).
 --
--- Містить міграції 34 шт., від 48 і далі:
+-- Містить міграції 36 шт., від 48 і далі:
 --   * 048_guest_name.sql
 --   * 049_drop_idor_get_shared_collection.sql
 --   * 050_guest_preview_owner_check.sql
@@ -40,6 +40,8 @@
 --   * 079_db_hygiene.sql
 --   * 080_db_owner_currency.sql
 --   * 081_public_preview_utilities.sql
+--   * 082_realtor_hides_tenant.sql
+--   * 083_app_events.sql
 --
 -- ЯК НАКОЧУВАТИ: вставити цілком і виконати ОДИН раз.
 --   * усе загорнуте в BEGIN/COMMIT — при будь-якій помилці НІЧОГО не
@@ -50,7 +52,7 @@
 --     повторний запуск безпечний;
 --   * ПЕРЕВІРКА ВБУДОВАНА: після COMMIT файл сам виконує
 --     supabase/verify_release.sql, і редактор показує її таблицю —
---     87 рядків, кожен має бути ✅ OK. Якщо замість таблиці помилка,
+--     89 рядків, кожен має бути ✅ OK. Якщо замість таблиці помилка,
 --     НІЧОГО не застосовано: усуньте причину й запустіть файл ще раз.
 -- ============================================================================
 
@@ -5446,6 +5448,176 @@ GRANT EXECUTE ON FUNCTION get_public_property_preview(TEXT) TO anon, authenticat
 NOTIFY pgrst, 'reload schema';
 
 
+-- ─────────────────────────────────────────────────────────────────────────
+-- 082_realtor_hides_tenant.sql
+-- ─────────────────────────────────────────────────────────────────────────
+-- 082: РІЄЛТОР НЕ БАЧИТЬ ОРЕНДАРЯ — НА СЕРВЕРІ, А НЕ ЛИШЕ НА ЕКРАНІ
+--
+-- Рішення власника (12/2026): рієлтор здає/продає обʼєкт третім особам, і хто
+-- там зараз сидить — не його інформація. Екран уже не малює імʼя (PR #153), але
+-- `props_realtor_select` віддавав рієлтору рядок `properties` ЦІЛКОМ, тож
+-- `tenant_name` лежав у відповіді API — його бачив будь-хто з devtools. Плюс
+-- `share_token` КОЖНОГО обʼєкта: публічний /v-лінк, що переживає відписку
+-- (клас із CLAUDE.md §5 «select роздає share_token»).
+--
+-- ЯК. Postgres не вміє ховати колонку для частини рядків — права на колонки
+-- діють на роль, а власник і рієлтор обидва `authenticated`. Тому:
+--   1. рієлтор більше не читає `properties` напряму (політику прибрано);
+--   2. замість неї — представлення `properties_realtor` з УСІМА колонками
+--      таблиці, де `tenant_name` і `share_token` завжди NULL. Колонки ті самі,
+--      тож клієнт міняє лише імʼя джерела, а вкладені вибори (`photos:`,
+--      `property:` з підбірок) PostgREST розвʼязує через представлення за
+--      зовнішніми ключами базової таблиці.
+--   Імʼя з префіксом `properties` навмисне: мок-харнес e2e ловить
+--   `rest/v1/properties**`, тож усі наявні фікстури рієлтора працюють як є.
+--
+-- БЕЗПЕКА ПРЕДСТАВЛЕННЯ. Воно виконується з правами власника (обходить RLS),
+-- тож ЄДИНИЙ фільтр — `WHERE` нижче: рівно бази, на які рієлтор підписаний
+-- (`get_realtor_db_ids` сам звіряє ідентичність, 057). `security_barrier` —
+-- щоб фільтр користувача не виконувався раніше за цей. І головне: представлення
+-- з простих колонок АВТООНОВЛЮВАНЕ, а Supabase за замовчуванням дає
+-- `anon/authenticated` ALL на нові обʼєкти. Без REVOKE рієлтор міг би
+-- `UPDATE properties_realtor` і змінити чужий обʼєкт в обхід RLS. Тому —
+-- REVOKE ALL і лише SELECT; стенд перевіряє це через has_table_privilege.
+--
+-- ФАЙЛИ. Дві політики `property_files` пускали рієлтора підзапитом у
+-- `properties` — під RLS цей підзапит тепер порожній. Переводимо на
+-- `get_realtor_property_ids` (SECURITY DEFINER). `property_files_select`
+-- існувала лише в проді (створена руками) і дублювала дві інші — прибираємо.
+--
+-- ПОРЯДОК ДЕПЛОЮ: фронт і міграція мусять піти РАЗОМ — старий фронт після
+-- накату бачить порожні бази рієлтора, новий до накату отримує 404 на
+-- представлення. На момент написання в проді немає жодного рієлтора (0
+-- підписок, 27.12.2026), тож вікно між ними нікого не зачіпає; запасного
+-- шляху на `properties` клієнт свідомо не має — він тихо повернув би витік.
+
+
+DROP POLICY IF EXISTS props_realtor_select ON properties;
+
+CREATE OR REPLACE VIEW properties_realtor WITH (security_barrier = true) AS
+SELECT
+  p.id, p.db_id, p.owner_id, p.folder_id, p.name, p.floor, p.status,
+  p.area_useful, p.area_total, p.area_basis,
+  p.rent_type, p.rent_rate, p.utilities_rate, p.sale_price,
+  p.has_parking, p.parking_spaces, p.parking_type, p.ev_charger,
+  p.description, p.address, p.utilities,
+  NULL::varchar(200) AS tenant_name,
+  p.landlord_name, p.lease_start_date, p.lease_end_date,
+  NULL::text AS share_token, p.share_expires_at,
+  p.sort_order, p.created_at, p.updated_at
+FROM properties p
+WHERE p.db_id IN (SELECT get_realtor_db_ids(current_app_user_id()));
+
+REVOKE ALL ON properties_realtor FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON properties_realtor TO authenticated;
+GRANT SELECT ON properties_realtor TO service_role;
+
+DROP POLICY IF EXISTS pfiles_select_realtor ON property_files;
+CREATE POLICY pfiles_select_realtor ON property_files FOR SELECT
+  USING (property_id IN (SELECT get_realtor_property_ids(current_app_user_id())));
+DROP POLICY IF EXISTS property_files_select ON property_files;
+
+NOTIFY pgrst, 'reload schema';
+
+
+-- ─────────────────────────────────────────────────────────────────────────
+-- 083_app_events.sql
+-- ─────────────────────────────────────────────────────────────────────────
+-- 083: ЗБОЇ, ЗВОРОТНИЙ ЗВʼЯЗОК І ВІДКРИТТЯ ЗАСТОСУНКУ — У ВЛАСНІЙ БАЗІ
+--
+-- Три сліпі зони, усі знайдені аудитом 27.12.2026:
+--   • збій у користувача не бачив НІХТО: звіти йдуть у Sentry лише за наявності
+--     NEXT_PUBLIC_SENTRY_DSN, а без неї `reportError` — no-op;
+--   • «Написати нам» у Профілі вів у чат бота, а бот на будь-який текст
+--     відповідав довідкою — повідомлення не зберігалось НІДЕ;
+--   • скільки людей реально користується застосунком щодня — невідомо.
+--
+-- Одна таблиця на все, без сторонніх сервісів: дані користувачів лишаються в
+-- цій же базі. Читає її лише власник проєкту (service_role / Dashboard / SQL):
+-- політик для клієнта немає ЗОВСІМ, а пише клієнт тільки через RPC нижче, яка
+-- сама ставить автора, обрізає розміри й тримає ліміт частоти. Бот пише
+-- службовим ключем.
+--
+-- PII: клієнт шле текст помилки й стек ПІСЛЯ `scrubText` (без query і
+-- share-токенів), назву екрана й версію збірки — без даних обʼєктів.
+-- Зворотний звʼязок — те, що людина сама написала.
+
+
+CREATE TABLE IF NOT EXISTS app_events (
+  id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  user_id     UUID REFERENCES users(id) ON DELETE CASCADE,
+  kind        TEXT NOT NULL CHECK (kind IN ('error', 'feedback', 'open')),
+  name        TEXT CHECK (char_length(name) <= 80),
+  message     TEXT CHECK (char_length(message) <= 2000),
+  context     JSONB CHECK (context IS NULL OR pg_column_size(context) <= 4096),
+  app_version TEXT CHECK (char_length(app_version) <= 40)
+);
+ALTER TABLE app_events ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS app_events_service ON app_events;
+CREATE POLICY app_events_service ON app_events FOR ALL TO service_role USING (true) WITH CHECK (true);
+REVOKE ALL ON app_events FROM PUBLIC, anon, authenticated;
+GRANT ALL ON app_events TO service_role;
+
+CREATE INDEX IF NOT EXISTS idx_app_events_user_kind ON app_events (user_id, kind, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_app_events_kind_time ON app_events (kind, created_at DESC);
+
+-- Повертає true, якщо подію прийнято (або «відкриття» вже записане сьогодні).
+-- Без входу — false: анонімний anon-ключ лежить у бандлі, і запис від нього
+-- був би відкритим краном для сміття.
+CREATE OR REPLACE FUNCTION log_app_event(
+  p_kind TEXT, p_name TEXT DEFAULT NULL, p_message TEXT DEFAULT NULL,
+  p_context JSONB DEFAULT NULL, p_version TEXT DEFAULT NULL
+) RETURNS BOOLEAN
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+  uid UUID := current_app_user_id();
+  n   INT;
+  -- Ліміт за годину. Окремою змінною: plpgsql читає умову IF до першого THEN,
+  -- тож `CASE … THEN …` усередині умови ламає розбір.
+  lim INT := CASE p_kind WHEN 'feedback' THEN 10 ELSE 30 END;
+BEGIN
+  IF uid IS NULL OR p_kind IS NULL OR p_kind NOT IN ('error', 'feedback', 'open') THEN
+    RETURN false;
+  END IF;
+  IF p_kind = 'feedback' AND COALESCE(btrim(p_message), '') = '' THEN
+    RETURN false;
+  END IF;
+
+  IF p_kind = 'open' THEN
+    -- Одне «відкриття» на користувача на добу (UTC) — для DAU/WAU цього досить,
+    -- і таблиця не росте від кожного старту.
+    IF EXISTS (SELECT 1 FROM app_events
+                WHERE user_id = uid AND kind = 'open' AND created_at >= date_trunc('day', now())) THEN
+      RETURN true;
+    END IF;
+  ELSE
+    SELECT count(*) INTO n FROM app_events
+     WHERE user_id = uid AND kind = p_kind AND created_at > now() - interval '1 hour';
+    IF n >= lim THEN
+      RETURN false;
+    END IF;
+  END IF;
+
+  INSERT INTO app_events (user_id, kind, name, message, context, app_version)
+  VALUES (uid, p_kind, left(p_name, 80), left(p_message, 2000),
+          CASE WHEN p_context IS NOT NULL AND pg_column_size(p_context) <= 4096 THEN p_context END,
+          left(p_version, 40));
+
+  -- Прибирання без крона: зрідка, і лише технічне. Зворотний звʼязок не
+  -- старіє — його видаляє лише видалення акаунта (ON DELETE CASCADE).
+  IF random() < 0.01 THEN
+    DELETE FROM app_events WHERE kind IN ('error', 'open') AND created_at < now() - interval '180 days';
+  END IF;
+  RETURN true;
+END $$;
+
+REVOKE ALL ON FUNCTION log_app_event(TEXT, TEXT, TEXT, JSONB, TEXT) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION log_app_event(TEXT, TEXT, TEXT, JSONB, TEXT) TO authenticated, service_role;
+
+NOTIFY pgrst, 'reload schema';
+
+
 COMMIT;
 
 -- ─────────────────────────────────────────────────────────────────────────
@@ -6063,7 +6235,29 @@ WITH checks(ord, item, migration, ok) AS (VALUES
   -- 081: /v показує комунікації — превʼю обʼєкта віддає `property_utilities`.
   (87, 'комунікації на публічній сторінці обʼєкта', '081_public_preview_utilities.sql',
       EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace AND n.nspname = 'public'
-               WHERE p.proname = 'get_public_property_preview' AND 'property_utilities' = ANY(p.proargnames)))
+               WHERE p.proname = 'get_public_property_preview' AND 'property_utilities' = ANY(p.proargnames))),
+
+  -- 082: рієлтор читає обʼєкти через представлення без орендаря; прямої
+  -- політики немає, а писати в представлення не можна. `to_regclass` — бо на
+  -- базі до накату представлення немає, і has_table_privilege по імені впав би.
+  (88, 'рієлтор не бачить орендаря на сервері', '082_realtor_hides_tenant.sql',
+      to_regclass('public.properties_realtor') IS NOT NULL
+      AND NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public'
+                       AND tablename = 'properties' AND policyname = 'props_realtor_select')
+      AND COALESCE((SELECT NOT has_table_privilege('authenticated', c.oid, 'UPDATE')
+                       AND NOT has_table_privilege('anon', c.oid, 'SELECT')
+                      FROM pg_class c WHERE c.oid = to_regclass('public.properties_realtor')), false)),
+
+  -- 083: збої, зворотний звʼязок і відкриття — таблиця без клієнтського доступу
+  -- і RPC лише для залогінених.
+  (89, 'збої й зворотний звʼязок пишуться в базу', '083_app_events.sql',
+      to_regclass('public.app_events') IS NOT NULL
+      AND COALESCE((SELECT bool_and(has_function_privilege('authenticated', p.oid, 'EXECUTE')
+                                    AND NOT has_function_privilege('anon', p.oid, 'EXECUTE'))
+                      FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace AND n.nspname = 'public'
+                     WHERE p.proname = 'log_app_event'), false)
+      AND COALESCE((SELECT NOT has_table_privilege('authenticated', c.oid, 'SELECT')
+                      FROM pg_class c WHERE c.oid = to_regclass('public.app_events')), false))
 )
 SELECT
   CASE WHEN ok THEN '✅ OK     ' ELSE '❌ MISSING' END AS status,

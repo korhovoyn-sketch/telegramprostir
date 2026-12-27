@@ -209,6 +209,7 @@ const FROZEN: Record<string, number> = {
   'role-select': 0,
   'profile-setup': 1,
   'delete-account': 0,
+  'feedback': 0,
 }
 
 /**
@@ -230,6 +231,9 @@ const MIN_ROWS: Record<string, number> = {
   // Порожній стан «Доступу до бази більше немає»: хедер, «Назад», заголовок і
   // пояснення. Дії тут немає свідомо — повтор не допоможе, доступ дає власник.
   'realtor-database-gone': 4,
+  // «Написати нам»: «Назад», заголовок, пояснення й кнопка. Саме поле —
+  // плейсхолдер, текстовим вузлом не є (той самий випадок, що create-invite).
+  'feedback': 4,
 }
 
 async function auditScreen(page: Page, label: string) {

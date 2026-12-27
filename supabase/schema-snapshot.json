@@ -1,6 +1,13 @@
 {
     "fks": [
         {
+            "ref": "users",
+            "table": "app_events",
+            "columns": [
+                "user_id"
+            ]
+        },
+        {
             "ref": "collections",
             "table": "collection_properties",
             "columns": [
@@ -9,6 +16,13 @@
         },
         {
             "ref": "properties",
+            "table": "collection_properties",
+            "columns": [
+                "property_id"
+            ]
+        },
+        {
+            "ref": "properties_realtor",
             "table": "collection_properties",
             "columns": [
                 "property_id"
@@ -37,6 +51,13 @@
         },
         {
             "ref": "properties",
+            "table": "db_activity",
+            "columns": [
+                "property_id"
+            ]
+        },
+        {
+            "ref": "properties_realtor",
             "table": "db_activity",
             "columns": [
                 "property_id"
@@ -72,6 +93,13 @@
         },
         {
             "ref": "properties",
+            "table": "guest_links",
+            "columns": [
+                "property_id"
+            ]
+        },
+        {
+            "ref": "properties_realtor",
             "table": "guest_links",
             "columns": [
                 "property_id"
@@ -120,7 +148,35 @@
             ]
         },
         {
+            "ref": "property_folders",
+            "table": "properties_realtor",
+            "columns": [
+                "folder_id"
+            ]
+        },
+        {
+            "ref": "databases",
+            "table": "properties_realtor",
+            "columns": [
+                "db_id"
+            ]
+        },
+        {
+            "ref": "users",
+            "table": "properties_realtor",
+            "columns": [
+                "owner_id"
+            ]
+        },
+        {
             "ref": "properties",
+            "table": "property_files",
+            "columns": [
+                "property_id"
+            ]
+        },
+        {
+            "ref": "properties_realtor",
             "table": "property_files",
             "columns": [
                 "property_id"
@@ -155,6 +211,13 @@
             ]
         },
         {
+            "ref": "properties_realtor",
+            "table": "property_photos",
+            "columns": [
+                "property_id"
+            ]
+        },
+        {
             "ref": "properties",
             "table": "property_rent_terms",
             "columns": [
@@ -162,7 +225,21 @@
             ]
         },
         {
+            "ref": "properties_realtor",
+            "table": "property_rent_terms",
+            "columns": [
+                "property_id"
+            ]
+        },
+        {
             "ref": "properties",
+            "table": "property_views",
+            "columns": [
+                "property_id"
+            ]
+        },
+        {
+            "ref": "properties_realtor",
             "table": "property_views",
             "columns": [
                 "property_id"
@@ -225,6 +302,13 @@
             ]
         },
         {
+            "ref": "properties_realtor",
+            "table": "rent_payment_records",
+            "columns": [
+                "property_id"
+            ]
+        },
+        {
             "ref": "users",
             "table": "rent_payment_records",
             "columns": [
@@ -233,6 +317,13 @@
         },
         {
             "ref": "properties",
+            "table": "rent_payments",
+            "columns": [
+                "property_id"
+            ]
+        },
+        {
+            "ref": "properties_realtor",
             "table": "rent_payments",
             "columns": [
                 "property_id"
@@ -261,6 +352,13 @@
         },
         {
             "ref": "properties",
+            "table": "tenancies",
+            "columns": [
+                "property_id"
+            ]
+        },
+        {
+            "ref": "properties_realtor",
             "table": "tenancies",
             "columns": [
                 "property_id"
@@ -332,6 +430,16 @@
             "tenant_name",
             "updated_at",
             "utilities_rate"
+        ],
+        "app_events": [
+            "app_version",
+            "context",
+            "created_at",
+            "id",
+            "kind",
+            "message",
+            "name",
+            "user_id"
         ],
         "db_members": [
             "claimed_at",
@@ -472,6 +580,38 @@
             "owner_id",
             "sort_order",
             "updated_at"
+        ],
+        "properties_realtor": [
+            "address",
+            "area_basis",
+            "area_total",
+            "area_useful",
+            "created_at",
+            "db_id",
+            "description",
+            "ev_charger",
+            "floor",
+            "folder_id",
+            "has_parking",
+            "id",
+            "landlord_name",
+            "lease_end_date",
+            "lease_start_date",
+            "name",
+            "owner_id",
+            "parking_spaces",
+            "parking_type",
+            "rent_rate",
+            "rent_type",
+            "sale_price",
+            "share_expires_at",
+            "share_token",
+            "sort_order",
+            "status",
+            "tenant_name",
+            "updated_at",
+            "utilities",
+            "utilities_rate"
         ],
         "rent_payment_parts": [
             "amount",
@@ -645,6 +785,20 @@
                     "p_kind",
                     "p_id",
                     "p_action"
+                ]
+            }
+        ],
+        "log_app_event": [
+            {
+                "args": [
+                    "p_kind",
+                    "p_name",
+                    "p_message",
+                    "p_context",
+                    "p_version"
+                ],
+                "required": [
+                    "p_kind"
                 ]
             }
         ],

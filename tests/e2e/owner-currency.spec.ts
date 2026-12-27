@@ -104,8 +104,16 @@ test('рієлтор: валюта власника з превʼю бази д�
   }]))
   await page.route('**/rest/v1/databases**', (r) =>
     jsonRoute(r, (r.request().headers()['accept'] ?? '').includes('object') ? RDB : [RDB]))
-  await page.route('**/rest/v1/properties**', (r) =>
-    jsonRoute(r, (r.request().headers()['accept'] ?? '').includes('object') ? PROP : [PROP]))
+  // Сервер після 082: прямо з `properties` рієлтор не отримує нічого, а
+  // `properties_realtor` віддає рядок без орендаря. Мок повторює саме це, тож
+  // екран, що лишився на старому джерелі, малює порожню базу — і тест падає.
+  const MASKED = { ...PROP, tenant_name: null }
+  await page.route((u) => u.pathname.endsWith('/rest/v1/properties'), (r) =>
+    (r.request().headers()['accept'] ?? '').includes('object')
+      ? r.fulfill({ status: 406, contentType: 'application/json', body: JSON.stringify({ code: 'PGRST116', message: 'no rows' }) })
+      : jsonRoute(r, []))
+  await page.route('**/rest/v1/properties_realtor**', (r) =>
+    jsonRoute(r, (r.request().headers()['accept'] ?? '').includes('object') ? MASKED : [MASKED]))
   // `**` у кінці: клієнт кличе з `?limit=1`.
   await page.route('**/rest/v1/rpc/get_public_db_preview**', (r) => jsonRoute(r, [{
     db_id: DB_ID, db_name: 'БЦ Рубін', db_type: 'business_center', db_color: 'pink',

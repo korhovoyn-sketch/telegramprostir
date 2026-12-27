@@ -159,8 +159,12 @@ export function useDeepLink() {
           // отримував «Обʼєкт не знайдено» замість оголошення, яке щойно бачив.
           // Йому — те саме оголошення, авторизоване токеном (прецедент `col_`).
           // Збій перевірки веде туди ж: токенний перегляд працює для всіх.
-          const { data: visible } = await supabase
-            .from('properties').select('id').eq('id', prop.id).maybeSingle()
+          // Рієлтор бачить обʼєкт лише через представлення без орендаря (082).
+          const [{ data: own }, { data: asRealtor }] = await Promise.all([
+            supabase.from('properties').select('id').eq('id', prop.id).maybeSingle(),
+            supabase.from('properties_realtor').select('id').eq('id', prop.id).maybeSingle(),
+          ])
+          const visible = own ?? asRealtor
           useAppStore.getState().navigateRoot(homeScreen)
           if (visible) navigate('property-detail', { propertyId: prop.id, dbId: prop.db_id })
           else navigate('shared-collection', { propToken: token })

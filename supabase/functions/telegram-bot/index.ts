@@ -3,7 +3,8 @@ import { z } from 'https://esm.sh/zod@3.23.8'
 // ── Telegram bot webhook ──────────────────────────────────────────────────────
 // Handles /start (and /start <deep_link_param>), /help and /privacy so users who land in the bot
 // chat always get an inline button that launches the Mini App — with the
-// shared object's start_param preserved.
+// shared object's start_param preserved. Free text in a private chat is stored
+// as feedback (`app_events`, migration 083) and acknowledged.
 //
 // One-time setup:
 //   curl "https://api.telegram.org/bot<TOKEN>/setWebhook?url=https://<project>.supabase.co/functions/v1/telegram-bot&secret_token=<TELEGRAM_WEBHOOK_SECRET>"
@@ -82,6 +83,46 @@ async function sendMessage(chatId: number, text: string, buttonLabel: string, bu
 
 // Constant-time string compare — avoids leaking the webhook secret via timing,
 // matching the constant-time discipline in telegram-auth's HMAC check.
+// Звернення з чату бота → `app_events` (083) службовим ключем. Автор — за
+// tg_id (в особистому чаті chat.id = id користувача Telegram); незнайомий
+// користувач теж може написати — тоді user_id NULL, а chat_id лишається в
+// контексті, щоб було куди відповісти. Ліміт — 10 за годину на чат: бот
+// публічний, і без нього чат перетворився б на кран для сміття в базі.
+async function saveFeedback(chatId: number, text: string): Promise<boolean> {
+  const url = Deno.env.get('SUPABASE_URL')
+  const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+  if (!url || !key) return false
+  const headers = { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }
+  try {
+    const since = new Date(Date.now() - 3600_000).toISOString()
+    const recent = await fetch(
+      `${url}/rest/v1/app_events?select=id&kind=eq.feedback&context->>chat_id=eq.${chatId}&created_at=gt.${since}&limit=11`,
+      { headers },
+    )
+    if (!recent.ok) return false
+    if (((await recent.json()) as unknown[]).length >= 10) return false
+
+    const who = await fetch(`${url}/rest/v1/users?select=id&tg_id=eq.${chatId}&limit=1`, { headers })
+    const rows = who.ok ? ((await who.json()) as { id: string }[]) : []
+    const res = await fetch(`${url}/rest/v1/app_events`, {
+      method: 'POST',
+      headers: { ...headers, Prefer: 'return=minimal' },
+      body: JSON.stringify({
+        user_id: rows[0]?.id ?? null,
+        kind: 'feedback',
+        name: 'bot',
+        message: text.slice(0, 2000),
+        context: { chat_id: chatId },
+      }),
+    })
+    if (!res.ok) console.error(`[telegram-bot] feedback insert failed: ${res.status}`)
+    return res.ok
+  } catch (e) {
+    console.error('[telegram-bot] feedback failed:', (e as Error).message)
+    return false
+  }
+}
+
 function timingSafeEqual(a: string, b: string): boolean {
   const enc = new TextEncoder()
   const ab = enc.encode(a)
@@ -146,9 +187,22 @@ Deno.serve(async (req) => {
       } else {
         await sendMessage(chatId, 'Політика конфіденційності доступна в застосунку: Профіль → «Конфіденційність».', '🚀 Відкрити prostir', buildAppLink())
       }
+    } else if (chatId && text && !command && chatId > 0) {
+      // Вільний текст в особистому чаті — це звернення до нас: «Написати нам»
+      // роками вела сюди, а бот відповідав довідкою й не зберігав НІЧОГО.
+      // Тепер — у ту саму таблицю, що й форма в застосунку (083).
+      const saved = await saveFeedback(chatId, text)
+      await sendMessage(
+        chatId,
+        saved
+          ? 'Дякуємо! Повідомлення отримали — відповімо тут, якщо знадобиться уточнення. 🙌'
+          : HELP_TEXT,
+        '🚀 Відкрити prostir',
+        buildAppLink(),
+      )
     } else if (chatId && text) {
-      // /help і БУДЬ-ЯКИЙ інший текст: бот, що мовчить, читається як зламаний,
-      // а людина, яка пише в чат бота, зазвичай шукає, як відкрити застосунок.
+      // /help, невідома команда чи група: бот, що мовчить, читається як
+      // зламаний, а людина в чаті бота зазвичай шукає, як відкрити застосунок.
       await sendMessage(chatId, HELP_TEXT, '🚀 Відкрити prostir', buildAppLink())
     }
   } catch (e) {

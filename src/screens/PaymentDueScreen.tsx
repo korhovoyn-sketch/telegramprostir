@@ -21,7 +21,7 @@ import { IconBuilding } from '@/components/Icons'
 import { useOwnerCurrency } from '@/hooks/useOwnerCurrency'
 
 const DueResult = z.object({
-  record_id: z.string().uuid().nullable().optional(),
+  record_id: z.guid().nullable().optional(),
   status: z.string().nullable().optional(),
   error: z.string().nullable().optional(),
 })

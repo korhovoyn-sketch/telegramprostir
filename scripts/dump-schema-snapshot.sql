@@ -30,23 +30,49 @@ SELECT jsonb_pretty(jsonb_build_object(
       ) t
   ),
   'fks', (
-    SELECT COALESCE(jsonb_agg(f.j ORDER BY f.sort_key), '[]'::jsonb)
-      FROM (
-        SELECT cl.relname || ':' || array_to_string(con.conkey::text[], ',') || '>' || rf.relname AS sort_key,
-               jsonb_build_object(
-                 'table',   cl.relname::text,
-                 'columns', (SELECT jsonb_agg(a.attname::text ORDER BY k.ord)
-                               FROM unnest(con.conkey) WITH ORDINALITY AS k(attnum, ord)
-                               JOIN pg_attribute a ON a.attrelid = con.conrelid AND a.attnum = k.attnum),
-                 'ref',     rf.relname::text
-               ) AS j
-          FROM pg_constraint con
-          JOIN pg_class cl ON cl.oid = con.conrelid
-          JOIN pg_class rf ON rf.oid = con.confrelid
-         WHERE con.contype = 'f'
-           AND cl.relnamespace = 'public'::regnamespace
-           AND rf.relnamespace = 'public'::regnamespace
-      ) f
+    -- Представлення (082 `properties_realtor`) PostgREST розвʼязує за ключами
+    -- БАЗОВОЇ таблиці, якщо колонка ключа проходить крізь представлення як є.
+    -- Тож ребро базової таблиці дублюється для представлення — інакше гард
+    -- вважав би `photos:property_photos(...)` з представлення неоднозначним
+    -- чи відсутнім, хоча на дроті воно працює.
+    WITH base AS (
+      SELECT cl.relname AS tbl, rf.relname AS ref,
+             array_to_string(con.conkey::text[], ',') AS key,
+             ARRAY(SELECT a.attname::text FROM unnest(con.conkey) WITH ORDINALITY AS k(attnum, ord)
+                     JOIN pg_attribute a ON a.attrelid = con.conrelid AND a.attnum = k.attnum ORDER BY k.ord) AS cols,
+             ARRAY(SELECT a.attname::text FROM unnest(con.confkey) WITH ORDINALITY AS k(attnum, ord)
+                     JOIN pg_attribute a ON a.attrelid = con.confrelid AND a.attnum = k.attnum ORDER BY k.ord) AS refcols
+        FROM pg_constraint con
+        JOIN pg_class cl ON cl.oid = con.conrelid
+        JOIN pg_class rf ON rf.oid = con.confrelid
+       WHERE con.contype = 'f'
+         AND cl.relnamespace = 'public'::regnamespace
+         AND rf.relnamespace = 'public'::regnamespace
+    ),
+    -- (представлення, базова таблиця, колонка), що проходить крізь нього під тим самим імʼям.
+    pass AS (
+      SELECT u.view_name::text AS v, u.table_name::text AS b, u.column_name::text AS c
+        FROM information_schema.view_column_usage u
+        JOIN information_schema.columns vc
+          ON vc.table_schema = 'public' AND vc.table_name = u.view_name AND vc.column_name = u.column_name
+       WHERE u.view_schema = 'public' AND u.table_schema = 'public'
+    ),
+    edges AS (
+      SELECT tbl, cols, ref, key FROM base
+      UNION
+      SELECT p.v, b.cols, b.ref, b.key FROM base b
+        JOIN (SELECT DISTINCT v, b FROM pass) p ON p.b = b.tbl
+       WHERE NOT EXISTS (SELECT 1 FROM unnest(b.cols) c
+                          WHERE NOT EXISTS (SELECT 1 FROM pass q WHERE q.v = p.v AND q.b = b.tbl AND q.c = c))
+      UNION
+      SELECT b.tbl, b.cols, p.v, b.key FROM base b
+        JOIN (SELECT DISTINCT v, b FROM pass) p ON p.b = b.ref
+       WHERE NOT EXISTS (SELECT 1 FROM unnest(b.refcols) c
+                          WHERE NOT EXISTS (SELECT 1 FROM pass q WHERE q.v = p.v AND q.b = b.ref AND q.c = c))
+    )
+    SELECT COALESCE(jsonb_agg(jsonb_build_object('table', e.tbl, 'columns', to_jsonb(e.cols), 'ref', e.ref)
+                              ORDER BY e.tbl || ':' || e.key || '>' || e.ref), '[]'::jsonb)
+      FROM edges e
   ),
   'functions', (
     SELECT COALESCE(jsonb_object_agg(s.proname, s.sigs), '{}'::jsonb)

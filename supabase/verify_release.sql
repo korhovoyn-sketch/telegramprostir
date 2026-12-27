@@ -594,7 +594,29 @@ WITH checks(ord, item, migration, ok) AS (VALUES
   -- 081: /v показує комунікації — превʼю обʼєкта віддає `property_utilities`.
   (87, 'комунікації на публічній сторінці обʼєкта', '081_public_preview_utilities.sql',
       EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace AND n.nspname = 'public'
-               WHERE p.proname = 'get_public_property_preview' AND 'property_utilities' = ANY(p.proargnames)))
+               WHERE p.proname = 'get_public_property_preview' AND 'property_utilities' = ANY(p.proargnames))),
+
+  -- 082: рієлтор читає обʼєкти через представлення без орендаря; прямої
+  -- політики немає, а писати в представлення не можна. `to_regclass` — бо на
+  -- базі до накату представлення немає, і has_table_privilege по імені впав би.
+  (88, 'рієлтор не бачить орендаря на сервері', '082_realtor_hides_tenant.sql',
+      to_regclass('public.properties_realtor') IS NOT NULL
+      AND NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public'
+                       AND tablename = 'properties' AND policyname = 'props_realtor_select')
+      AND COALESCE((SELECT NOT has_table_privilege('authenticated', c.oid, 'UPDATE')
+                       AND NOT has_table_privilege('anon', c.oid, 'SELECT')
+                      FROM pg_class c WHERE c.oid = to_regclass('public.properties_realtor')), false)),
+
+  -- 083: збої, зворотний звʼязок і відкриття — таблиця без клієнтського доступу
+  -- і RPC лише для залогінених.
+  (89, 'збої й зворотний звʼязок пишуться в базу', '083_app_events.sql',
+      to_regclass('public.app_events') IS NOT NULL
+      AND COALESCE((SELECT bool_and(has_function_privilege('authenticated', p.oid, 'EXECUTE')
+                                    AND NOT has_function_privilege('anon', p.oid, 'EXECUTE'))
+                      FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace AND n.nspname = 'public'
+                     WHERE p.proname = 'log_app_event'), false)
+      AND COALESCE((SELECT NOT has_table_privilege('authenticated', c.oid, 'SELECT')
+                      FROM pg_class c WHERE c.oid = to_regclass('public.app_events')), false))
 )
 SELECT
   CASE WHEN ok THEN '✅ OK     ' ELSE '❌ MISSING' END AS status,

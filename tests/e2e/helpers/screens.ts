@@ -546,6 +546,17 @@ export const OWNER_SCREENS: ScreenStep[] = [
     },
   },
   {
+    // «Написати нам» (083) — форма з полем; вхід лише з Профілю.
+    label: 'feedback',
+    go: async (page) => {
+      await atDbList(page)
+      await page.locator('.tabbar [aria-label="Профіль"]').click()
+      await expect(page.getByText('Налаштування')).toBeVisible({ timeout: 15_000 })
+      await page.getByRole('button', { name: 'Написати нам' }).click()
+      await expect(page.getByLabel('Ваше повідомлення')).toBeVisible({ timeout: 15_000 })
+    },
+  },
+  {
     // Форма РЕДАГУВАННЯ бази — вхід лише з меню обʼєктів. Була поза обходом,
     // хоч це форма з полями: ані контрасту, ані обрізаного тексту, ані пʼятьох
     // ширин на ній не міряв ніхто.

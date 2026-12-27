@@ -26,6 +26,7 @@ export const SESSION_PREFIXES = [
   'draft_v',              // чернетка форми обʼєкта
   'ps_guest_join_token',  // гостьовий токен — bearer-креденшл
   'ps:foldCollapse',      // згорнуті папки: містить id бази
+  'ps_open_day',          // день останнього «відкриття» (083): містить id користувача
 ] as const
 
 /**

@@ -13,7 +13,7 @@ import type { User } from '@/types'
 import { tr } from '@/lib/i18n'
 
 const SubscribeSchema = z.array(z.object({
-  db_id: z.string().uuid().nullable(),
+  db_id: z.guid().nullable(),
   db_name: z.string().nullable(),
   error: z.string().nullable(),
 }))

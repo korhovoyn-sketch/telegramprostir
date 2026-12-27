@@ -353,6 +353,15 @@ test('нативний клієнт: усі екрани власника жив
     expect((await bar(page)).main.isVisible, `tab:${tab} — чужа кнопка`).toBe(false)
   }
 
+  // ── «Написати нам» (083): первинна дія — наша `.mbtn`, не нативна смуга.
+  await page.getByRole('button', { name: 'Написати нам' }).click()
+  await expect(page.getByLabel('Ваше повідомлення')).toBeVisible({ timeout: 15_000 })
+  await alive(page, 'feedback')
+  await expect(cta).toHaveText('Надіслати')
+  expect((await bar(page)).main.isVisible, 'feedback — нативна смуга вимкнена').toBe(false)
+  await page.locator('.hdr-back').click()
+  await expect(page.getByText('Налаштування')).toBeVisible({ timeout: 15_000 })
+
   // ── Видалення акаунта: єдиний екран, чия первинна дія СВІДОМО неактивна,
   // доки не вписано підтвердження. Тому перевіряється підпис і сам факт, що
   // вона наша (`.mbtn`), а не нативна смуга.

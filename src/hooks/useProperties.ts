@@ -209,6 +209,17 @@ export function useProperties(dbId?: string) {
         row = fb.data as unknown as Record<string, unknown> | null
         err = fb.error
       }
+      // Рієлтор обʼєкта в `properties` не бачить (082): його рядок — у
+      // представленні без орендаря. Друга спроба лише на «рядка немає», тож
+      // власник, редактор і гість платять за неї нічим.
+      if (err?.code === 'PGRST116') {
+        const viaRealtor = await withOptionalColumns((pre) => supabase
+          .from('properties_realtor')
+          .select(pre ? PROPERTY_SELECT_PRE043 : PROPERTY_SELECT)
+          .eq('id', propertyId)
+          .single())
+        if (!viaRealtor.error) { row = viaRealtor.data as unknown as Record<string, unknown> | null; err = null }
+      }
       if (err) throw err
       const { views, ...rest } = row as Record<string, unknown>
       const mapped = withSortedPhotos({ ...rest, _view_count: (views as unknown[])?.length ?? 0 } as unknown as Property)

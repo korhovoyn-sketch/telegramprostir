@@ -313,6 +313,7 @@ export type ScreenName =
   | 'tenancy-archive'
   | 'db-activity'
   | 'delete-account'
+  | 'feedback'
 
 export interface RentPayment {
   id: string

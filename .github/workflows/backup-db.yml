@@ -1,0 +1,105 @@
+name: Nightly DB backup
+
+# Проєкт Supabase на безкоштовному тарифі, а там бекапів, які можна відновити,
+# НЕМАЄ (щоденні знімки й PITR — платні). Тобто до цього воркфлоу втрата бази
+# (помилкова міграція, видалений рядок каскадом, збій платформи) була
+# безповоротною. Тут — щоночний логічний дамп схеми й даних `public`.
+# Службові схеми Supabase (`auth`, `storage`) CLI не дампить: записи `auth`
+# відтворює edge-функція на першому вході, а самі файли сховища лежать окремо
+# від бази й цим дампом НЕ покриваються (див. docs/backup-restore.md).
+#
+# ДАМП ЗАШИФРОВАНИЙ ДО ЗАВАНТАЖЕННЯ: у ньому імена орендарів, телефони,
+# суми — артефакт бачить кожен, хто має доступ до репозиторію. Без
+# BACKUP_PASSPHRASE воркфлоу ПАДАЄ, а не вантажить відкритий текст.
+#
+# Потрібні секрети (Settings → Secrets and variables → Actions):
+#   SUPABASE_ACCESS_TOKEN, SUPABASE_PROJECT_REF — уже є (deploy-edge-function);
+#   SUPABASE_DB_PASSWORD — пароль БД (Dashboard → Project Settings → Database);
+#   BACKUP_PASSPHRASE    — довга випадкова фраза; зберігати ЩЕ й поза GitHub,
+#                          інакше відновити дамп нічим.
+#
+# Відновлення — docs/backup-restore.md.
+
+on:
+  schedule:
+    # 02:41 UTC — нічний мінімум навантаження; хвилина не :00 (див. send-reminders).
+    - cron: '41 2 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: backup-db
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      # Бекап — не та річ, що може «мовчки нічого не зробити»: незаданий
+      # секрет = червоний запуск і лист власнику репозиторію. Розклад не
+      # прив'язаний до коміту, тож червоним main це не робить.
+      - name: Verify secrets
+        env:
+          T: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          R: ${{ secrets.SUPABASE_PROJECT_REF }}
+          D: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          P: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          missing=""
+          [ -n "$T" ] || missing="$missing SUPABASE_ACCESS_TOKEN"
+          [ -n "$R" ] || missing="$missing SUPABASE_PROJECT_REF"
+          [ -n "$D" ] || missing="$missing SUPABASE_DB_PASSWORD"
+          [ -n "$P" ] || missing="$missing BACKUP_PASSPHRASE"
+          if [ -n "$missing" ]; then
+            echo "::error::Бекап не зроблено — немає секретів:$missing"
+            exit 1
+          fi
+          if [ "${#P}" -lt 20 ]; then
+            echo "::error::BACKUP_PASSPHRASE коротша за 20 символів — дамп із персональними даними так не шифруємо."
+            exit 1
+          fi
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Link project
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: supabase link --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}"
+
+      - name: Dump schema and data
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p dump
+          supabase db dump --linked -f dump/schema.sql
+          supabase db dump --linked --data-only --use-copy -f dump/data.sql
+          # Порожній дамп — це збій, а не «немає даних»: у проді є таблиці з рядками.
+          test "$(wc -c < dump/data.sql)" -gt 1000
+          grep -Eq 'COPY "?public"?\."?properties"?' dump/data.sql
+          date -u +%FT%TZ > dump/taken_at.txt
+
+      - name: Encrypt
+        env:
+          P: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          umask 077
+          tar -czf backup.tar.gz dump
+          printf '%s' "$P" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
+            --symmetric --cipher-algo AES256 -o "prostir-db-$(date -u +%F).tar.gz.gpg" backup.tar.gz
+          # Відкритий текст не має пережити крок — артефакт бере лише .gpg.
+          rm -rf dump backup.tar.gz
+          ls -l prostir-db-*.tar.gz.gpg
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prostir-db-backup-${{ github.run_id }}
+          path: prostir-db-*.tar.gz.gpg
+          retention-days: 30
+          if-no-files-found: error

@@ -9,7 +9,7 @@ import { supabase } from '@/lib/supabase'
 import TabBar from '@/components/ui/TabBar'
 import Toggle from '@/components/ui/Toggle'
 import { IconMail, IconPhone, IconLanguage, IconCurrencyDollar, IconLogout, IconTrash, GlassCrown, IconBell, IconBellRing, IconChartLine, IconEye, IconMessage, IconAdjustments } from '@/components/Icons'
-import { TG_BOT , hapticSelection } from '@/lib/telegram'
+import { hapticSelection } from '@/lib/telegram'
 import { getInitials, scrollFocusedIntoView } from '@/lib/utils'
 import { EMAIL_MAX, PHONE_MAX, isValidEmail, isValidPhone } from '@/lib/contact'
 import { tr, loadLang, persistLang, getLang } from '@/lib/i18n'
@@ -309,13 +309,13 @@ export default function ProfileScreen() {
         {/* Support */}
         <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconMessage size={14} color="var(--info)" />{tr('Підтримка')}</span></div>
         <div className="fg glass-s" style={{ margin: '0 var(--g3) var(--g4)' }}>
-          <div
-            className="fr fr-tap" style={{ cursor: 'pointer' }}
-            onClick={() => window.Telegram?.WebApp?.openTelegramLink(`https://t.me/${TG_BOT}`)}
-          >
+          {/* Своя форма, а не чат бота: бот на вільний текст відповідав
+              довідкою, і повідомлення не зберігалось ніде (аудит 12/2026).
+              Тепер воно лягає в базу (083) разом із версією збірки. */}
+          <button type="button" className="fr fr-tap" onClick={() => navigate('feedback')}>
             <span className="fr-l">{tr('Написати нам')}</span>
             <span className="chev">›</span>
-          </div>
+          </button>
         </div>
 
         {/* Logout — через confirmAction(), як решта незворотних дій: нативний

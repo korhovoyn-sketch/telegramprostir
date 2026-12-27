@@ -384,7 +384,14 @@ test('screens · owner journey', async ({ page }) => {
   // Видалення акаунта — фаза 5. Незворотна дія з набором слова, тобто єдиний
   // екран, чия кнопка СВІДОМО лишається неактивною на кадрі: саме так його й
   // бачить користувач, доки не вписав підтвердження.
+  // «Написати нам» (083): форма з полем, кнопка неактивна, доки поле порожнє.
+  await snap(page, 'feedback', async () => {
+    await page.getByRole('button', { name: 'Написати нам' }).click()
+    await page.getByLabel('Ваше повідомлення').waitFor()
+  })
   await snap(page, 'delete-account', async () => {
+    await page.locator('.hdr-back').click()
+    await page.getByText('Налаштування').waitFor()
     await page.locator('.del-acc').click()
     await page.getByLabel('Підтвердження видалення').waitFor()
   })
