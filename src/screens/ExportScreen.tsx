@@ -17,6 +17,7 @@ import { generatePDF } from '@/lib/export/pdf'
 import { generateExcel } from '@/lib/export/xlsx'
 import { generateCsv } from '@/lib/export/csvExport'
 import { exportRows } from '@/lib/export/table'
+import { useOwnerCurrency } from '@/hooks/useOwnerCurrency'
 
 const FORMATS = () => ([
   { id: 'pdf',   label: tr('PDF Документ'),   desc: tr('Брендований PDF — зберігається та шериться'), icon: <IconFile size={20} color="var(--info)" /> },
@@ -40,6 +41,7 @@ export default function ExportScreen() {
   const [loading, setLoading]         = useState(false)
 
   const db = databases.find(d => d.id === dbId)
+  const cur = useOwnerCurrency(dbId, db?.owner_id)  // експорт редактора — у валюті власника (080)
 
   async function handleExport() {
     if (!dbId) { showToast({ type: 'error', title: tr('Не вказано базу') }); return }
@@ -89,14 +91,14 @@ export default function ExportScreen() {
           ownerName: user ? `${user.first_name} ${user.last_name ?? ''}`.trim() : '',
           ownerPhone: user?.phone ?? '',
           ownerEmail: user?.email ?? '',
-          cur: currencySymbol(user?.currency),
+          cur: currencySymbol(cur),
         })
         showToast({ type: 'success', title: tr('PDF збережено') })
       } else if (format === 'csv') {
-        await generateCsv(dbRecord, properties, onlyFree, currencySymbol(user?.currency))
+        await generateCsv(dbRecord, properties, onlyFree, currencySymbol(cur))
         showToast({ type: 'success', title: tr('CSV збережено') })
       } else {
-        await generateExcel(dbRecord, properties, onlyFree, currencySymbol(user?.currency))
+        await generateExcel(dbRecord, properties, onlyFree, currencySymbol(cur))
         showToast({ type: 'success', title: tr('Excel збережено') })
       }
     } catch (e) {
@@ -180,12 +182,12 @@ export default function ExportScreen() {
         <div className="fg glass-s" style={{ margin: '0 var(--g3) var(--g4)' }}>
           <div className="fr">
             <span className="fr-l">{tr('Тільки вільні обʼєкти')}</span>
-            <Toggle value={onlyFree} onChange={setOnlyFree} />
+            <Toggle value={onlyFree} onChange={setOnlyFree} label={tr('Тільки вільні обʼєкти')} />
           </div>
           {format === 'pdf' && (
             <div className="fr">
               <span className="fr-l">{tr('Контакти власника')}</span>
-              <Toggle value={contacts} onChange={setContacts} />
+              <Toggle value={contacts} onChange={setContacts} label={tr('Контакти власника')} />
             </div>
           )}
         </div>

@@ -14,6 +14,7 @@ import { daysSince, humanizeDbError, localDay } from '@/lib/utils'
 import { describeActivity, type ActivityIcon, type ActivityTone } from '@/lib/activity'
 import { locale, tr } from '@/lib/i18n'
 import type { DbActivity } from '@/types'
+import { useOwnerCurrency } from '@/hooks/useOwnerCurrency'
 
 const ACTIVITY_COLUMNS = 'id,db_id,property_id,property_name,actor_id,actor_name,kind,details,created_at'
 
@@ -44,6 +45,7 @@ export default function DbActivityScreen() {
   const { screenParams, back, databases, user } = useAppSlice('screenParams', 'back', 'databases', 'user')
   const dbId = screenParams.dbId as string | undefined
   const db = databases.find(d => d.id === dbId)
+  const cur = useOwnerCurrency(dbId, db?.owner_id)  // валюта власника (080)
 
   const [rows, setRows] = useState<DbActivity[]>([])
   const [loading, setLoading] = useState(true)
@@ -127,7 +129,7 @@ export default function DbActivityScreen() {
                 <div className="over"><span>{g.label}</span></div>
                 <div className="pay-card act-list">
                   {g.items.map(a => {
-                    const v = describeActivity(a, user?.currency)
+                    const v = describeActivity(a, cur)
                     const Icon = ICONS[v.icon]
                     // Подію без особи сервер не пише взагалі, тож порожнє посилання
                     // тут означає рівно одне: людина видалила акаунт, і 074 стерла

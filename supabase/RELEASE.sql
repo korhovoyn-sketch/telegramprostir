@@ -5,7 +5,7 @@
 -- Джерело правди — supabase/migrations/; CI звіряє, що цей файл їм
 -- відповідає (робота `migrations`, крок «RELEASE.sql не розійшовся»).
 --
--- Містить міграції 32 шт., від 48 і далі:
+-- Містить міграції 33 шт., від 48 і далі:
 --   * 048_guest_name.sql
 --   * 049_drop_idor_get_shared_collection.sql
 --   * 050_guest_preview_owner_check.sql
@@ -38,6 +38,7 @@
 --   * 077_storage_purge_and_rate_limit.sql
 --   * 078_client_write_integrity.sql
 --   * 079_db_hygiene.sql
+--   * 080_db_owner_currency.sql
 --
 -- ЯК НАКОЧУВАТИ: вставити цілком і виконати ОДИН раз.
 --   * усе загорнуте в BEGIN/COMMIT — при будь-якій помилці НІЧОГО не
@@ -48,7 +49,7 @@
 --     повторний запуск безпечний;
 --   * ПЕРЕВІРКА ВБУДОВАНА: після COMMIT файл сам виконує
 --     supabase/verify_release.sql, і редактор показує її таблицю —
---     85 рядків, кожен має бути ✅ OK. Якщо замість таблиці помилка,
+--     86 рядків, кожен має бути ✅ OK. Якщо замість таблиці помилка,
 --     НІЧОГО не застосовано: усуньте причину й запустіть файл ще раз.
 -- ============================================================================
 
@@ -5333,6 +5334,48 @@ END $$;
 NOTIFY pgrst, 'reload schema';
 
 
+-- ─────────────────────────────────────────────────────────────────────────
+-- 080_db_owner_currency.sql
+-- ─────────────────────────────────────────────────────────────────────────
+-- 080: ВАЛЮТА ВЛАСНИКА БАЗИ для всіх, хто з цією базою працює
+--
+-- Суми в застосунку форматувались валютою ГЛЯДАЧА (`user.currency`). Для
+-- власника це те саме; для решти — ні, і наслідки різні за тяжкістю:
+--   • рієлтор і гість бачили оренду доларового власника як «₴2 160» —
+--     та сама цифра, хибні гроші;
+--   • редактор команди ВВОДИВ ставку у формі під своїм символом (₴), а
+--     зберігалась вона числом у базі власника, який рахує в $ — тобто хибні
+--     гроші потрапляли в ДАНІ, а не лише на екран.
+-- Гроші належать власнику бази, а не глядачу. Але чужий рядок `users` RLS не
+-- віддає (`users_own`), а превʼю з валютою є лише за share-токеном, якого гість
+-- і редактор не мають.
+--
+-- Функція віддає РІВНО одне поле, і лише тому, хто цю базу і так бачить:
+-- власник, редактор, рієлтор бази, гість будь-якого її обʼєкта чи самої бази.
+-- UUID не секрет, тож перевірка доступу — всередині (CLAUDE.md §5, IDOR);
+-- анонім доступу не має. Для чужої бази — NULL, а не помилка: клієнт тоді
+-- лишає власну валюту.
+--
+-- Фронт від міграції не залежить: до накату виклик дає PGRST202, і екрани
+-- поводяться як раніше.
+
+CREATE OR REPLACE FUNCTION get_db_currency(p_db_id UUID)
+RETURNS TEXT LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT u.currency
+    FROM databases d
+    JOIN users u ON u.id = d.owner_id
+   WHERE d.id = p_db_id
+     AND current_app_user_id() IS NOT NULL
+     AND (    d.owner_id = current_app_user_id()
+           OR d.id IN (SELECT get_editor_db_ids(current_app_user_id()))
+           OR d.id IN (SELECT get_realtor_db_ids(current_app_user_id()))
+           OR EXISTS (SELECT 1 FROM properties p
+                       WHERE p.db_id = d.id AND is_guest_of_property(p.id)));
+$$;
+
+REVOKE ALL ON FUNCTION get_db_currency(UUID) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION get_db_currency(UUID) TO authenticated;
+
 COMMIT;
 
 -- ─────────────────────────────────────────────────────────────────────────
@@ -5937,7 +5980,15 @@ WITH checks(ord, item, migration, ok) AS (VALUES
             'idx_guest_links_db', 'idx_guest_links_property', 'idx_property_folders_owner',
             'idx_property_views_viewer', 'idx_rent_payment_parts_created_by', 'idx_tenancies_owner'))
       AND EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'property_views'
-                   AND policyname = 'views_insert_auth' AND with_check LIKE '%SELECT auth.role()%'))
+                   AND policyname = 'views_insert_auth' AND with_check LIKE '%SELECT auth.role()%')),
+
+  -- 080: суми для рієлтора, гостя й редактора — валютою ВЛАСНИКА бази; закрито від anon.
+  (86, 'валюта власника бази для рієлтора, гостя й редактора (не з anon-ключа)', '080_db_owner_currency.sql',
+      -- Через OID із pg_proc: перевірка за ІМЕНЕМ падає, коли функції ще
+      -- немає, а цей файл мусить відпрацьовувати і на базі до накату.
+      COALESCE((SELECT bool_and(NOT has_function_privilege('anon', p.oid, 'EXECUTE'))
+                  FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace AND n.nspname = 'public'
+                 WHERE p.proname = 'get_db_currency'), false))
 )
 SELECT
   CASE WHEN ok THEN '✅ OK     ' ELSE '❌ MISSING' END AS status,

@@ -371,6 +371,9 @@ export interface ScreenParams {
   /** Share-токен ОБʼЄКТА для read-only оголошення в застосунку — коли
    *  `prop_`-лінк відкрив той, хто до самого обʼєкта доступу не має. */
   propToken?: string
+  /** Валюта ВЛАСНИКА обʼєкта, коли її вже знає екран-викликач (база рієлтора
+   *  отримує її з превʼю) — екран обʼєкта тоді не питає сервер. */
+  currency?: string
   photoIndex?: number
   initialIndex?: number
   editMode?: boolean

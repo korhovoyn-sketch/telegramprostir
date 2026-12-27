@@ -581,7 +581,15 @@ WITH checks(ord, item, migration, ok) AS (VALUES
             'idx_guest_links_db', 'idx_guest_links_property', 'idx_property_folders_owner',
             'idx_property_views_viewer', 'idx_rent_payment_parts_created_by', 'idx_tenancies_owner'))
       AND EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'property_views'
-                   AND policyname = 'views_insert_auth' AND with_check LIKE '%SELECT auth.role()%'))
+                   AND policyname = 'views_insert_auth' AND with_check LIKE '%SELECT auth.role()%')),
+
+  -- 080: суми для рієлтора, гостя й редактора — валютою ВЛАСНИКА бази; закрито від anon.
+  (86, 'валюта власника бази для рієлтора, гостя й редактора (не з anon-ключа)', '080_db_owner_currency.sql',
+      -- Через OID із pg_proc: перевірка за ІМЕНЕМ падає, коли функції ще
+      -- немає, а цей файл мусить відпрацьовувати і на базі до накату.
+      COALESCE((SELECT bool_and(NOT has_function_privilege('anon', p.oid, 'EXECUTE'))
+                  FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace AND n.nspname = 'public'
+                 WHERE p.proname = 'get_db_currency'), false))
 )
 SELECT
   CASE WHEN ok THEN '✅ OK     ' ELSE '❌ MISSING' END AS status,

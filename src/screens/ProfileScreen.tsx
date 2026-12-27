@@ -280,15 +280,15 @@ export default function ProfileScreen() {
         <div className="fg glass-s" style={{ margin: '0 var(--g3) var(--g4)' }}>
           <div className="fr">
             <span className="fr-l" style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconBellRing size={14} color="var(--t3)" />Telegram Push</span>
-            <Toggle value={pushEnabled} onChange={handlePushToggle} />
+            <Toggle value={pushEnabled} onChange={handlePushToggle} label="Telegram Push" />
           </div>
           <div className="fr">
             <span className="fr-l" style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconChartLine size={14} color="var(--t3)" />{tr('Щотижневий звіт')}</span>
-            <Toggle value={weeklyReport} onChange={handleWeeklyToggle} />
+            <Toggle value={weeklyReport} onChange={handleWeeklyToggle} label={tr('Щотижневий звіт')} />
           </div>
           <div className="fr">
             <span className="fr-l" style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconEye size={14} color="var(--t3)" />{tr('Нові перегляди')}</span>
-            <Toggle value={newViews} onChange={handleNewViewsToggle} />
+            <Toggle value={newViews} onChange={handleNewViewsToggle} label={tr('Нові перегляди')} />
           </div>
         </div>
 
@@ -298,7 +298,7 @@ export default function ProfileScreen() {
         <div className="fg glass-s" style={{ margin: '0 var(--g3) var(--g4)' }}>
           <div className="fr">
             <span className="fr-l" style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconPhone size={14} color="var(--t3)" />{tr('Показувати телефон на публічних сторінках')}</span>
-            <Toggle value={publicPhone} onChange={handlePublicPhoneToggle} />
+            <Toggle value={publicPhone} onChange={handlePublicPhoneToggle} label={tr('Показувати телефон на публічних сторінках')} />
           </div>
           <div style={{ padding: '0 var(--pad-card) var(--pad-card)', fontSize: 'var(--fs-cap1)', color: 'var(--t4)' }}>
             {tr('Вимкнено — глядач бачить ваше імʼя та Telegram, але не номер. Посилання діють, доки ви їх не відкличете, тож номер, показаний раз, лишається видимим усім, хто зберіг лінк.')}

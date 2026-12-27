@@ -18,6 +18,7 @@ import type { RentPaymentRecord } from '@/types'
 import { tr } from '@/lib/i18n'
 import { useClosingConfirmation } from '@/hooks/useTelegram'
 import { IconBuilding } from '@/components/Icons'
+import { useOwnerCurrency } from '@/hooks/useOwnerCurrency'
 
 const DueResult = z.object({
   record_id: z.string().uuid().nullable().optional(),
@@ -40,13 +41,14 @@ const DueResult = z.object({
  */
 export default function PaymentDueScreen() {
   useClosingConfirmation()
-  const { screenParams, user, showToast, back } = useAppSlice('screenParams', 'user', 'showToast', 'back')
+  const { screenParams, showToast, back } = useAppSlice('screenParams', 'showToast', 'back')
   const propertyId = screenParams.propertyId as string | undefined
   const dbId = screenParams.dbId as string | undefined
   const dueDate = screenParams.dueDate as string | undefined
 
   const { properties, loading: propLoading, error: propError, loadSingleProperty } = useProperties(dbId)
   const property = properties.find(p => p.id === propertyId)
+  const cur = useOwnerCurrency(dbId ?? property?.db_id, property?.owner_id)  // валюта власника (080)
 
   useEffect(() => {
     if (propertyId) loadSingleProperty(propertyId)
@@ -163,8 +165,8 @@ export default function PaymentDueScreen() {
   const outcome = invalid || received <= 0
     ? null
     : entered <= received
-      ? { text: tr('Період стане оплаченим — отримано {0}', formatPrice(received, user?.currency)), color: 'var(--ok-fg)' }
-      : { text: tr('Залишиться {0} — отримано {1}', formatPrice(Math.round((entered - received) * 100) / 100, user?.currency), formatPrice(received, user?.currency)), color: 'var(--warn-fg)' }
+      ? { text: tr('Період стане оплаченим — отримано {0}', formatPrice(received, cur)), color: 'var(--ok-fg)' }
+      : { text: tr('Залишиться {0} — отримано {1}', formatPrice(Math.round((entered - received) * 100) / 100, cur), formatPrice(received, cur)), color: 'var(--warn-fg)' }
 
   return (
     <div className="scr bg-teal">
@@ -182,7 +184,7 @@ export default function PaymentDueScreen() {
                 value={amount}
                 onChange={e => setAmount(caretEdit(e, editDecimal))}
               />
-              <span className="fld-u">{currencySymbol(user?.currency)}</span>
+              <span className="fld-u">{currencySymbol(cur)}</span>
             </div>
             {outcome && (
               <div className="pay-hint" style={{ color: outcome.color }} role="status">{outcome.text}</div>
@@ -194,7 +196,7 @@ export default function PaymentDueScreen() {
           {/* Що каже ставка — поруч, щойно введене від неї відрізняється: відхід
               від ставки має бути свідомим, а не одруківкою. */}
           {byTerms > 0 && !invalid && Math.round(byTerms * 100) !== Math.round(entered * 100) && (
-            <p className="pay-note">{tr('За ставкою: {0}', formatPrice(byTerms, user?.currency))}</p>
+            <p className="pay-note">{tr('За ставкою: {0}', formatPrice(byTerms, cur))}</p>
           )}
         </div>
 

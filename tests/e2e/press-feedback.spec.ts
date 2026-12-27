@@ -23,7 +23,7 @@ import { OWNER_SCREENS, ownerFixtures } from './helpers/screens'
 
 // Контроли, ВЛАСНИЙ стан яких і є відгуком: перемикач переїжджає, сегмент
 // підсвічується — миттєво, без мережі. Додавати їм ще й натиск нема потреби.
-const OWN_STATE = new Set(['tgl', 'tgl-th', 'fr-seg-b'])
+const OWN_STATE = new Set(['tgl', 'tgl-tr', 'tgl-th', 'fr-seg-b'])
 
 test('клікабельні класи мають стан натиску', async ({ page }) => {
   // 25 кроків обходу в одному тесті — та сама межа, що в `contrast` і
