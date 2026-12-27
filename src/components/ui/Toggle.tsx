@@ -23,7 +23,7 @@ export default function Toggle({ value, onChange, label }: ToggleProps) {
       aria-checked={value}
       aria-label={label}
     >
-      <span className="tgl-th" />
+      <span className="tgl-tr"><span className="tgl-th" /></span>
     </button>
   )
 }

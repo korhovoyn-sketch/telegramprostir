@@ -764,7 +764,7 @@ input:focus,textarea:focus{outline:none}
    списком: там рамка несе статус і контраст, а не «обводку блоку». */
 .glass,.glass-s,.glass-d,.dash-card,.collection-c,.collection-thumb,.feature,.feat,.format-card,.format-ic,.pro-card,.type-card,.type-ic,
 .fold-hd,.fold-mng-row,.fold-pick-new,.fld,.sheet-group,.seg,.view-seg,.fr-seg,.notif-tabs,.exps,.draft-note,.draft-note-act,.upload-item,
-.upload-item-ic,.pay-pill,.media-i,.share-i,.share-i-img,.acc-toggle,.act-more,.fresh,.empty-ic,.tgl,.step-btn,.toast-act,.retry-btn,
+.upload-item-ic,.pay-pill,.media-i,.share-i,.share-i-img,.acc-toggle,.act-more,.fresh,.empty-ic,.tgl-tr,.step-btn,.toast-act,.retry-btn,
 .photo-t,.cmark-bubble,.row-ic,.info-ic,.file-ic,.notif-ic,.tmpl-ph,.util-tag,.info-act,.owner-act,.shared-owner-act,
 .obj-hero-a,.profile-edit,.hdr-av,.owner-av,.profile-av,.view-av,.sort-chip,.range-chip,.tap-v,.toast{border-color:transparent!important}
 
@@ -795,8 +795,13 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 .fr:focus-within .fr-l{color:var(--info-fg)}
 
 /* ── TOGGLE ── */
-.tgl{width:46px;height:28px;padding:0;font:inherit;-webkit-appearance:none;appearance:none;border-radius:var(--r-pill);background:rgba(120,120,128,.32);position:relative;flex-shrink:0;border:.5px solid rgba(255,255,255,.16);cursor:pointer;transition:background var(--dur-md)}
-.tgl.on{background:var(--ok)}
+/* Кнопка — зона дотику 44px (Apple HIG); доріжка 46×28 — `.tgl-tr` усередині.
+   Доти перемикач був <div> 46×28: недосяжний з клавіатури і замалий для пальця,
+   а зонди зон дотику його не бачили взагалі. Відʼємний вертикальний маргін
+   тримає висоту рядка такою, як була. */
+.tgl{display:inline-flex;align-items:center;justify-content:center;width:46px;height:44px;margin:-8px 0;padding:0;font:inherit;-webkit-appearance:none;appearance:none;background:none;border:0;flex-shrink:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tgl-tr{display:block;width:46px;height:28px;border-radius:var(--r-pill);background:rgba(120,120,128,.32);position:relative;border:.5px solid rgba(255,255,255,.16);transition:background var(--dur-md)}
+.tgl.on .tgl-tr{background:var(--ok)}
 .tgl-th{width:24px;height:24px;border-radius:50%;background:#fff;position:absolute;top:1.5px;left:1.5px;box-shadow:0 1.5px 5px rgba(0,0,0,.36);transition:transform var(--dur-md) var(--ease-spr)}
 .tgl.on .tgl-th{transform:translateX(18px)}
 
