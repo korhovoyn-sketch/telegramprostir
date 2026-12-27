@@ -50,10 +50,12 @@ export default function LeaseTrack({ start, end }: { start?: string | null; end?
       >
         <i style={{ transform: `scaleX(${done})` }} />
       </div>
+      {/* Дата початку лишається на екрані обʼєкта: три числа в рядку картки
+          читались як шум (скріншот власника). На картці — лише «до коли» і
+          скільки лишилось, а пройдену частину показує сама шкала. */}
       <div className="obj-lease-d">
-        <span>{formatLeaseDate(start)}</span>
+        <span>{tr('до {0}', formatLeaseDate(end))}</span>
         <b>{days !== null ? remaining(days) : ''}</b>
-        <span>{formatLeaseDate(end)}</span>
       </div>
     </div>
   )

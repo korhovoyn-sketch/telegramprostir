@@ -20,7 +20,7 @@ import ActionSheet from '@/components/ui/ActionSheet'
 import { useLatch } from '@/lib/useLatch'
 import Collapsible from '@/components/ui/Collapsible'
 import LeaseTrack from '@/components/ui/LeaseTrack'
-import { IconCheck, IconPlus, IconDots, IconPhoto, IconChevronUp, IconChevronDown, IconBuilding, IconBuildingSkyscraper, IconRuler, IconParking, IconCalendar, IconActivity, IconCurrencyDollar, IconEdit, IconCopy, IconUser, IconUsers, IconFile, IconLayers, IconLayoutGrid, IconChartBar, IconKey, IconFileExport, IconCircleCheck, IconAdjustments, IconTrash, IconChevronRight, IconFolder, IconInbox, IconArchive, IconClock, IconSearch } from '@/components/Icons'
+import { IconCheck, IconPlus, IconDots, IconPhoto, IconChevronUp, IconChevronDown, IconBuilding, IconRuler, IconParking, IconCalendar, IconActivity, IconCurrencyDollar, IconEdit, IconCopy, IconUser, IconUsers, IconFile, IconLayers, IconLayoutGrid, IconChartBar, IconKey, IconFileExport, IconCircleCheck, IconAdjustments, IconTrash, IconChevronRight, IconFolder, IconInbox, IconArchive, IconClock, IconSearch } from '@/components/Icons'
 import DatabaseStatsPanel from '@/components/ui/DatabaseStatsPanel'
 import FloatingButton from '@/components/ui/FloatingButton'
 import { overridesLandlord, pluralUk, formatPrice, monthlyRent, calcRentUtils, basisArea, areaPair, hasArea, listedArea, floorSortKey, computedRentUnit, rentUnitLabel, objectsWord, DB_TYPE_LABELS, STATUS_COLORS, STATUS_LABELS, matchesQuery } from '@/lib/utils'
@@ -568,11 +568,6 @@ export default function DatabaseObjectsScreen() {
         ) : (
           <div className="obj-body" style={selectMode ? { flex: 1, minWidth: 0 } : undefined}>
             <div className="obj-row">
-              {/* Іконка типу, тонована статусом: список читається як каталог, а
-                  колір дає статус ще до того, як прочитано слово. */}
-              <span className="obj-lead" style={{ '--tone': STATUS_COLORS[p.status].color } as CSSProperties} aria-hidden="true">
-                {db?.type === 'parking' ? <IconParking size={20} /> : <IconBuildingSkyscraper size={20} />}
-              </span>
               <div className="obj-main">
                 <div className="obj-hd">
                   <div className="obj-t" title={p.name}>{p.name}</div>
@@ -586,10 +581,6 @@ export default function DatabaseObjectsScreen() {
                         <span className="obj-tot-v">{formatPrice(dispVal, user?.currency)}</span>
                         <span className="obj-unit">{dispUnit}</span>
                       </div>
-                      {/* Що входить у суму — колись це казав окремий підвал картки. */}
-                      {!isDaily && utils > 0 && (
-                        <div className="obj-sum-note">{rent > 0 ? tr('з експлуатаційними') : tr('експлуатаційні')}</div>
-                      )}
                     </div>
                   )}
                   {!selectMode && !reorderMode && (

@@ -399,7 +399,6 @@ export const EN: Record<string, string> = {
   "з {0} · {1}": "since {0} · {1}",
   "з {0} м²": "of {0} m²",
   "з {0} м² заг.": "of {0} m² total",
-  "з експлуатаційними": "incl. service charges",
   "З Telegram (автоматично, під час входу):": "From Telegram (automatically, at sign-in):",
   "за": "for",
   "за 7 днів": "in 7 days",
