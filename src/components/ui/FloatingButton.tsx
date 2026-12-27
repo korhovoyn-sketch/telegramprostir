@@ -103,10 +103,15 @@ const CreateFab = forwardRef<HTMLButtonElement, Omit<FloatingButtonProps, 'varia
           onPointerCancel={cancelPress}
           // Довгий натиск на тачі відкриває системне меню — тут він означає «підказка».
           onContextMenu={(e) => e.preventDefault()}
-          onClick={() => {
+          onClick={(e) => {
             // Довгий натиск лише показує підказку і НЕ виконує дію: інакше людина,
             // що хотіла прочитати підпис, опинялась на формі створення.
-            if (longFired.current) { longFired.current = false; return }
+            // `detail === 0` — клік із клавіатури (Enter/Пробіл): він не має
+            // натиску взагалі, а прапорець міг лишитись від довгого натиску,
+            // з якого палець зісковзнув (тоді click не приходить і не скидає).
+            const long = longFired.current && e.detail !== 0
+            longFired.current = false
+            if (long) return
             if (fresh) { lsSet(USED_KEY, '1'); setFresh(false) }
             onClick()
           }}

@@ -6,7 +6,9 @@ import { getLang, tr } from '@/lib/i18n'
 
 function remaining(days: number): string {
   if (days < 0) return tr('закінчився')
-  if (days === 0) return tr('Договір закінчується сьогодні')
+  // Коротко: рядок стоїть поруч з імʼям орендаря і не переноситься — повне
+  // «Договір закінчується сьогодні» на 360px стискало імʼя до кількох літер.
+  if (days === 0) return tr('сьогодні')
   if (days <= 45) return tr('ще {0} дн.', days)
   return tr('ще {0} міс.', Math.round(days / 30.44))
 }

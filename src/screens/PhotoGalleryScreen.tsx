@@ -110,6 +110,10 @@ export default function PhotoGalleryScreen() {
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         padding: 'var(--g3) var(--g4)',
         paddingTop: 'calc(12px + var(--safe-top))',
+        // Бокові врізи: фото дивляться саме в альбомі, а там виріз камери збоку
+        // і «Закрити» в куті лягало під нього.
+        paddingLeft: 'calc(var(--g4) + var(--safe-left))',
+        paddingRight: 'calc(var(--g4) + var(--safe-right))',
         background: 'linear-gradient(to bottom, rgba(0,0,0,.8), transparent)',
         position: 'absolute', top: 0, left: 0, right: 0, zIndex: 'var(--z-content)',
       }}>
@@ -198,7 +202,7 @@ export default function PhotoGalleryScreen() {
               aria-label={tr('Попереднє фото')}
               onClick={prev}
               style={{
-                position: 'absolute', left: 16,
+                position: 'absolute', left: 'calc(16px + var(--safe-left))',
                 width: 44, height: 44, borderRadius: '50%',
                 background: 'var(--glass-3)',
                 border: '1px solid rgba(255,255,255,.2)',
@@ -212,7 +216,7 @@ export default function PhotoGalleryScreen() {
               aria-label={tr('Наступне фото')}
               onClick={next}
               style={{
-                position: 'absolute', right: 16,
+                position: 'absolute', right: 'calc(16px + var(--safe-right))',
                 width: 44, height: 44, borderRadius: '50%',
                 background: 'var(--glass-3)',
                 border: '1px solid rgba(255,255,255,.2)',
@@ -234,6 +238,8 @@ export default function PhotoGalleryScreen() {
             display: 'flex', gap: 'var(--g1-5)',
             padding: 'var(--g3) var(--g4)',
             paddingBottom: 'calc(12px + var(--safe-bottom))',
+            paddingLeft: 'calc(var(--g4) + var(--safe-left))',
+            paddingRight: 'calc(var(--g4) + var(--safe-right))',
             overflowX: 'auto',
             scrollbarWidth: 'none',
             background: 'linear-gradient(to top, rgba(0,0,0,.8), transparent)',

@@ -163,6 +163,11 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
      невалідною. */
   --safe-top:max(env(safe-area-inset-top,0px),var(--tg-safe-top,0px));
   --safe-bottom:max(env(safe-area-inset-bottom,0px),var(--tg-safe-bottom,0px));
+  /* Бокові — для альбомної орієнтації (виріз камери збоку). Вміст екрана від
+     680px і так стоїть у центрованій колонці; їх потребує лише хром, що
+     тулиться до краю: кругла «створити», її підказка, тост, таббар, шапка. */
+  --safe-left:max(env(safe-area-inset-left,0px),var(--tg-safe-left,0px));
+  --safe-right:max(env(safe-area-inset-right,0px),var(--tg-safe-right,0px));
   /* ── Шкала шарів (z-index) ──
      Шарування — єдина властивість, значення якої нічого не означає САМЕ ПО
      СОБІ: важливий лише порядок відносно інших. Джерела при цьому лежали в
@@ -377,7 +382,7 @@ body{
    Content never scrolls under it (screens are flex columns), so the header
    needs no glass/blur — just a soft top-down gradient scrim behind the icons,
    plus a thin top specular line, echoing the screen's own gradient. */
-.hdr{padding:calc(var(--g1) + var(--safe-top)) var(--g3) var(--g1);display:flex;align-items:center;gap:var(--g2);flex-shrink:0;position:relative;z-index:var(--z-header);min-height:calc(var(--hdr-h) + var(--safe-top))}
+.hdr{padding:calc(var(--g1) + var(--safe-top)) calc(var(--g3) + var(--safe-right)) var(--g1) calc(var(--g3) + var(--safe-left));display:flex;align-items:center;gap:var(--g2);flex-shrink:0;position:relative;z-index:var(--z-header);min-height:calc(var(--hdr-h) + var(--safe-top))}
 .hdr::before{content:'';position:absolute;left:0;right:0;top:0;bottom:-18px;background:linear-gradient(180deg,rgba(6,5,18,.38) 0%,rgba(6,5,18,.16) 60%,transparent 100%);pointer-events:none;z-index:var(--z-under)}
 .hdr::after{content:'';position:absolute;left:0;right:0;top:0;height:1.5px;background:linear-gradient(90deg,transparent 6%,rgba(255,255,255,.30) 50%,transparent 94%);pointer-events:none;z-index:var(--z-under)}
 .hdr-back{display:flex;align-items:center;gap:var(--g1);padding:7px var(--g3) 7px var(--g2-5);color:var(--t1);font-size:var(--fs-note);font-weight:500;background:none;border:none;cursor:pointer;transition:transform var(--dur-xs),filter var(--dur-sm),opacity .15s}
@@ -797,7 +802,7 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 .sum-tot-v{font-size:var(--fs-t3);font-weight:var(--fw-bold);color:var(--t1);letter-spacing:-.03em}
 
 /* ── TOAST ── */
-.toast{position:fixed;left:14px;right:14px;top:calc(60px + var(--safe-top));padding:13px 14px;background:rgba(52,199,89,.18);backdrop-filter:blur(32px) saturate(200%);-webkit-backdrop-filter:blur(32px) saturate(200%);border:.5px solid rgba(52,199,89,.4);border-radius:var(--r-md);display:flex;align-items:center;gap:var(--g2-5);z-index:var(--z-toast);animation:toastSlideIn .42s var(--ease-spr) backwards;will-change:transform}
+.toast{position:fixed;left:calc(14px + var(--safe-left));right:calc(14px + var(--safe-right));top:calc(60px + var(--safe-top));padding:13px 14px;background:rgba(52,199,89,.18);backdrop-filter:blur(32px) saturate(200%);-webkit-backdrop-filter:blur(32px) saturate(200%);border:.5px solid rgba(52,199,89,.4);border-radius:var(--r-md);display:flex;align-items:center;gap:var(--g2-5);z-index:var(--z-toast);animation:toastSlideIn .42s var(--ease-spr) backwards;will-change:transform}
 .toast.err{background:rgba(255,59,48,.18);border-color:rgba(255,59,48,.4)}
 .toast.err .toast-ic{background:#FF3B30}
 .toast.err .toast-t{color:#ffacac}
@@ -1589,7 +1594,7 @@ button.notif-i{width:100%;background:none;font:inherit;color:inherit;text-align:
    поки кнопку жодного разу не натискали (`fresh`), далі лишається тихе
    статичне світіння в тон. Лінза рідкого скла приходить сама: `.fbtn` у
    LENS_SELECTOR, рецепт береться з backdrop-filter нижче. */
-.fbtn.fplus{left:auto;right:var(--g4);translate:none;width:52px;height:52px;padding:0;border:0;border-radius:var(--r-pill);
+.fbtn.fplus{left:auto;right:calc(var(--g4) + var(--safe-right));translate:none;width:52px;height:52px;padding:0;border:0;border-radius:var(--r-pill);
   display:grid;place-items:center;color:var(--t1);cursor:pointer;-webkit-tap-highlight-color:transparent;
   background:radial-gradient(80% 80% at 30% 22%,rgba(255,255,255,.2),rgba(255,255,255,.03) 60%),rgba(6,5,14,.14);
   backdrop-filter:blur(10px) saturate(180%) brightness(.9);-webkit-backdrop-filter:blur(10px) saturate(180%) brightness(.9);
@@ -1607,7 +1612,7 @@ button.notif-i{width:100%;background:none;font:inherit;color:inherit;text-align:
 .fbtn.fplus:active{transform:scale(.9)}
 .fbtn.fplus:active .ico{transform:rotate(90deg)}
 .fbtn.fplus.fab-off{translate:0 calc(100% + 96px);opacity:0;pointer-events:none}
-.fplus-tip{position:absolute;right:calc(var(--g4) + 62px);bottom:calc(26px + var(--safe-bottom));z-index:var(--z-float);
+.fplus-tip{position:absolute;right:calc(var(--g4) + 62px + var(--safe-right));bottom:calc(26px + var(--safe-bottom));z-index:var(--z-float);
   font-size:var(--fs-cap1);font-weight:var(--fw-semi);color:var(--t1);white-space:nowrap;pointer-events:none;
   padding:7px var(--g3);border-radius:var(--r-pill);background:rgba(6,5,14,.42);
   backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:inset 0 1px 0 rgba(255,255,255,.12);
@@ -1617,10 +1622,13 @@ button.notif-i{width:100%;background:none;font:inherit;color:inherit;text-align:
 /* Порожній список: плаваюча «створити» схована (дія вже в потоці), тож
    пульсує САМА кнопка порожнього стану — це і є «перша дія» екрана. */
 .mbtn-flow.cta-pulse{position:relative}
-.mbtn-flow.cta-pulse::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+/* `:not(.is-loading)`: той самий `::after` несе спінер завантаження з тією ж
+   специфічністю, і пульсація, оголошена нижче, перебивала його (inset,
+   анімацію) — «Створити підбірку» під час запиту крутила кільце не того виду. */
+.mbtn-flow.cta-pulse:not(.is-loading)::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
   box-shadow:0 0 0 2px color-mix(in srgb,var(--ok) 70%,transparent);animation:ctaPulse 2.8s var(--ease-out) infinite}
 @keyframes ctaPulse{0%{opacity:.9;transform:scale(1)}70%,100%{opacity:0;transform:scale(1.12,1.35)}}
-@media (prefers-reduced-motion:reduce){.mbtn-flow.cta-pulse::after{animation:none;opacity:0}}
+@media (prefers-reduced-motion:reduce){.mbtn-flow.cta-pulse:not(.is-loading)::after{animation:none;opacity:0}}
 @media (prefers-reduced-motion:reduce){.fbtn.fplus.fresh::before{animation:none}}
 /* Ховається зсувом вниз на гортанні (варіант «б» — інакше пігулка на всю
    ширину закриває більше картки, ніж колишній кутовий .fab). Явний -50% у
@@ -1901,7 +1909,7 @@ button.notif-i{width:100%;background:none;font:inherit;color:inherit;text-align:
    No container: just the four tappable icons floating above the content.
    A soft bottom fade (not a visible element) keeps them legible when bright
    content (photos, cards) scrolls underneath. */
-.tabbar{position:absolute;left:0;right:0;bottom:0;height:calc(56px + var(--safe-bottom));padding:0 var(--g2-5) var(--safe-bottom);display:flex;align-items:stretch;gap:2px;z-index:var(--z-tabbar);animation:tabbarIn var(--dur-xl) var(--ease-spr) backwards}
+.tabbar{position:absolute;left:0;right:0;bottom:0;height:calc(56px + var(--safe-bottom));padding:0 calc(var(--g2-5) + var(--safe-right)) var(--safe-bottom) calc(var(--g2-5) + var(--safe-left));display:flex;align-items:stretch;gap:2px;z-index:var(--z-tabbar);animation:tabbarIn var(--dur-xl) var(--ease-spr) backwards}
 .tabbar::before{display:none}
 .tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:rgba(255,255,255,.45);cursor:pointer;position:relative;z-index:var(--z-raised);transition:color .25s var(--ease),transform .15s var(--ease)}
 /* Icon hit zone — sizing only, no visual container */
@@ -2808,6 +2816,18 @@ html[data-tg-client='mobile'] body::after { content: none; }
   body::after { content: none; }
 }
 
+/* Телефон в альбомі — висота оболонки ЛИШЕ з --tg-vh, і саме для мобільного
+   клієнта. Його портретне правило `max(var(--tg-vh), 100svh)` специфічніше за
+   будь-яке з цього блока, а `100svh` у вебвʼю Telegram на iOS протухає: після
+   повороту лишався портретним (844 у вікні 390), max() брав його, і таббар з
+   «створити» опинялись під нижнім краєм — фікс повороту в page.tsx (висота з
+   вікна) тоді просто не доходив до екрана. Без min-width: iPhone SE в альбомі —
+   667px, тобто нижче десктопної межі 680. Страховка svh від чорних кутиків над
+   клавіатурою в альбомі зникає — це свідома ціна. */
+@media (orientation: landscape) and (max-height: 500px) {
+  html[data-tg-client='mobile'] #app-root { height: var(--tg-vh, 100svh); }
+}
+
 /* wide screens — subtle branding below the frame.
    ВИСОТА В УМОВІ ОБОВʼЯЗКОВА: підпис стоїть `fixed; bottom:22px`, тобто від
    низу ВІКНА, а рамка має `min(100vh,930px)` — на екрані, нижчому за ~1010px,
@@ -2901,7 +2921,7 @@ html[data-tg-client='mobile'] body::after { content: none; }
   pointer-events:none;
   background:linear-gradient(0deg,rgba(6,5,14,.94),rgba(6,5,14,.74) 42%,transparent)}
 
-.batchbar{position:absolute;left:12px;right:12px;z-index:var(--z-batchbar);
+.batchbar{position:absolute;left:calc(12px + var(--safe-left));right:calc(12px + var(--safe-right));z-index:var(--z-batchbar);
   bottom:calc(66px + var(--safe-bottom));
   display:flex;align-items:center;gap:var(--g2);padding:var(--g2);
   border-radius:var(--r-lg);border:var(--bd-s);

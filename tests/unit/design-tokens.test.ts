@@ -15,7 +15,7 @@ const RUNTIME_TOKENS = new Set([
   '--keyboard-h', '--tg-vh', '--pw',
   // Врізи від Telegram: env() у його iOS-webview не наповнюється, тож ці два
   // пише page.tsx із safeAreaInset/contentSafeAreaInset (обидва з фолбеком 0px).
-  '--tg-safe-top', '--tg-safe-bottom',
+  '--tg-safe-top', '--tg-safe-bottom', '--tg-safe-left', '--tg-safe-right',
   // Хід смужки сканера. Задає сам екран інлайном, бо це висота ЙОГО рамки:
   // анімація рухає `translateY`, а не `top` (інакше лейаут перераховувався б
   // кожен кадр усі 2s циклу), а translateY(%) тут непридатний — відсоток брався

@@ -174,10 +174,12 @@ export default function Page() {
     // home-індикатор. CSS бере max(env, --tg-safe-*), тобто це підсилення, а не
     // заміна: де env працює, нічого не змінюється.
     function applySafeArea() {
-      const { top, bottom } = telegramSafeArea()
+      const { top, bottom, left, right } = telegramSafeArea()
       const root = document.documentElement.style
       root.setProperty('--tg-safe-top', `${top}px`)
       root.setProperty('--tg-safe-bottom', `${bottom}px`)
+      root.setProperty('--tg-safe-left', `${left}px`)
+      root.setProperty('--tg-safe-right', `${right}px`)
     }
     applySafeArea()
     tgAny.onEvent?.('safeAreaChanged', applySafeArea)
@@ -202,6 +204,8 @@ export default function Page() {
     function applyKeyboardHeight() {
       document.documentElement.style.setProperty('--keyboard-h', `${Math.max(tgKbH, vvKbH)}px`)
     }
+    // Ширина вікна в момент останнього звіту Telegram про висоту.
+    let tgReportW = window.innerWidth
     function applyViewportHeight() {
       const stable = tgAny.viewportStableHeight ?? tgAny.viewportHeight ?? 0
       const current = tgAny.viewportHeight ?? stable
@@ -223,7 +227,16 @@ export default function Page() {
       // урізаним — і `min()` фіксував ту урізану висоту НАЗАВЖДИ (події більше
       // не буде). Саме так під екраном оселялась чорна смуга після закриття
       // клавіатури у формі обʼєкта.
-      const vh = reported > 0 ? Math.min(stable, innerH) : (stable > 0 ? stable : innerH)
+      // ПОВОРОТ: ширина вікна змінилась відтоді, як Telegram востаннє звітував
+      // висоту, — тобто його `viewportStableHeight` ще з ІНШОЇ орієнтації.
+      // Клієнт не зобовʼязаний надіслати viewportChanged на поворот, і тоді в
+      // альбомі лишалась портретна висота (844 у вікні 390): таббар і кнопка
+      // «створити» їхали за нижній край. Ширина від клавіатури не змінюється
+      // ніколи, тож пастку з урізаним innerHeight (нижче) це не повертає.
+      const rotated = window.innerWidth !== tgReportW
+      const vh = reported > 0 ? Math.min(stable, innerH)
+        : rotated ? innerH
+        : (stable > 0 ? stable : innerH)
       if (vh > 0) document.documentElement.style.setProperty('--tg-vh', `${vh}px`)
       tgKbH = layoutShrunk ? 0 : reported
       applyKeyboardHeight()
@@ -233,6 +246,7 @@ export default function Page() {
       applyViewportHeight()
     }
     function onViewportChanged() {
+      tgReportW = window.innerWidth
       applyViewportHeight()
       applySafeArea()
     }
