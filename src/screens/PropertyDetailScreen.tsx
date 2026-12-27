@@ -22,6 +22,7 @@ import { effectiveLandlord, formatPrice, calcRentUtils, hasArea, computedRentUni
 import { UTILITY_META } from '@/lib/utilityMeta'
 import { supabase } from '@/lib/supabase'
 import { recordPropertyView } from '@/lib/viewTracking'
+import { useOwnerCurrency } from '@/hooks/useOwnerCurrency'
 import { tr, locale } from '@/lib/i18n'
 
 
@@ -86,6 +87,12 @@ export default function PropertyDetailScreen() {
       })
     return () => { stale = true }
   }, [dbId, storedType])
+  // ВАЛЮТА ВЛАСНИКА, а не глядача: рієлтор із гривнею бачив оренду доларового
+  // власника як «₴2 160». З бази рієлтора вона приходить параметром (превʼю за
+  // токеном), гостю й редактору її дає сервер (080, `useOwnerCurrency`).
+  const cur = useOwnerCurrency(property?.db_id ?? (screenParams.dbId as string | undefined), property?.owner_id,
+    typeof screenParams.currency === 'string' ? screenParams.currency : undefined)
+
   const dbType = storedType ?? fetchedDb?.type
   const dbLandlord = storedType ? (storedRow?.landlord_name ?? null) : (fetchedDb?.landlord_name ?? null)
 
@@ -209,8 +216,8 @@ export default function PropertyDetailScreen() {
     const meta = UTILITY_META().find(m => m.id === uid)
     if (meta) chips.push({ text: meta.label, icon: <meta.Icon size={14} color={meta.color} /> })
   }
-  if (primary?.kind === 'sale' && rent > 0) chips.push({ text: `${tr('Оренда')} ${formatPrice(rent, user?.currency)}${computedRentUnit(property.rent_type)}`, icon: <IconKey size={14} /> })
-  if (primary?.kind === 'rent' && property.sale_price != null) chips.push({ text: `${tr('Продаж')} ${formatPrice(property.sale_price, user?.currency)}`, icon: <IconCurrencyDollar size={14} /> })
+  if (primary?.kind === 'sale' && rent > 0) chips.push({ text: `${tr('Оренда')} ${formatPrice(rent, cur)}${computedRentUnit(property.rent_type)}`, icon: <IconKey size={14} /> })
+  if (primary?.kind === 'rent' && property.sale_price != null) chips.push({ text: `${tr('Продаж')} ${formatPrice(property.sale_price, cur)}`, icon: <IconCurrencyDollar size={14} /> })
 
   function openGallery(index: number) {
     navigate('photo-gallery', { photos, initialIndex: index })
@@ -360,7 +367,7 @@ export default function PropertyDetailScreen() {
               {primary ? (
                 <>
                   <div className="ps-cap">{primary.label}</div>
-                  <div className="ps-price"><CountUp value={primary.amount} format={(n) => formatPrice(n, user?.currency)} />{primary.unit && <small>{primary.unit}</small>}</div>
+                  <div className="ps-price"><CountUp value={primary.amount} format={(n) => formatPrice(n, cur)} />{primary.unit && <small>{primary.unit}</small>}</div>
                 </>
               ) : (
                 <div className="ps-noprice">
@@ -395,9 +402,9 @@ export default function PropertyDetailScreen() {
           {utils > 0 && rent > 0 && (
             <div className="ps-fin">
               {rent > 0 && (
-                <div className="ps-fin-r"><span>{tr('Оренда')}</span><span>{formatPrice(rent, user?.currency)}{computedRentUnit(property.rent_type)}</span></div>
+                <div className="ps-fin-r"><span>{tr('Оренда')}</span><span>{formatPrice(rent, cur)}{computedRentUnit(property.rent_type)}</span></div>
               )}
-              <div className="ps-fin-r"><span>{tr('Експлуатаційні')}</span><span>+{formatPrice(utils, user?.currency)}{tr('/міс')}</span></div>
+              <div className="ps-fin-r"><span>{tr('Експлуатаційні')}</span><span>+{formatPrice(utils, cur)}{tr('/міс')}</span></div>
             </div>
           )}
 

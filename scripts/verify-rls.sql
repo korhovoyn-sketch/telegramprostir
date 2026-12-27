@@ -1703,3 +1703,69 @@ BEGIN
   PERFORM set_config('request.jwt.claims', '', false);
   RAISE NOTICE '  ✓ 077: файли прибирає лише видалення, яке RLS пропустила; чужі цілі';
 END $$;
+
+-- ── 080: валюта власника бази — бачить лише той, хто бачить базу ────────────
+-- Кожна роль ПАРНА: позитив (валюта власника, а не своя) і негатив (чужа
+-- база → NULL). Без позитивів «NULL» означав би й «відмовили всім».
+DO $$
+DECLARE
+  o  UUID := 'a0000000-0000-0000-0000-000000000801';
+  ed UUID := 'a0000000-0000-0000-0000-000000000802';
+  rl UUID := 'a0000000-0000-0000-0000-000000000803';
+  gs UUID := 'a0000000-0000-0000-0000-000000000804';
+  st UUID := 'a0000000-0000-0000-0000-000000000805';
+  db UUID := 'd0000000-0000-0000-0000-000000000801';
+  pr UUID := 'f0000000-0000-0000-0000-000000000801';
+  c  TEXT;
+BEGIN
+  INSERT INTO users (id,tg_id,first_name,role,currency) VALUES
+    (o, 908001,'Власник080','owner','UAH'),
+    (ed,908002,'Редактор080','owner','USD'),
+    (rl,908003,'Рієлтор080','realtor','USD'),
+    (gs,908004,'Гість080','guest','EUR'),
+    (st,908005,'Сторонній080','owner','USD');
+  INSERT INTO databases (id,owner_id,name,type) VALUES (db,o,'База 080','business_center');
+  INSERT INTO properties (id,db_id,owner_id,name,status) VALUES (pr,db,o,'Офіс 080','occupied');
+  INSERT INTO db_members (db_id,user_id,role,status,invite_token) VALUES (db,ed,'editor','active','tok_080_team');
+  INSERT INTO realtor_subscriptions (db_id,realtor_id) VALUES (db,rl);
+  INSERT INTO guest_links (owner_id,property_id,invite_token,status,guest_user_id,claimed_at)
+    VALUES (o,pr,'tok_080_guest','active',gs,now());
+
+  FOR i IN 1..4 LOOP
+    PERFORM pg_temp.login((ARRAY['908001','908002','908003','908004'])[i] || '@telegram.propspace.app');
+    SET LOCAL ROLE authenticated;
+    c := get_db_currency(db);
+    RESET ROLE;
+    IF c IS DISTINCT FROM 'UAH' THEN
+      RAISE EXCEPTION '080: роль % отримала валюту «%» замість валюти власника UAH',
+        (ARRAY['власник','редактор','рієлтор','гість'])[i], c;
+    END IF;
+  END LOOP;
+
+  -- Сторонній знає UUID (він не секрет) — і не отримує нічого.
+  PERFORM pg_temp.login('908005@telegram.propspace.app');
+  SET LOCAL ROLE authenticated;
+  c := get_db_currency(db);
+  RESET ROLE;
+  IF c IS NOT NULL THEN RAISE EXCEPTION '080: сторонній отримав валюту чужої бази (%)', c; END IF;
+
+  -- Відкликаний гість — теж ні: доступ іде від лінка, а не від колишнього клейму.
+  UPDATE guest_links SET status = 'revoked' WHERE invite_token = 'tok_080_guest';
+  PERFORM pg_temp.login('908004@telegram.propspace.app');
+  SET LOCAL ROLE authenticated;
+  c := get_db_currency(db);
+  RESET ROLE;
+  IF c IS NOT NULL THEN RAISE EXCEPTION '080: відкликаний гість і далі отримує валюту (%)', c; END IF;
+
+  IF has_function_privilege('anon', 'get_db_currency(uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION '080: get_db_currency викликається з anon-ключа';
+  END IF;
+
+  DELETE FROM guest_links WHERE invite_token = 'tok_080_guest';
+  DELETE FROM realtor_subscriptions WHERE db_id = db;
+  DELETE FROM db_members WHERE db_id = db;
+  DELETE FROM properties WHERE id = pr;
+  DELETE FROM databases WHERE id = db;
+  PERFORM set_config('request.jwt.claims', '', false);
+  RAISE NOTICE '  ✓ 080: валюту власника бази бачать власник, редактор, рієлтор, гість обʼєкта; сторонній і відкликаний — ні';
+END $$;

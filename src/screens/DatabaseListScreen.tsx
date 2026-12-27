@@ -22,6 +22,7 @@ import { IconChevronRight, IconPlus, IconDatabase, IconBuilding, IconCircleCheck
 import { DB_TYPE_LABELS, formatPrice, greeting, matchesQuery, searchPattern, pluralUk, objectsWord } from '@/lib/utils'
 import type { PropertyStatus } from '@/types'
 import { tr } from '@/lib/i18n'
+import OwnerMoney from '@/components/ui/OwnerMoney'
 
 interface PropSearchResult {
   id: string
@@ -124,16 +125,22 @@ export default function DatabaseListScreen() {
   const fabRef = useRef<HTMLButtonElement>(null)
   const { isDone: fabSeen, markDone: markFabSeen } = useOnboarding('owner-fab')
 
-  const totals = useMemo(() => ({
-    dbs:      databases.length,
-    props:    databases.reduce((s, d) => s + (d._property_count  ?? 0), 0),
-    free:     databases.reduce((s, d) => s + (d._free_count      ?? 0), 0),
-    occupied: databases.reduce((s, d) => s + (d._occupied_count  ?? 0), 0),
-    income:   databases.reduce((s, d) => s + (d._monthly_income  ?? 0), 0),
-    // Знімок SWR зі старою формою поля не має — половина експлуатаційних
-    // просто не малюється, як і при нулі. Окремої міграції кешу не треба.
-    utils:    databases.reduce((s, d) => s + (d._monthly_utils   ?? 0), 0),
-  }), [databases])
+  // Дохід — лише з баз, якими користувач ВОЛОДІЄ. База команди — чужі гроші
+  // (і, можливо, в чужій валюті): додавати їх до свого доходу означало
+  // показувати суму, якої в людини немає, змішуючи долари з гривнями.
+  const totals = useMemo(() => {
+    const owned = databases.filter(d => !d._member)
+    return {
+      dbs:      databases.length,
+      props:    databases.reduce((s, d) => s + (d._property_count  ?? 0), 0),
+      free:     databases.reduce((s, d) => s + (d._free_count      ?? 0), 0),
+      occupied: databases.reduce((s, d) => s + (d._occupied_count  ?? 0), 0),
+      income:   owned.reduce((s, d) => s + (d._monthly_income  ?? 0), 0),
+      // Знімок SWR зі старою формою поля не має — половина експлуатаційних
+      // просто не малюється, як і при нулі. Окремої міграції кешу не треба.
+      utils:    owned.reduce((s, d) => s + (d._monthly_utils   ?? 0), 0),
+    }
+  }, [databases])
 
   // Люди з доступом — лише по базах, якими користувач ВОЛОДІЄ: членство в
   // чужій базі не дає права бачити її команду й гостей.
@@ -303,7 +310,7 @@ export default function DatabaseListScreen() {
                 </div>
                 <div className="dl-r">
                   {(db._monthly_income ?? 0) > 0 && (
-                    <b>{formatPrice(db._monthly_income!, user?.currency)}<small>{tr('/міс')}</small></b>
+                    <b><OwnerMoney dbId={db.id} ownerId={db.owner_id} value={db._monthly_income!} /><small>{tr('/міс')}</small></b>
                   )}
                   <span>
                     {db._property_count ?? 0} {tr('об.')}

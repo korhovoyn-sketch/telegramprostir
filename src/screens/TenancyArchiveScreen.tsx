@@ -12,6 +12,7 @@ import { IconArchive, IconUser, IconClock, IconCurrencyDollar } from '@/componen
 import { formatPrice, matchesQuery, calcRentUtils, pluralUk } from '@/lib/utils'
 import { locale, tr } from '@/lib/i18n'
 import type { Tenancy } from '@/types'
+import { useOwnerCurrency } from '@/hooks/useOwnerCurrency'
 
 /**
  * АРХІВ ПРАВОВІДНОСИН — історія оренд ОДНІЄЇ бази.
@@ -25,7 +26,7 @@ import type { Tenancy } from '@/types'
  * архів не можна «забути оновити» з якогось шляху клієнта.
  */
 export default function TenancyArchiveScreen() {
-  const { screenParams, back, databases, user } = useAppSlice('screenParams', 'back', 'databases', 'user')
+  const { screenParams, back, databases } = useAppSlice('screenParams', 'back', 'databases')
   const dbId = screenParams.dbId as string | undefined
 
   const { tenancies, loading, unavailable, error, loadTenancies } = useTenancies(dbId)
@@ -41,7 +42,8 @@ export default function TenancyArchiveScreen() {
   }, [dbId])
 
   const db = databases.find(d => d.id === dbId)
-  const currency = user?.currency || 'USD'
+  const cur = useOwnerCurrency(dbId, db?.owner_id)  // валюта власника (080)
+  const currency = cur || 'USD'
 
   const filtered = useMemo(
     () => tenancies.filter(t => matchesQuery(query, t.property_name, t.tenant_name, t.landlord_name)),

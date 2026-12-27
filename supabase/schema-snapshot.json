@@ -670,6 +670,16 @@
                 ]
             }
         ],
+        "get_db_currency": [
+            {
+                "args": [
+                    "p_db_id"
+                ],
+                "required": [
+                    "p_db_id"
+                ]
+            }
+        ],
         "log_db_activity": [
             {
                 "args": [

@@ -15,6 +15,7 @@ import { RENT_PAYMENT_COLUMNS, RENT_TERMS_COLUMNS, ARREARS_MONTHS_MAX, TENANCY_S
 import { fetchAllRows, fetchAllRowsOptional, readInChunks, byKeys } from '@/lib/fetchAll'
 import type { Property, RentPayment, RentPaymentRecord } from '@/types'
 import { locale, tr } from '@/lib/i18n'
+import { useOwnerCurrency } from '@/hooks/useOwnerCurrency'
 
 function daysUntil(dateStr: string): number {
   const today = new Date()
@@ -44,6 +45,9 @@ export default function PaymentCalendarScreen() {
   // «Всього отримано за весь час», а без жодного зайнятого обʼєкта архів був
   // недосяжний узагалі.
   const [properties, setProperties]   = useState<Property[]>([])
+  // Валюта власника: гість і редактор інакше бачили платежі у своїй (080).
+  const cur = useOwnerCurrency((screenParams.dbId as string | undefined) ?? properties.find(p => p.id === screenParams.propertyId)?.db_id,
+    properties.find(p => p.id === screenParams.propertyId)?.owner_id)
   const occupied = useMemo(() => properties.filter(p => p.status === 'occupied'), [properties])
   // Періоди оренд з архіву правовідносин (067). `null` — архіву немає або він
   // не відповів: тоді межі й підписи працюють як до нього, без вигаданих дат.
@@ -285,18 +289,18 @@ export default function PaymentCalendarScreen() {
   )
 
   const stats = useMemo(() => {
-    const cur = paymentItems.filter(i => i.monthOffset === 0)
-    const paidItems = cur.filter(i => i.record?.status === 'paid')
+    const thisMonth = paymentItems.filter(i => i.monthOffset === 0)
+    const paidItems = thisMonth.filter(i => i.record?.status === 'paid')
     return {
       // Борг минулих місяців — теж «Прострочено»: інакше лічильник обнулявся
       // 1-го числа, хоча гроші так і не надійшли.
-      overdue:    cur.filter(i => i.daysUntilDue < 0  && i.record?.status !== 'paid').length + arrears.length,
-      upcoming:   cur.filter(i => i.daysUntilDue >= 0 && i.record?.status !== 'paid').length,
+      overdue:    thisMonth.filter(i => i.daysUntilDue < 0  && i.record?.status !== 'paid').length + arrears.length,
+      upcoming:   thisMonth.filter(i => i.daysUntilDue >= 0 && i.record?.status !== 'paid').length,
       paid:       paidItems.length,
       // Сума — УСЕ, що прийшло цього місяця, включно з частковими: $1 000 із
       // $1 800 уже в кишені, і плитка «Отримано» без них брехала б. Лічильник
       // закритих (`paid`) — лише повні.
-      paidAmount: cur.reduce((s, i) => s + (i.record?.status === 'paid' || isPartialRecord(i.record) ? (i.record?.amount ?? 0) : 0), 0),
+      paidAmount: thisMonth.reduce((s, i) => s + (i.record?.status === 'paid' || isPartialRecord(i.record) ? (i.record?.amount ?? 0) : 0), 0),
     }
   }, [paymentItems, arrears])
 
@@ -419,7 +423,7 @@ export default function PaymentCalendarScreen() {
           </div>
           <div className="stat glass-s stat-pop-anim" style={{ animationDelay: '.12s' }}>
             <div className="stat-n" style={{ color: 'var(--ok)', fontSize: stats.paidAmount >= 100000 ? 'var(--fs-note)' : undefined }}>
-              {!loadError && stats.paidAmount > 0 ? formatPrice(stats.paidAmount, user?.currency) : !loadError && stats.paid > 0 ? stats.paid : '—'}
+              {!loadError && stats.paidAmount > 0 ? formatPrice(stats.paidAmount, cur) : !loadError && stats.paid > 0 ? stats.paid : '—'}
             </div>
             <div className="stat-l" style={{ fontSize: 'var(--fs-cap3)' }}>{tr('Отримано')}</div>
           </div>
@@ -525,7 +529,7 @@ export default function PaymentCalendarScreen() {
                       onDeleteSchedule={() => handleDeleteSchedule(item.property)}
                       onEditPaid={() => navigate('payment-confirm', { propertyId: item.property.id, dbId: item.property.db_id, dueDate: item.dueDate })}
                       onUnpay={() => item.record && handleUnpay(item.record, item.property.name)}
-                      userCurrency={user?.currency}
+                      userCurrency={cur}
                     />
                   ))}
                 </div>
@@ -570,7 +574,7 @@ export default function PaymentCalendarScreen() {
                         onDeleteSchedule={() => handleDeleteSchedule(item.property)}
                         onEditPaid={() => navigate('payment-confirm', { propertyId: item.property.id, dbId: item.property.db_id, dueDate: item.dueDate })}
                         onUnpay={() => item.record && handleUnpay(item.record, item.property.name)}
-                        userCurrency={user?.currency}
+                        userCurrency={cur}
                       />
                     ))}
                     {section.items.length === 0 && section.paidCount === section.totalCount && section.totalCount > 0 && (
@@ -652,7 +656,7 @@ export default function PaymentCalendarScreen() {
                   <div style={{ margin: '0 var(--g3) var(--g1)', padding: '14px var(--g4)', borderRadius: 'var(--r-md)', background: 'var(--ok-bg)', border: '.5px solid transparent' }}>
                     <div style={{ fontSize: 'var(--fs-cap1)', color: 'var(--t3)', marginBottom: 'var(--g1)' }}>{tr('Всього отримано за весь час')}</div>
                     <div style={{ fontSize: 'var(--fs-t2)', fontWeight: 'var(--fw-bold)', color: 'var(--ok-fg)' }}>
-                      {formatPrice(archiveTotal, user?.currency)}
+                      {formatPrice(archiveTotal, cur)}
                     </div>
                     <div style={{ fontSize: 'var(--fs-cap1)', color: 'var(--t3)', marginTop: 3 }}>
                       {archiveRecords.length} {pluralUk(archiveRecords.length, tr('платіж'), tr('платежі'), tr('платежів'))} · {archiveByMonth.length} {tr('міс.')}
@@ -667,7 +671,7 @@ export default function PaymentCalendarScreen() {
                       <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconCalendar size={14} color="var(--info)" />{group.label}</span>
                       {group.total > 0 && (
                         <span className="pay-count" style={{ fontSize: 'var(--fs-cap1)', fontWeight: 'var(--fw-bold)', color: 'var(--ok-fg)' }}>
-                          {formatPrice(group.total, user?.currency)}
+                          {formatPrice(group.total, cur)}
                         </span>
                       )}
                     </div>
@@ -699,7 +703,7 @@ export default function PaymentCalendarScreen() {
                                 </div>
                                 {partial && (
                                   <div style={{ fontSize: 'var(--fs-cap1)', color: 'var(--warn-fg)', fontWeight: 'var(--fw-semi)', marginTop: 3 }}>
-                                    {tr('Частково · залишок {0}', formatPrice(remainingFor(rec, prop ? expectedRentAt(prop, terms, rec.due_date) : 0), user?.currency))}
+                                    {tr('Частково · залишок {0}', formatPrice(remainingFor(rec, prop ? expectedRentAt(prop, terms, rec.due_date) : 0), cur))}
                                   </div>
                                 )}
                                 {rec.notes && (
@@ -708,7 +712,7 @@ export default function PaymentCalendarScreen() {
                               </div>
                               {rec.amount != null && rec.amount > 0 && (
                                 <div style={{ flexShrink: 0, fontSize: 'var(--fs-sub)', fontWeight: 'var(--fw-bold)', color: 'var(--ok-fg)' }}>
-                                  {formatPrice(rec.amount, user?.currency)}
+                                  {formatPrice(rec.amount, cur)}
                                 </div>
                               )}
                             </div>

@@ -130,7 +130,7 @@ test('профіль: невалідний email і телефон не збер
   await expect(page.getByText('Невірний email')).toBeVisible()
   await expect(email, 'невалідне значення не лишається в полі як «збережене»').toHaveValue(/old@mail\.com|^$/)
 
-  const phone = page.getByLabel('Телефон')
+  const phone = page.getByLabel('Телефон', { exact: true })
   await phone.fill('дзвоніть увечері')
   await phone.blur()
   await expect(page.getByText('Невірний номер телефону')).toBeVisible()

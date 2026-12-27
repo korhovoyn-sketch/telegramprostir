@@ -18,7 +18,7 @@ import TabBar from '@/components/ui/TabBar'
 import { StatusBadge } from '@/components/ui/Badge'
 import ActionSheet from '@/components/ui/ActionSheet'
 import { IconPlus, IconShare, IconX, IconChevronLeft, IconTrash, IconBuilding, IconChartBar, IconChevronRight, IconInbox } from '@/components/Icons'
-import { formatPrice, calcRent, basisArea, areaPair, computedRentUnit, objectsWord, formatDate, photoUrl, humanizeDbError, withSortedPhotos, thumbBackground } from '@/lib/utils'
+import { calcRent, basisArea, areaPair, computedRentUnit, objectsWord, formatDate, photoUrl, humanizeDbError, withSortedPhotos, thumbBackground } from '@/lib/utils'
 import ShareSheet from '@/components/ui/ShareSheet'
 import type { Property, Collection } from '@/types'
 import CoachMark from '@/components/ui/CoachMark'
@@ -26,6 +26,7 @@ import FloatingButton from '@/components/ui/FloatingButton'
 import { useOnboarding } from '@/hooks/useOnboarding'
 import { useHideOnScrollDown } from '@/hooks/useHideOnScrollDown'
 import { tr } from '@/lib/i18n'
+import OwnerMoney from '@/components/ui/OwnerMoney'
 
 // ─── Extended types ────────────────────────────────────────────────────────────
 
@@ -41,10 +42,8 @@ interface CollectionProperty {
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-function getRentLabel(p: Property, currency = 'USD'): string {
-  if (!p.rent_rate) return '—'
-  const rent = calcRent(basisArea(p.area_useful, p.area_total, p.area_basis), p.rent_rate, p.rent_type)
-  return `${formatPrice(rent, currency)}${computedRentUnit(p.rent_type)}`
+function rentOf(p: Property): number {
+  return calcRent(basisArea(p.area_useful, p.area_total, p.area_basis), p.rent_rate ?? 0, p.rent_type)
 }
 
 // ─── Collection List View ─────────────────────────────────────────────────────
@@ -310,8 +309,6 @@ function CollectionDetail({
     }
   }
 
-  const currency = user?.currency ?? 'USD'
-
   return (
     <div className="scr bg-violet">
       {/* Header */}
@@ -410,8 +407,9 @@ function CollectionDetail({
                       {areaPair(p.area_useful, p.area_total) && (
                         <span>{areaPair(p.area_useful, p.area_total)} {tr('м²')}</span>
                       )}
+                      {/* Обʼєкти підбірки — різних власників: ставка у валюті КОЖНОГО. */}
                       {(p.rent_rate ?? 0) > 0 && (
-                        <span>{getRentLabel(p, currency)}</span>
+                        <span><OwnerMoney dbId={p.db_id} ownerId={p.owner_id} value={rentOf(p)} suffix={computedRentUnit(p.rent_type)} /></span>
                       )}
                     </div>
                   </div>

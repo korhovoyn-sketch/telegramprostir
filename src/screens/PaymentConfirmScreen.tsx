@@ -20,6 +20,7 @@ import {
 import type { RentPaymentPart, RentPaymentRecord } from '@/types'
 import { locale, tr } from '@/lib/i18n'
 import { useClosingConfirmation } from '@/hooks/useTelegram'
+import { useOwnerCurrency } from '@/hooks/useOwnerCurrency'
 
 // Відповідь `record_rent_payment` (071). Валідуємо, а не довіряємо: від неї
 // залежить, ЯКИЙ тост бачить власник — «частково» чи «підтверджено».
@@ -63,6 +64,8 @@ export default function PaymentConfirmScreen() {
 
   const { properties, loading: propLoading, error: propError, loadSingleProperty } = useProperties(dbId)
   const property = properties.find(p => p.id === propertyId)
+  // Валюта власника бази: редактор інакше вводив суму під своїм символом (080).
+  const cur = useOwnerCurrency(dbId ?? property?.db_id, property?.owner_id)
 
   useEffect(() => {
     if (propertyId) loadSingleProperty(propertyId)
@@ -272,7 +275,7 @@ export default function PaymentConfirmScreen() {
   async function handleDeletePart(p: RentPaymentPart) {
     const ok = await confirmAction({
       title: tr('Видалити надходження?'),
-      message: `${formatPrice(p.amount, user?.currency)} · ${new Date(p.paid_at).toLocaleDateString(locale(), { day: 'numeric', month: 'long' })}`,
+      message: `${formatPrice(p.amount, cur)} · ${new Date(p.paid_at).toLocaleDateString(locale(), { day: 'numeric', month: 'long' })}`,
       confirmLabel: tr('Видалити'),
       destructive: true,
     })
@@ -341,9 +344,9 @@ export default function PaymentConfirmScreen() {
   // частину, ДО натискання, а не дізнатись із тоста.
   const hint = !legacy && !editingPart && !amountInvalid && remaining > 0
     ? entered < remaining
-      ? { text: tr('Часткова оплата — залишиться {0}', formatPrice(Math.round((remaining - entered) * 100) / 100, user?.currency)), color: 'var(--warn-fg)' }
+      ? { text: tr('Часткова оплата — залишиться {0}', formatPrice(Math.round((remaining - entered) * 100) / 100, cur)), color: 'var(--warn-fg)' }
       : entered > remaining
-        ? { text: tr('Більше за очікуване на {0}', formatPrice(Math.round((entered - remaining) * 100) / 100, user?.currency)), color: 'var(--t2)' }
+        ? { text: tr('Більше за очікуване на {0}', formatPrice(Math.round((entered - remaining) * 100) / 100, cur)), color: 'var(--t2)' }
         : null
     : null
 
@@ -373,27 +376,27 @@ export default function PaymentConfirmScreen() {
                 type="button"
                 className="pay-sum-edit"
                 onClick={() => navigate('payment-due', { propertyId, dbId, dueDate })}
-                aria-label={tr('Змінити суму за період: {0}', due != null ? formatPrice(due, user?.currency) : '—')}
+                aria-label={tr('Змінити суму за період: {0}', due != null ? formatPrice(due, cur) : '—')}
               >
                 {/* span, а не div: вміст кнопки — лише фразовий за специфікацією. */}
                 <span className="pay-sum-l">{tr('Очікується')}<IconEdit size={12} /></span>
-                <span className="pay-sum-v">{due != null ? formatPrice(due, user?.currency) : '—'}</span>
+                <span className="pay-sum-v">{due != null ? formatPrice(due, cur) : '—'}</span>
               </button>
             ) : (
               <div>
                 <div className="pay-sum-l">{tr('Очікується')}</div>
-                <div className="pay-sum-v">{due != null ? formatPrice(due, user?.currency) : '—'}</div>
+                <div className="pay-sum-v">{due != null ? formatPrice(due, cur) : '—'}</div>
               </div>
             )}
             {received > 0 && (<>
             <div>
               <div className="pay-sum-l">{tr('Отримано')}</div>
-              <div className="pay-sum-v" style={{ color: 'var(--ok-fg)' }}>{formatPrice(received, user?.currency)}</div>
+              <div className="pay-sum-v" style={{ color: 'var(--ok-fg)' }}>{formatPrice(received, cur)}</div>
             </div>
             <div>
               <div className="pay-sum-l">{overpaid > 0 ? tr('Переплата') : tr('Залишок')}</div>
               <div className="pay-sum-v" style={{ color: remaining > 0 ? 'var(--warn-fg)' : 'var(--t1)' }}>
-                {formatPrice(overpaid > 0 ? overpaid : remaining, user?.currency)}
+                {formatPrice(overpaid > 0 ? overpaid : remaining, cur)}
               </div>
             </div>
             </>)}
@@ -422,7 +425,7 @@ export default function PaymentConfirmScreen() {
                 value={amount}
                 onChange={e => setAmount(caretEdit(e, editDecimal))}
               />
-              <span className="fld-u">{currencySymbol(user?.currency)}</span>
+              <span className="fld-u">{currencySymbol(cur)}</span>
             </div>
             {hint && (
               <div className="pay-hint" style={{ color: hint.color }} role="status">{hint.text}</div>
@@ -473,7 +476,7 @@ export default function PaymentConfirmScreen() {
                     <PartText
                       day={record?.paid_at ? new Date(record.paid_at).toLocaleDateString(locale(), { day: 'numeric', month: 'long' }) : '—'}
                       note={record?.notes ?? null}
-                      amount={formatPrice(received, user?.currency)}
+                      amount={formatPrice(received, cur)}
                     />
                   </div>
                 </div>
@@ -493,7 +496,7 @@ export default function PaymentConfirmScreen() {
                       // кожним власним надходженням — шум.
                       who={p.created_by && p.created_by !== user?.id ? (p.created_by_name ?? null) : null}
                       note={p.notes ?? null}
-                      amount={formatPrice(p.amount, user?.currency)}
+                      amount={formatPrice(p.amount, cur)}
                     />
                   </button>
                   <button
@@ -501,7 +504,7 @@ export default function PaymentConfirmScreen() {
                     className="part-del"
                     onClick={() => handleDeletePart(p)}
                     disabled={deletingId != null || saving}
-                    aria-label={tr('Видалити надходження {0}', formatPrice(p.amount, user?.currency))}
+                    aria-label={tr('Видалити надходження {0}', formatPrice(p.amount, cur))}
                   >
                     <IconTrash size={16} />
                   </button>

@@ -13,6 +13,7 @@ import { hapticNotify } from '@/lib/telegram'
 import { scrollFocusedIntoView, calcRentUtils, currencySymbol, rentUnitLabel, formatPrice, caretEdit, editDecimal } from '@/lib/utils'
 import { tr } from '@/lib/i18n'
 import { useClosingConfirmation } from '@/hooks/useTelegram'
+import { useOwnerCurrency } from '@/hooks/useOwnerCurrency'
 
 /**
  * Повноекранна форма «Здати в оренду» — заміна останнього `<Modal>` із полями
@@ -24,12 +25,13 @@ import { useClosingConfirmation } from '@/hooks/useTelegram'
  */
 export default function RentPropertyScreen() {
   useClosingConfirmation()
-  const { screenParams, user, showToast, back } = useAppSlice('screenParams', 'user', 'showToast', 'back')
+  const { screenParams, showToast, back } = useAppSlice('screenParams', 'showToast', 'back')
   const propertyId = screenParams.propertyId as string | undefined
   const dbId = screenParams.dbId as string | undefined
 
   const { properties, loading, error, loadSingleProperty, updateProperty } = useProperties(dbId)
   const property = properties.find(p => p.id === propertyId)
+  const cur = useOwnerCurrency(dbId ?? property?.db_id, property?.owner_id)  // валюта власника (080)
   // ХУК СТОЇТЬ ДО ранніх `return` — інакше порядок хуків між рендерами
   // ламається (`rules-of-hooks`); той самий урок, що з `useFileDrop`.
   const { isParking } = useDbType(property?.db_id ?? dbId)
@@ -95,8 +97,8 @@ export default function RentPropertyScreen() {
     isParking,
   )
   const previewTotal = property.rent_type === 'per_day' ? 0 : preview.total
-  const rateUnit = `${currencySymbol(user?.currency)}${rentUnitLabel(property.rent_type)}`
-  const utilUnit = tr('{0}{1}', currencySymbol(user?.currency), isParking ? tr('/міс') : tr('/м²'))
+  const rateUnit = `${currencySymbol(cur)}${rentUnitLabel(property.rent_type)}`
+  const utilUnit = tr('{0}{1}', currencySymbol(cur), isParking ? tr('/міс') : tr('/м²'))
 
   async function handleSubmit() {
     if (!property || !tenantName.trim() || saving) return
@@ -201,7 +203,7 @@ export default function RentPropertyScreen() {
         {previewTotal > 0 && (
           <div className="rent-sum">
             <span>{tr('Разом на місяць')}</span>
-            <span className="rent-sum-v">{formatPrice(previewTotal, user?.currency)}</span>
+            <span className="rent-sum-v">{formatPrice(previewTotal, cur)}</span>
           </div>
         )}
 

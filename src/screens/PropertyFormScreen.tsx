@@ -21,6 +21,7 @@ import type { PropertyStatus, RentType, ParkingType, AreaBasis } from '@/types'
 import { tr, locale } from '@/lib/i18n'
 import { lsRemove } from '@/lib/localState'
 import { useClosingConfirmation } from '@/hooks/useTelegram'
+import { useOwnerCurrency } from '@/hooks/useOwnerCurrency'
 
 const PARKING_TYPES = (): { v: ParkingType; l: string }[] => ([
   { v: 'underground', l: tr('Підземний') },
@@ -73,6 +74,9 @@ export default function PropertyFormScreen() {
   // Дефолт бази — для плейсхолдера: порожнє поле має читатись як «успадковано»,
   // а не як «нікого». Пропозиції збираються з уже введених значень власника.
   const dbLandlord = databases.find(d => d.id === screenParams.dbId)?.landlord_name ?? ''
+  // Ставку вводять у валюті ВЛАСНИКА бази: редактор команди інакше бачив свій
+  // символ, а число лягало в базу, що рахує в іншій валюті (080).
+  const cur = useOwnerCurrency(screenParams.dbId, databases.find(d => d.id === screenParams.dbId)?.owner_id)
   const { landlords: landlordSuggestions } = useLandlords()
 
   const [name, setName] = useState('')
@@ -875,7 +879,7 @@ export default function PropertyFormScreen() {
               <div className="fr">
                 <span className="fr-l" style={{ display: 'flex', alignItems: 'center', gap: 5 }}><IconCurrencyDollar size={14} color="var(--t3)" />{tr('Ціна продажу')}</span>
                 <input aria-label={tr('Ціна продажу')} className="fr-i" type="text" inputMode="decimal" maxLength={12} placeholder="150000" value={salePrice} onChange={e => setSalePrice(caretEdit(e, editDecimal))} />
-                <span className="fr-u">{currencySymbol(user?.currency)}</span>
+                <span className="fr-u">{currencySymbol(cur)}</span>
               </div>
             </div>
           </>
@@ -949,7 +953,7 @@ export default function PropertyFormScreen() {
                 </>
               ) : (
                 <>
-                  <button type="button" className={`fr-seg-b ${rentType === 'per_m2' ? 'on' : ''}`} onClick={() => { hapticSelection(); setRentType('per_m2') }}>{currencySymbol(user?.currency)} {tr('за м²')}</button>
+                  <button type="button" className={`fr-seg-b ${rentType === 'per_m2' ? 'on' : ''}`} onClick={() => { hapticSelection(); setRentType('per_m2') }}>{currencySymbol(cur)} {tr('за м²')}</button>
                   <button type="button" className={`fr-seg-b ${rentType === 'fixed' ? 'on' : ''}`} onClick={() => { hapticSelection(); setRentType('fixed') }}>{tr('Фікс. сума')}</button>
                 </>
               )}
@@ -958,13 +962,13 @@ export default function PropertyFormScreen() {
           <div className="fr hi-row">
             <span className="fr-l">{rentType === 'per_m2' ? tr('Ставка') : tr('Сума')}</span>
             <input aria-label={rentType === 'per_m2' ? tr('Орендна ставка за м²') : tr('Сума оренди')} className="fr-i" type="text" inputMode="decimal" placeholder={rentType === 'per_day' ? '150' : '18'} value={rentRate} onChange={e => setRentRate(caretEdit(e, editDecimal))} />
-            <span className="fr-u">{currencySymbol(user?.currency)}{rentUnitLabel(rentType)}</span>
+            <span className="fr-u">{currencySymbol(cur)}{rentUnitLabel(rentType)}</span>
           </div>
           {rentCalc > 0 && (
             <div className="fr" style={{ background: 'rgba(34,158,217,.08)' }}>
               <span className="fr-l" style={{ color: 'var(--t3)', fontSize: 'var(--fs-cap1)' }}>{rentType === 'per_m2' ? tr('Розрахунок') : tr('Ставка')}</span>
               <span style={{ flex: 1, textAlign: 'right', fontWeight: 'var(--fw-bold)', fontSize: 'var(--fs-sub)', color: 'var(--info-fg)' }}>
-                {formatPrice(rentCalc, user?.currency)}{rentUnitLabel(rentType === 'per_m2' ? 'fixed' : rentType)}
+                {formatPrice(rentCalc, cur)}{rentUnitLabel(rentType === 'per_m2' ? 'fixed' : rentType)}
               </span>
             </div>
           )}
@@ -976,13 +980,13 @@ export default function PropertyFormScreen() {
           <div className="fr">
             <span className="fr-l">{isParking ? tr('Сума') : tr('Ставка')}</span>
             <input aria-label={isParking ? tr('Сума експлуатаційних') : tr('Ставка експлуатаційних за м²')} className="fr-i" type="text" inputMode="decimal" placeholder={isParking ? '30' : '2.5'} value={utilitiesRate} onChange={e => setUtilitiesRate(caretEdit(e, editDecimal))} />
-            <span className="fr-u">{currencySymbol(user?.currency)}{isParking ? tr('/міс') : tr('/м²')}</span>
+            <span className="fr-u">{currencySymbol(cur)}{isParking ? tr('/міс') : tr('/м²')}</span>
           </div>
           {!isParking && utilsCalc > 0 && (
             <div className="fr" style={{ background: 'rgba(34,158,217,.08)' }}>
               <span className="fr-l" style={{ color: 'var(--t3)', fontSize: 'var(--fs-cap1)' }}>{tr('Розрахунок')}</span>
               <span style={{ flex: 1, textAlign: 'right', fontWeight: 'var(--fw-bold)', fontSize: 'var(--fs-sub)', color: 'var(--info-fg)' }}>
-                {formatPrice(utilsCalc, user?.currency)}{tr('/міс')}
+                {formatPrice(utilsCalc, cur)}{tr('/міс')}
               </span>
             </div>
           )}
@@ -1003,7 +1007,7 @@ export default function PropertyFormScreen() {
               </div>
               <div className="fr">
                 <span className="fr-l" style={{ display: 'flex', alignItems: 'center', gap: 5 }}><IconBolt size={14} color="var(--t3)" />{tr('Зарядка для електромобіля')}</span>
-                <Toggle value={evCharger} onChange={setEvCharger} />
+                <Toggle value={evCharger} onChange={setEvCharger} label={tr('Зарядка для електромобіля')} />
               </div>
             </div>
           </>
@@ -1016,7 +1020,7 @@ export default function PropertyFormScreen() {
             <div className="fg glass-s" style={{ margin: '0 var(--g3) var(--g4)' }}>
               <div className="fr">
                 <span className="fr-l">{tr('Є паркінг')}</span>
-                <Toggle value={hasParking} onChange={setHasParking} />
+                <Toggle value={hasParking} onChange={setHasParking} label={tr('Є паркінг')} />
               </div>
               {hasParking && (
                 <div className="fr">
@@ -1075,18 +1079,18 @@ export default function PropertyFormScreen() {
             {rentCalc > 0 && (
               <div className="sum-r">
                 <span>{tr('Оренда')}</span>
-                <span>{formatPrice(rentCalc, user?.currency)}{tr('/міс')}</span>
+                <span>{formatPrice(rentCalc, cur)}{tr('/міс')}</span>
               </div>
             )}
             {utilsCalc > 0 && (
               <div className="sum-r">
                 <span>{tr('Експлуатаційні')}</span>
-                <span>{formatPrice(utilsCalc, user?.currency)}{tr('/міс')}</span>
+                <span>{formatPrice(utilsCalc, cur)}{tr('/міс')}</span>
               </div>
             )}
             <div className="sum-tot">
               <span className="sum-tot-l">{tr('Разом на місяць')}</span>
-              <span className="sum-tot-v">{formatPrice(total, user?.currency)}</span>
+              <span className="sum-tot-v">{formatPrice(total, cur)}</span>
             </div>
           </div>
         )}

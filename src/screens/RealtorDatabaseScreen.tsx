@@ -209,7 +209,7 @@ export default function RealtorDatabaseScreen() {
                 <div
                   key={p.id}
                   className="obj-card glass-s"
-                  onClick={() => navigate('property-detail', { propertyId: p.id, dbId: db.id })}
+                  onClick={() => navigate('property-detail', { propertyId: p.id, dbId: db.id, currency: owner?.currency })}
                 >
                   {/* Та сама картка, що у власника (`ObjCardBody`): була своя
                       стара розмітка з бейджем праворуч і «НА МІСЯЦЬ» знизу.

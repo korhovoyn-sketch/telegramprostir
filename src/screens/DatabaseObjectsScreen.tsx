@@ -31,6 +31,7 @@ import { useOnboarding } from '@/hooks/useOnboarding'
 import { useHideOnScrollDown } from '@/hooks/useHideOnScrollDown'
 import { tr } from '@/lib/i18n'
 import { lsGet } from '@/lib/localState'
+import { useOwnerCurrency } from '@/hooks/useOwnerCurrency'
 
 /**
  * Порція рендера списку. На модульному рівні, а не в тілі компонента: значення
@@ -208,6 +209,9 @@ export default function DatabaseObjectsScreen() {
   const { isDone: fabSeen, markDone: markFabSeen } = useOnboarding('obj-fab')
 
   const db = databases.find((d) => d.id === screenParams.dbId)
+  // Валюта власника бази, а не глядача: редактор команди інакше бачив суми
+  // чужої бази у своїй валюті (080, `useOwnerCurrency`).
+  const cur = useOwnerCurrency(screenParams.dbId, db?.owner_id)
 
   // Права дає ВЛАСНІСТЬ рядка або членство в команді — НЕ роль акаунта.
   // `user.role === 'owner'` істинне для будь-якого власника незалежно від того,
@@ -264,9 +268,9 @@ export default function DatabaseObjectsScreen() {
       .then(({ data }) => {
         if (stale) return
         if (data) {
-          const cur = useAppStore.getState().databases
-          if (!cur.some((d) => d.id === (data as Database).id)) {
-            useAppStore.getState().setDatabases([...cur, data as Database])
+          const known = useAppStore.getState().databases
+          if (!known.some((d) => d.id === (data as Database).id)) {
+            useAppStore.getState().setDatabases([...known, data as Database])
           }
         }
         setDbFetchDone(true)
@@ -492,7 +496,7 @@ export default function DatabaseObjectsScreen() {
             </div>
           </div>
           <div className="row-r">
-            <span className="row-tot">{compVal > 0 ? formatPrice(compVal, user?.currency) : '—'}</span>
+            <span className="row-tot">{compVal > 0 ? formatPrice(compVal, cur) : '—'}</span>
             {compVal > 0 && compUnit && <span className="row-tot-u">{compUnit}</span>}
           </div>
         </div>
@@ -582,10 +586,10 @@ export default function DatabaseObjectsScreen() {
             status={p.status}
             name={p.name}
             price={p.status === 'for_sale' && (p.sale_price ?? 0) > 0
-              ? { value: p.sale_price!, unit: '', currency: user?.currency }
+              ? { value: p.sale_price!, unit: '', currency: cur }
               // У режимах виділення й порядку сума — не кнопка: тап по ній мусить
               // вибирати картку, а не розкладати суму (аудит станів, 12/2026).
-              : { value: dispVal, unit: dispUnit, currency: user?.currency, split: withUtils && !selectMode && !reorderMode ? { rent, utils } : undefined }}
+              : { value: dispVal, unit: dispUnit, currency: cur, split: withUtils && !selectMode && !reorderMode ? { rent, utils } : undefined }}
             showStatus={p.status !== 'occupied' || !hasTenantBlock}
             facts={{
               floor: p.floor, areaUseful: p.area_useful, areaTotal: p.area_total, landlord: ownLandlord,
@@ -708,7 +712,7 @@ export default function DatabaseObjectsScreen() {
         {/* Stats dashboard — у компакті ховаємо: користувач попросив щільності,
             а панель зʼїдала пів першого екрана списку */}
         {!reorderMode && !selectMode && !compactView && (
-          <DatabaseStatsPanel properties={properties} currency={user?.currency} dbType={db?.type} />
+          <DatabaseStatsPanel properties={properties} currency={cur} dbType={db?.type} />
         )}
 
         {/* Mode hints */}
