@@ -490,7 +490,7 @@ body{
 
 /* Неактивна — нейтральне скло, НЕ opacity (правило проєкту: прозорий привид
    над темним фоном зникав зовсім). */
-.mbtn.disabled{background:var(--glass-off);border-color:var(--glass-bd);color:var(--t3);
+.mbtn.disabled:not(.is-loading),.mbtn:disabled:not(.is-loading){background:var(--glass-off);border-color:var(--glass-bd);color:var(--t3);
   box-shadow:var(--shadow-glass-off);opacity:1;cursor:not-allowed;pointer-events:none}
 .mbtn.is-loading{pointer-events:none;color:transparent;position:relative;animation:btnPulse 1.2s ease-in-out infinite}
 .mbtn.is-loading::after{content:'';position:absolute;width:20px;height:20px;border:2.5px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite;top:50%;left:50%;transform:translate(-50%,-50%)}

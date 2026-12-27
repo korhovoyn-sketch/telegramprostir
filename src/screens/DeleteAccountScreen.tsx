@@ -66,7 +66,7 @@ export default function DeleteAccountScreen() {
         </div>
 
         <button
-          className="mbtn err mbtn-flow"
+          className="mbtn danger mbtn-flow"
           disabled={!armed || busy}
           aria-busy={busy}
           onClick={() => void handleDelete()}
