@@ -182,14 +182,34 @@ test('states · превʼю бази для незнайомця без сес�
   await skipCoach(page)
   await page.route('**/rest/v1/rpc/get_public_db_preview', (r) => jsonRoute(r, [{
     db_id: DB_ID, db_name: 'БЦ Рубін', db_type: 'business_center', db_color: 'pink',
-    db_address: 'вул. Хрещатик, 1', property_id: PROP.id, property_name: 'Офіс 101',
+    property_id: PROP.id, property_name: 'Офіс 101',
     property_status: 'free', property_area_useful: 45, property_area_total: 52,
     property_rent_type: 'per_m2', property_rent_rate: 18, property_sale_price: null,
-    property_floor: '2', owner_currency: 'USD', created_at: NOW,
+    property_floor: '2', owner_currency: 'USD',
   }]))
   await page.goto('/')
   await expect(page.getByText('БЦ Рубін').first()).toBeVisible({ timeout: 20_000 })
   await shot(page, 'guest-database-preview')
+})
+
+test('states · запрошення гостя для незнайомця без сесії', async ({ page }) => {
+  await determinism(page)
+  // Перша точка контакту запрошеного орендаря. Кадру не було, а фікстура в
+  // спеках була плоскою — екран роками рендерився порожнім квадратом у тестах,
+  // і цього не бачило нічого (аудит станів, 12/2026).
+  await setupApp(page, { noAutoLogin: true, startParam: 'guest_gg000000000000000000001' })
+  await skipCoach(page)
+  await page.route('**/rest/v1/rpc/get_guest_property_preview', (r) => jsonRoute(r, {
+    type: 'property', status: 'pending', owner_first: 'Богдан',
+    property: {
+      id: PROP.id, name: 'Офіс 101', status: 'free', floor: '2',
+      area_useful: 45, area_total: 52, description: null,
+      db_name: 'БЦ Рубін', db_type: 'business_center', db_color: 'pink',
+    },
+  }))
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: 'Прийняти запрошення' })).toBeVisible({ timeout: 20_000 })
+  await shot(page, 'guest-invite-preview')
 })
 
 test('states · легальні сторінки', async ({ page }) => {

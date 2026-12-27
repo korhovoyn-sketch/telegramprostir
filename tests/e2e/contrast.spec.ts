@@ -115,6 +115,7 @@ const FROZEN: Record<string, number> = {
   'guest-database': 0,
   'shared-collection': 0,
   'shared-property': 0,
+  'db-preview': 0,
   'realtor-database-gone': 0,
   'db-list-other-access': 0,
   'guest-home-other-access': 0,
@@ -139,6 +140,12 @@ const FROZEN: Record<string, number> = {
   // готовність — це було правдою про машину і неправдою про CI.
   'db-objects': 3,
   'db-objects-compact': 0,
+  'db-menu': 0,
+  'obj-actions': 0,
+  'select-mode': 0,
+  'reorder-mode': 0,
+  'property-detail-free': 0,
+  'property-detail-sale': 0,
   'property-detail': 0,
   'property-form-new': 3,
   // Оверлайн секції «Площа» (11px/600 uppercase) — той самий вже прийнятий

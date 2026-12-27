@@ -85,16 +85,38 @@ test('превʼю бази: обрив мережі дає пояснення, 
 
 test('гостьове запрошення: превʼю обʼєкта видно до входу', async ({ page }) => {
   await openAsStranger(page, `guest_${TOKEN}`)
+  // Форма — та, що віддає справжня функція (050): вкладений `property`.
+  // Доти фікстура була плоска, превʼю рендерилось ПОРОЖНІМ (квадрат без назви),
+  // а тест проходив, бо питав лише заголовок «Запрошення».
   await page.route('**/rest/v1/rpc/get_guest_property_preview', (r) => jsonRoute(r, {
-    status: 'pending',
-    property_name: 'Офіс 101',
-    db_name: 'БЦ Рубін',
-    owner_name: 'Микола',
+    type: 'property', status: 'pending', owner_first: 'Микола',
+    property: {
+      id: '20000000-0000-0000-0000-000000000001', name: 'Офіс 101', status: 'free',
+      floor: '2', area_useful: 45, area_total: 52, description: null,
+      db_name: 'БЦ Рубін', db_type: 'business_center', db_color: 'pink',
+    },
   }))
   await page.goto('/')
 
-  await expect(page.getByText(/Запрошення/).first()).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByRole('button', { name: 'Прийняти запрошення' })).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByText('Микола надає вам доступ до:')).toBeVisible()
+  await expect(page.getByText('Офіс 101')).toBeVisible()
+  await expect(page.getByText('БЦ Рубін · Бізнес-центр')).toBeVisible()
+  await expect(page.getByText('2 поверх')).toBeVisible()
+  await expect(page.getByText('45/52 м²')).toBeVisible()
 })
+
+// Відкликане запрошення з ПОВНИМ вмістом — щоб перевірка «вміст не протікає»
+// мала що ловити. Плоский `property_name`, що стояв тут, клієнт не читає
+// взагалі, тож `Офіс 101 → 0` проходило б і на екрані, що ігнорує статус.
+const REVOKED = {
+  type: 'property', status: 'revoked', owner_first: 'Микола',
+  property: {
+    id: '20000000-0000-0000-0000-000000000001', name: 'Офіс 101', status: 'free',
+    floor: '2', area_useful: 45, area_total: 52, description: null,
+    db_name: 'БЦ Рубін', db_type: 'business_center', db_color: 'pink',
+  },
+}
 
 test('гостьове запрошення: ВІДКЛИКАНЕ не пускає і пояснює, куди йти', async ({ page }) => {
   // Найважливіша відмова цього екрана. Всі проблеми з лінком СВІДОМО зводяться
@@ -104,7 +126,7 @@ test('гостьове запрошення: ВІДКЛИКАНЕ не пуск�
   // користувач БАЧИТЬ, а не на внутрішньому рядку.
   await openAsStranger(page, `guest_${TOKEN}`)
   await page.route('**/rest/v1/rpc/get_guest_property_preview', (r) =>
-    jsonRoute(r, { status: 'revoked', property_name: 'Офіс 101' }))
+    jsonRoute(r, REVOKED))
   await page.goto('/')
 
   await expect(page.getByText('Посилання недійсне')).toBeVisible({ timeout: 20_000 })
@@ -120,7 +142,7 @@ test('гостьове запрошення англійською: ВІДКЛИ
   await page.addInitScript(() => localStorage.setItem('ps_lang', 'en'))
   await openAsStranger(page, `guest_${TOKEN}`)
   await page.route('**/rest/v1/rpc/get_guest_property_preview', (r) =>
-    jsonRoute(r, { status: 'revoked', property_name: 'Офіс 101' }))
+    jsonRoute(r, REVOKED))
   await page.goto('/')
 
   await expect(page.getByText('The link is invalid', { exact: true })).toBeVisible({ timeout: 20_000 })

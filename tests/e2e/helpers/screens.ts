@@ -261,6 +261,68 @@ export const OWNER_SCREENS: ScreenStep[] = [
       await expect(page.locator('.row').first()).toBeVisible({ timeout: 15_000 })
     },
   },
+  // ── СТАНИ всередині екранів, а не лише самі екрани (аудит 12/2026) ──────
+  // Режим порядку жив у старій мові дизайну (квадратна «Готово», бейджі,
+  // сіра колонка стрілок) і цього не бачив ЖОДЕН гард: обхід знав екрани, але
+  // не режими, шити й варіанти картки. Кожен такий стан — окремий крок.
+  {
+    label: 'db-menu',
+    go: async (page) => {
+      await atDbObjects(page)
+      await page.getByLabel('Меню бази').click()
+      await expect(page.locator('.modal')).toBeVisible()
+      await page.waitForTimeout(450)
+    },
+  },
+  {
+    label: 'obj-actions',
+    go: async (page) => {
+      await atDbObjects(page)
+      await page.locator('.obj-more').first().click()
+      await expect(page.getByText('Дублювати', { exact: true })).toBeVisible()
+      await page.waitForTimeout(450)
+    },
+  },
+  {
+    label: 'select-mode',
+    go: async (page) => {
+      await atDbObjects(page)
+      await page.getByLabel('Меню бази').click()
+      await expect(page.locator('.modal')).toBeVisible()
+      await page.waitForTimeout(450)
+      await page.getByText("Виділити обʼєкти", { exact: true }).click()
+      await page.waitForTimeout(400)
+      await page.locator('.obj-card').first().click()
+      await expect(page.locator('.batchbar')).toBeVisible()
+    },
+  },
+  {
+    label: 'reorder-mode',
+    go: async (page) => {
+      await atDbObjects(page)
+      await page.getByLabel('Меню бази').click()
+      await expect(page.locator('.modal')).toBeVisible()
+      await page.waitForTimeout(450)
+      await page.getByText('Змінити порядок', { exact: true }).click()
+      await expect(page.locator('.reo-row').first()).toBeVisible()
+    },
+  },
+  {
+    label: 'property-detail-free',
+    go: async (page) => {
+      await atDbObjects(page)
+      await page.locator('.obj-card').filter({ hasText: 'Офіс 102' }).locator('.obj-t').click()
+      await expect(page.getByRole('button', { name: /Здати в оренду/ })).toBeVisible({ timeout: 15_000 })
+    },
+  },
+  {
+    label: 'property-detail-sale',
+    go: async (page) => {
+      await atDbObjects(page)
+      await page.locator('.obj-card').filter({ hasText: 'Офіс 103' }).locator('.obj-t').click()
+      await expect(page.getByText('Ціна продажу')).toBeVisible({ timeout: 15_000 })
+    },
+  },
   {
     label: 'property-detail',
     go: async (page) => {
@@ -439,7 +501,7 @@ export const OWNER_SCREENS: ScreenStep[] = [
     go: async (page) => {
       await atDbList(page)
       await page.locator('.tabbar [aria-label="Сповіщення"]').click()
-      await expect(page.getByText(/Сповіщення|Немає сповіщень/).first()).toBeVisible({ timeout: 15_000 })
+      await expect(page.locator('.hdr-t')).toHaveText(/^(Сповіщення|Notifications)/, { timeout: 15_000 })
     },
   },
   {
@@ -756,7 +818,7 @@ export const REALTOR_SCREENS: ScreenStep[] = [
     go: async (page) => {
       await atRealtorHome(page)
       await page.getByRole('button', { name: 'Додати базу за QR' }).click()
-      await expect(page.getByText(/Сканер|Відскануйте/).first()).toBeVisible({ timeout: 15_000 })
+      await expect(page.getByText('Відскануйте QR-код')).toBeVisible({ timeout: 15_000 })
     },
   },
   {
@@ -764,7 +826,9 @@ export const REALTOR_SCREENS: ScreenStep[] = [
     go: async (page) => {
       await atRealtorHome(page)
       await page.locator('.tabbar [aria-label="Підбірки"]').click()
-      await expect(page.getByText(/Підбірки|Немає підбірок/).first()).toBeVisible({ timeout: 15_000 })
+      // Шапка, а не текст десь на екрані: загальне слово могло б збігтись і на
+      // домашньому екрані — так крок `guest-database` проходив, не дійшовши.
+      await expect(page.locator('.hdr-t')).toHaveText(/^(Підбірки|Collections)$/, { timeout: 15_000 })
     },
   },
   {
@@ -890,6 +954,39 @@ export const REALTOR_SCREENS: ScreenStep[] = [
       await expect(page.getByRole('button', { name: 'Написати' })).toBeVisible({ timeout: 20_000 })
     },
   },
+  {
+    // Превʼю бази за `db_`-лінком для незнайомця БЕЗ сесії — перше, що бачить
+    // рієлтор, якому скинули базу. До аудиту станів (12/2026) його не було в
+    // обході взагалі: лише один кадр у `screenshots-states`. Тому і стара
+    // розмітка карток, і невалідний колір іконки бази в сусідній гілці жили тут
+    // непоміченими. Крок знімає кешований профіль: з сесією лінк іде в
+    // `useDeepLink` (підписка), а не сюди. ОСТАННІЙ — з тієї ж причини, що й
+    // попередній: init-скрипт лишається на всі наступні `goto`.
+    label: 'db-preview',
+    go: async (page) => {
+      const row = {
+        db_id: DB_ID, db_name: 'БЦ Рубін', db_type: 'business_center', db_color: 'pink',
+        property_floor: '2', owner_currency: 'USD',
+        property_area_useful: 45, property_area_total: 52, property_rent_type: 'per_m2',
+      }
+      await page.route('**/rest/v1/rpc/get_public_db_preview', (r) => json(r, [
+        { ...row, property_id: PROPERTIES[0].id, property_name: 'Офіс 101', property_status: 'occupied', property_rent_rate: 18, property_sale_price: null },
+        { ...row, property_id: PROPERTIES[1].id, property_name: 'Офіс 102', property_status: 'free', property_rent_rate: 20, property_sale_price: null },
+        { ...row, property_id: PROPERTIES[2].id, property_name: 'Офіс 103', property_status: 'for_sale', property_rent_rate: null, property_sale_price: 250000 },
+      ]))
+      await page.addInitScript(() => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const tg = (window as any).Telegram?.WebApp
+        if (tg?.initDataUnsafe) tg.initDataUnsafe.start_param = 'db_cc00112233445566778899aa'
+        localStorage.removeItem('ps_user')
+      })
+      await page.goto('/')
+      await expect(page.getByText('Публічний перегляд')).toBeVisible({ timeout: 20_000 })
+      await expect(page.getByText('Офіс 103')).toBeVisible()
+      // Обʼєкт на продаж — з ЦІНОЮ продажу, а не без суми (064 її віддає).
+      await expect(page.getByText(/\$250[\s,]000/)).toBeVisible()  // en: «$250,000»
+    },
+  },
 ]
 
 // ── Гість ─────────────────────────────────────────────────────────────────────
@@ -949,21 +1046,37 @@ export const GUEST_SCREENS: ScreenStep[] = [
     // init-скриптом (вони біжать у порядку реєстрації, тож цей перекриває
     // харнесний). Через це крок ОСТАННІЙ у групі: init-скрипт лишається
     // зареєстрованим на всі наступні `goto`, і сусіди поїхали б у цей же екран.
+    //
+    // Превʼю запрошення показується лише БЕЗ сесії (сплеш, гілка «немає
+    // сесії»); з сесією той самий лінк іде в `useDeepLink` і клеймиться одразу.
+    // Тож крок знімає кешований профіль, який посадив `guestFixtures`. Доти він
+    // цього не робив і чекав на «Офіс 101» — текст, що є і на домашньому
+    // екрані гостя: крок проходив на тості «Запрошення не знайдено», а сам
+    // екран запрошення не міряв жоден гард (аудит станів, 12/2026).
     label: 'guest-database',
     go: async (page) => {
-      await page.route('**/rest/v1/rpc/get_guest_property_preview', (r) => json(r, {
-        type: 'property', owner_first: 'Богдан', status: 'free',
-        name: 'Офіс 101', area_useful: 45, area_total: 52,
-        rent_rate: 18, rent_type: 'per_m2', database: null,
+      await page.route('**/rest/v1/rpc/get_guest_property_preview', (r) => json(r, // Форма — РІВНО та, що віддає `get_guest_property_preview` (050):
+      // вкладений `property`. Доти тут стояла плоска, і превʼю рендерилось
+      // порожнім квадратом без назви — а крок цього не помічав.
+      {
+        type: 'property', status: 'pending', owner_first: 'Богдан',
+        property: {
+          id: '20000000-0000-0000-0000-000000000001', name: 'Офіс 101', status: 'free',
+          floor: '2', area_useful: 45, area_total: 52, description: null,
+          db_name: 'БЦ Рубін', db_type: 'business_center', db_color: 'pink',
+        },
       }))
       await page.addInitScript(() => {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const tg = (window as any).Telegram?.WebApp
         if (tg?.initDataUnsafe) tg.initDataUnsafe.start_param = 'guest_gg000000000000000000001'
+        localStorage.removeItem('ps_user')
       })
       await page.goto('/')
-      await expect(page.getByText(/Запрошення|Приєднатись|Офіс 101/).first())
+      await expect(page.getByRole('button', { name: 'Прийняти запрошення' }))
         .toBeVisible({ timeout: 20_000 })
+      await expect(page.getByText('Офіс 101').first()).toBeVisible()
+      await expect(page.getByText(/БЦ Рубін · (Бізнес-центр|Business centre)/)).toBeVisible()
     },
   },
 ]

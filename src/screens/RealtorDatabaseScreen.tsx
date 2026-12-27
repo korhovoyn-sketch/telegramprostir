@@ -1,5 +1,7 @@
 'use client'
 
+import ObjCardBody from '@/components/ui/ObjCardBody'
+import LeaseTrack from '@/components/ui/LeaseTrack'
 import { useEffect, useState, useMemo } from 'react'
 import { useAppSlice } from '@/store/appStore'
 import { recordDbView } from '@/lib/viewTracking'
@@ -12,11 +14,10 @@ import { PROPERTY_WITH_PHOTOS, PROPERTY_WITH_PHOTOS_PRE043 } from '@/hooks/usePr
 import { withOptionalColumns } from '@/lib/optionalColumns'
 import Header from '@/components/ui/Header'
 import SearchBar from '@/components/ui/SearchBar'
-import { StatusBadge } from '@/components/ui/Badge'
 import SkeletonLoader from '@/components/ui/SkeletonLoader'
-import { IconShare, IconPhoto, IconMessage, IconBuilding, IconRuler, IconParking, IconCalendar, IconLock, IconSearch } from '@/components/Icons'
+import { IconShare, IconMessage, IconLock, IconSearch } from '@/components/Icons'
 import { sharePublicUrl , hapticSelection } from '@/lib/telegram'
-import { formatPrice, calcRentUtils, areaPair, rentUnitLabel, DB_TYPE_LABELS, getInitials, formatLeasePeriod, humanizeDbError, matchesQuery } from '@/lib/utils'
+import { calcRentUtils, computedRentUnit, DB_TYPE_LABELS, getInitials, humanizeDbError, matchesQuery } from '@/lib/utils'
 import type { Database, Property, PropertyStatus } from '@/types'
 
 /** Те, що власник показує кожному з посиланням на базу — не рядок `users`. */
@@ -198,10 +199,11 @@ export default function RealtorDatabaseScreen() {
         ) : (
           <div className="list cards" style={{ marginBottom: 80 }}>
             {filtered.map((p) => {
-              const { rent, total } = calcRentUtils(p.area_useful, p.area_total, p.rent_rate, p.rent_type, p.utilities_rate, p.area_basis, db?.type === 'parking')
+              const { rent, utils, total } = calcRentUtils(p.area_useful, p.area_total, p.rent_rate, p.rent_type, p.utilities_rate, p.area_basis, db?.type === 'parking')
               // A daily rate isn't a monthly total — show it as-is (/добу).
               const isDaily = p.rent_type === 'per_day'
               const dispVal = isDaily ? rent : total
+              const hasLease = p.status === 'occupied' && !!(p.lease_start_date || p.lease_end_date)
 
               return (
                 <div
@@ -209,33 +211,24 @@ export default function RealtorDatabaseScreen() {
                   className="obj-card glass-s"
                   onClick={() => navigate('property-detail', { propertyId: p.id, dbId: db.id })}
                 >
-                  <div className="obj-hd">
-                    <div>
-                      <div className="obj-t">{p.name}</div>
-                      {p.floor && <div className="obj-s" style={{ display: 'flex', alignItems: 'center', gap: 3 }}><IconBuilding size={12} color="var(--t3)" />{tr('{0} поверх', p.floor)}</div>}
-                    </div>
-                    <StatusBadge status={p.status} />
-                  </div>
-                  <div className="obj-met">
-                    {areaPair(p.area_useful, p.area_total) && <div className="obj-mt"><IconRuler size={12} color="var(--t3)" /><span>{areaPair(p.area_useful, p.area_total)} {tr('м²')}</span></div>}
-                    {p.has_parking && <div className="obj-mt"><IconParking size={12} color="var(--t3)" /><span>{p.parking_spaces} {tr('м.')}</span></div>}
-                    {(p.photos?.length ?? 0) > 0 && <div className="obj-mt"><IconPhoto size={12} /> {p.photos!.length}</div>}
-                    {p.status === 'occupied' && formatLeasePeriod(p.lease_start_date, p.lease_end_date) && (
-                      <div className="obj-mt" style={{ gridColumn: '1 / -1', color: 'var(--t3)' }}>
-                        <IconCalendar size={12} color="var(--t3)" />
-                        <span>{formatLeasePeriod(p.lease_start_date, p.lease_end_date)}</span>
-                      </div>
-                    )}
-                  </div>
-                  {dispVal > 0 && (
-                    <div className="obj-tot">
-                      <div className="obj-tot-l">{isDaily ? tr('За добу') : tr('На місяць')}</div>
-                      {/* Валюта ВЛАСНИКА, не глядача: рієлтор із ₴ бачив «₴2 000» там, де
-                          власник, публічна /v і PDF кажуть «$2 000». `SharedCollectionScreen`
-                          документує цей самий фікс у себе — тут його просто не застосували. */}
-                      <div className="obj-tot-v">{formatPrice(dispVal, owner?.currency ?? user?.currency)}{isDaily ? rentUnitLabel(p.rent_type) : ''}</div>
-                    </div>
-                  )}
+                  {/* Та сама картка, що у власника (`ObjCardBody`): була своя
+                      стара розмітка з бейджем праворуч і «НА МІСЯЦЬ» знизу.
+                      Імені орендаря рієлтор не бачить — лише строк договору.
+                      Валюта ВЛАСНИКА, не глядача: рієлтор із ₴ бачив «₴2 000» там,
+                      де власник, публічна /v і PDF кажуть «$2 000». */}
+                  <ObjCardBody
+                    status={p.status}
+                    name={p.name}
+                    price={p.status === 'for_sale' && (p.sale_price ?? 0) > 0
+                      ? { value: p.sale_price!, unit: '', currency: owner?.currency ?? user?.currency }
+                      : { value: dispVal, unit: computedRentUnit(p.rent_type), currency: owner?.currency ?? user?.currency,
+                          split: !isDaily ? { rent, utils } : undefined }}
+                    showStatus={!hasLease}
+                    facts={{ floor: p.floor, areaUseful: p.area_useful, areaTotal: p.area_total,
+                      parkingSpaces: p.has_parking ? p.parking_spaces : null, photos: p.photos?.length ?? 0 }}
+                  >
+                    {hasLease && <LeaseTrack tenant={null} start={p.lease_start_date} end={p.lease_end_date} />}
+                  </ObjCardBody>
                 </div>
               )
             })}

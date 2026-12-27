@@ -1,5 +1,6 @@
 'use client'
 
+import { StatusBadge } from '@/components/ui/Badge'
 import { useEffect, useState, useMemo, useRef } from 'react'
 import { useAppSlice } from '@/store/appStore'
 import RetryState from '@/components/ui/RetryState'
@@ -18,7 +19,7 @@ import FloatingButton from '@/components/ui/FloatingButton'
 import { useOnboarding } from '@/hooks/useOnboarding'
 import { useHideOnScrollDown } from '@/hooks/useHideOnScrollDown'
 import { IconChevronRight, IconPlus, IconDatabase, IconBuilding, IconCircleCheck, IconKey, GlassDbIcon, IconSearch } from '@/components/Icons'
-import { DB_TYPE_LABELS, formatPrice, STATUS_COLORS, STATUS_LABELS, greeting, matchesQuery, searchPattern, pluralUk, objectsWord } from '@/lib/utils'
+import { DB_TYPE_LABELS, formatPrice, greeting, matchesQuery, searchPattern, pluralUk, objectsWord } from '@/lib/utils'
 import type { PropertyStatus } from '@/types'
 import { tr } from '@/lib/i18n'
 
@@ -231,7 +232,6 @@ export default function DatabaseListScreen() {
             ) : (
               <div className="list">
                 {propResults.map(p => {
-                  const badge = STATUS_COLORS[p.status]
                   return (
                     <div
                       key={p.id}
@@ -246,7 +246,7 @@ export default function DatabaseListScreen() {
                         </div>
                       </div>
                       <div className="row-r">
-                        <span className="bdg" style={{ background: badge.bg, color: badge.color }}>{STATUS_LABELS()[p.status]}</span>
+                        <StatusBadge status={p.status} />
                       </div>
                       <IconChevronRight size={14} color="var(--t4)" />
                     </div>

@@ -138,3 +138,73 @@ describe('get_guest_property_preview: форма JSON збігається з т
     }
   })
 })
+
+/**
+ * ФІКСТУРИ e2e ↔ СПРАВЖНЯ ФУНКЦІЯ.
+ *
+ * Гарди вище звіряють міграцію з КЛІЄНТОМ. Цей — міграцію з МОКАМИ e2e, і
+ * прогалина тут не теоретична: фікстура `get_guest_property_preview` у двох
+ * спеках була ПЛОСКА (`property_name`, `owner_name`), а функція (050) віддає
+ * вкладений `property`. Екран запрошення рендерився порожнім квадратом без
+ * назви, а тести були зелені, бо питали лише заголовок «Запрошення» — тобто
+ * перша точка контакту гостя не перевірялась НІКОЛИ (аудит станів, 12/2026).
+ *
+ * Правило: кожен snake_case-ключ у мок-відповіді RPC мусить існувати у
+ * відповіді функції — у `RETURNS TABLE(...)` або в її `jsonb_build_object`.
+ * Ключ, якого функція не віддає, — вигадка фікстури: клієнт, що читає його,
+ * пройде тест і зламається в проді.
+ */
+describe('фікстури RPC у e2e мають форму справжньої функції', () => {
+  const E2E = resolve(process.cwd(), 'tests/e2e')
+  // Опції `route.fulfill` і тіло ПОМИЛКИ PostgREST (`code`/`message` при 4xx) —
+  // не поля відповіді функції.
+  const NOT_PAYLOAD = new Set(['status', 'body', 'headers', 'timeout', 'code', 'message', 'details', 'hint'])
+
+  function returnedKeys(body: string): Set<string> | null {
+    const table = body.match(/RETURNS TABLE\s*\(([\s\S]*?)\)\s*(LANGUAGE|AS|SECURITY|STABLE)/i)
+    if (table) return new Set([...table[1].matchAll(/([a-z_][a-z0-9_]*)\s+[a-z]/gi)].map((m) => m[1].toLowerCase()))
+    if (/RETURNS JSONB/i.test(body)) return new Set([...body.matchAll(/'([a-z_][a-z0-9_]*)'\s*,/g)].map((m) => m[1]))
+    return null
+  }
+
+  function fixtures(): { file: string; fn: string; keys: string[] }[] {
+    const out: { file: string; fn: string; keys: string[] }[] = []
+    const walk = (dir: string) => {
+      for (const e of readdirSync(dir, { withFileTypes: true })) {
+        const p = resolve(dir, e.name)
+        if (e.isDirectory()) { walk(p); continue }
+        if (!e.name.endsWith('.ts')) continue
+        const src = readFileSync(p, 'utf8')
+        for (const m of src.matchAll(/rest\/v1\/rpc\/([a-z_]+)'/g)) {
+          let depth = 1
+          let i = (m.index ?? 0) + m[0].length
+          for (; i < src.length && depth > 0; i++) {
+            if (src[i] === '(') depth++
+            else if (src[i] === ')') depth--
+          }
+          const block = src.slice((m.index ?? 0) + m[0].length, i)
+          const keys = [...block.matchAll(/[{,]\s*([a-z][a-z0-9_]*)\s*:/g)].map((k) => k[1]).filter((k) => !NOT_PAYLOAD.has(k))
+          out.push({ file: e.name, fn: m[1], keys })
+        }
+      }
+    }
+    walk(E2E)
+    return out
+  }
+
+  it('кожен ключ мок-відповіді є у відповіді функції', () => {
+    const bad: string[] = []
+    for (const { file, fn, keys } of fixtures()) {
+      const allowed = returnedKeys(lastDefinitionOf(fn))
+      if (!allowed) continue
+      for (const k of keys) if (!allowed.has(k)) bad.push(`${file}: ${fn} → ${k}`)
+    }
+    expect([...new Set(bad)]).toEqual([])
+  })
+
+  it('вибірка не порожня — інакше гард вакуумний', () => {
+    const all = fixtures().filter(({ fn }) => returnedKeys(lastDefinitionOf(fn)))
+    expect(all.length).toBeGreaterThanOrEqual(30)
+    expect(all.reduce((n, f) => n + f.keys.length, 0)).toBeGreaterThanOrEqual(150)
+  })
+})

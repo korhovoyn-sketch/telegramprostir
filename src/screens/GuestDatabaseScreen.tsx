@@ -1,11 +1,14 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import ObjCardBody from '@/components/ui/ObjCardBody'
+import { Fragment, useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useAppSlice } from '@/store/appStore'
 import { useAuth } from '@/hooks/useAuth'
-import { DB_TYPE_LABELS, areaPair, rentUnitLabel, objectsWord, DB_COLORS, STATUS_BADGE_CLS, formatPrice } from '@/lib/utils'
-import { IconBuilding, IconRuler, IconCurrencyDollar, IconX, IconAlertTriangle, IconLink } from '@/components/Icons'
+import { DB_TYPE_LABELS, areaPair, rentUnitLabel, objectsWord } from '@/lib/utils'
+import { StatusBadge } from '@/components/ui/Badge'
+import type { PropertyStatus } from '@/types'
+import { GlassDbIcon, IconLayers, IconRuler, IconX, IconAlertTriangle, IconLink } from '@/components/Icons'
 import { tr } from '@/lib/i18n'
 import { lsSet } from '@/lib/localState'
 
@@ -24,12 +27,17 @@ interface PreviewRow {
   property_area_total: number | null
   property_rent_type: string | null
   property_rent_rate: number | null
+  /** RPC віддає з 064; доти превʼю його ігнорувало, і обʼєкт на продаж стояв
+   *  без ціни або зі старою ставкою оренди. */
+  property_sale_price: number | null
   property_description: string | null
   /** Валюта ВЛАСНИКА (RPC віддає її з 040) — не глядача. */
   owner_currency: string | null
 }
 
 // Guest invite preview (guest flow)
+const dbTypeLabel = (t?: string | null) => (t ? (DB_TYPE_LABELS()[t] ?? t) : '')
+
 interface GuestPreview {
   type: 'property' | 'database'
   status: 'pending' | 'active' | 'revoked'
@@ -62,11 +70,6 @@ interface GuestPreview {
   }>
 }
 
-const STATUS_LABELS = (): Record<string, string> => ({
-  free: tr('Вільно'),
-  occupied: tr('Зайнято'),
-  for_sale: tr('Продаж'),
-})
 
 
 export default function GuestDatabaseScreen() {
@@ -215,59 +218,42 @@ export default function GuestDatabaseScreen() {
 
         <div className="body" style={{ paddingBottom: 96 }}>
           {/* Invite header */}
-          <div className="glass" style={{ margin: 'var(--g3) var(--g3) var(--g2)', padding: 'var(--g4)' }}>
+          <div className="glass" style={{ margin: 'var(--g3) var(--g3) var(--g2)', padding: 'var(--g4)', borderRadius: 'var(--r-lg)' }}>
             <div style={{ fontSize: 'var(--fs-foot)', color: 'var(--t3)', marginBottom: 'var(--g1-5)' }}>
               {guestPreview.owner_first} {tr('надає вам доступ до:')}
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--g2-5)' }}>
-              <div style={{
-                width: 40, height: 40, borderRadius: 12, flexShrink: 0,
-                background: dbColor
-                  ? `linear-gradient(135deg, ${dbColor}, ${dbColor}99)`
-                  : 'linear-gradient(135deg,#0e9c92,#0a7a72)',
-              }} />
-              <div>
-                <div style={{ fontSize: 'var(--fs-call)', fontWeight: 'var(--fw-bold)', color: 'var(--t1)' }}>
+              {/* Колір бази — КЛЮЧ ('pink'), а не hex: `${color}99` давав
+                  невалідний градієнт, і з реальними даними квадрат ставав
+                  прозорим. Сусідню гілку (превʼю для рієлтора) від цього вже
+                  лікували, цю — ні. Тепер обидві беруть іконку «Моїх баз». */}
+              <GlassDbIcon type={isProperty ? p?.db_type : d?.type} color={dbColor} size={40} />
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: 'var(--fs-call)', fontWeight: 'var(--fw-bold)', color: 'var(--t1)', overflowWrap: 'anywhere' }}>
                   {isProperty ? p?.name : d?.name}
                 </div>
                 <div style={{ fontSize: 'var(--fs-cap1)', color: 'var(--t3)', marginTop: 2 }}>
-                  {isProperty
-                    ? (p?.db_type ? (DB_TYPE_LABELS()[p.db_type] ?? p.db_type) : '')
-                    : (d?.type ? (DB_TYPE_LABELS()[d.type] ?? d.type) : '')}
+                  {[isProperty ? p?.db_name : null, dbTypeLabel(isProperty ? p?.db_type : d?.type)].filter(Boolean).join(' · ')}
                 </div>
               </div>
-              <span style={{
-                marginLeft: 'auto', fontSize: 'var(--fs-cap2)', fontWeight: 'var(--fw-semi)',
-                color: '#0e9c92', background: 'rgba(14,156,146,.15)',
-                borderRadius: 6, padding: '3px var(--g2)',
-              }}>
-                {tr('Гостьовий доступ')}
-              </span>
+              <span className="bdg bdg-ok" style={{ marginLeft: 'auto', flexShrink: 0 }}>{tr('Гостьовий доступ')}</span>
             </div>
 
             {isProperty && p && (
-              <div style={{ marginTop: 'var(--g3)', display: 'flex', gap: 'var(--g4)', flexWrap: 'wrap' }}>
-                {p.floor && (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1)', fontSize: 'var(--fs-foot)', color: 'var(--t2)' }}>
-                    <IconBuilding size={14} color="var(--t3)" />{tr('{0} поверх', p.floor)}
-                  </div>
-                )}
-                {areaPair(p.area_useful, p.area_total) && (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1)', fontSize: 'var(--fs-foot)', color: 'var(--t2)' }}>
-                    <IconRuler size={14} color="var(--t3)" />{areaPair(p.area_useful, p.area_total)} {tr('м²')}
-                  </div>
-                )}
-                {p.status && (
-                  <span className={`bdg ${STATUS_BADGE_CLS[p.status] ?? ''}`}>
-                    {STATUS_LABELS()[p.status] ?? p.status}
-                  </span>
-                )}
+              <div className="obj-s" style={{ marginTop: 'var(--g3)' }}>
+                {[
+                  p.status ? <StatusBadge key="st" status={p.status as PropertyStatus} /> : null,
+                  p.floor ? <Fragment key="fl"><IconLayers size={14} color="var(--t3)" /><span>{tr('{0} поверх', p.floor)}</span></Fragment> : null,
+                  areaPair(p.area_useful, p.area_total) ? <Fragment key="ar"><IconRuler size={14} color="var(--t3)" /><span>{areaPair(p.area_useful, p.area_total)} {tr('м²')}</span></Fragment> : null,
+                ].filter(Boolean).map((node, i) => (
+                  <Fragment key={i}>{i > 0 && <span className="obj-s-sep">·</span>}{node}</Fragment>
+                ))}
               </div>
             )}
           </div>
 
           {/* What guest gets */}
-          <div style={{ margin: '0 var(--g3) var(--g3)', padding: '14px var(--g4)', background: 'var(--glass-1)', borderRadius: 'var(--r-md)', border: 'var(--bd)' }}>
+          <div className="glass-s" style={{ margin: '0 var(--g3) var(--g3)', padding: 'var(--pad-card) var(--g4)', borderRadius: 'var(--r-lg)' }}>
             <div style={{ fontSize: 'var(--fs-foot)', fontWeight: 'var(--fw-semi)', color: 'var(--t1)', marginBottom: 'var(--g2)' }}>{tr('Що ви отримаєте:')}</div>
             {[
               tr('Перегляд усієї інформації про обʼєкт'),
@@ -287,25 +273,14 @@ export default function GuestDatabaseScreen() {
               <div className="list cards">
                 {guestPreview.properties.map((prop) => (
                   <div key={prop.id} className="obj-card glass-s">
-                    <div className="obj-hd">
-                      <div>
-                        <div className="obj-t">{prop.name}</div>
-                        {prop.floor && (
-                          <div className="obj-s"><IconBuilding size={14} color="var(--t3)" />{tr('{0} поверх', prop.floor)}</div>
-                        )}
-                      </div>
-                      <span className={`bdg ${STATUS_BADGE_CLS[prop.status] ?? ''}`}>
-                        {STATUS_LABELS()[prop.status] ?? prop.status}
-                      </span>
-                    </div>
-                    {areaPair(prop.area_useful, prop.area_total) && (
-                      <div className="obj-met">
-                        <div className="obj-mt">
-                          <IconRuler size={14} color="var(--t3)" />
-                          <span>{areaPair(prop.area_useful, prop.area_total)} {tr('м²')}</span>
-                        </div>
-                      </div>
-                    )}
+                    {/* Та сама картка, що у власника й рієлтора (`ObjCardBody`):
+                        тут була своя стара розмітка з бейджем статусу праворуч. */}
+                    <ObjCardBody
+                      status={prop.status as PropertyStatus}
+                      name={prop.name}
+                      showStatus
+                      facts={{ floor: prop.floor, areaUseful: prop.area_useful, areaTotal: prop.area_total }}
+                    />
                   </div>
                 ))}
               </div>
@@ -313,13 +288,15 @@ export default function GuestDatabaseScreen() {
           )}
         </div>
 
+        {/* Прийняти — дія-згода, тож зелений тон, як «Створити» і «Зберегти»
+            скрізь у застосунку; синя пігулка на бірюзовому екрані читалась
+            чужою. Хід дії — спінер родини, а не підміна підпису. */}
         <button
-          className="mbtn"
+          className={`mbtn success${ctaLoading ? ' is-loading' : ''}`}
           onClick={handleJoin}
           disabled={ctaLoading}
-          style={{ opacity: ctaLoading ? 0.7 : 1 }}
         >
-          {ctaLoading ? tr('Підключення...') : tr('Прийняти запрошення')}
+          {tr('Прийняти запрошення')}
         </button>
       </div>
     )
@@ -334,26 +311,14 @@ export default function GuestDatabaseScreen() {
       </div>
 
       <div className="body" style={{ paddingBottom: 96 }}>
-        <div className="glass" style={{ margin: 'var(--g3) var(--g3) var(--g2)', padding: '14px var(--g4)' }}>
+        <div className="glass" style={{ margin: 'var(--g3) var(--g3) var(--g2)', padding: 'var(--pad-card) var(--g4)', borderRadius: 'var(--r-lg)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--g2-5)' }}>
-            <div style={{
-              width: 36, height: 36, borderRadius: 'var(--r-xs)',
-              // db_color is a named token — a raw `${color}99` interpolation is
-              // invalid CSS and drops the whole background
-              background: (dbInfo?.db_color && DB_COLORS[dbInfo.db_color]) || DB_COLORS.purple,
-              flexShrink: 0,
-            }} />
-            <div>
-              <div style={{ fontSize: 'var(--fs-sub)', fontWeight: 'var(--fw-bold)', color: 'var(--t1)' }}>{dbInfo?.db_name}</div>
-              <div style={{ fontSize: 'var(--fs-cap1)', color: 'var(--t3)', marginTop: 2 }}>
-                {dbInfo?.db_type ? (DB_TYPE_LABELS()[dbInfo.db_type] ?? dbInfo.db_type) : ''}
-              </div>
+            <GlassDbIcon type={dbInfo?.db_type} color={dbInfo?.db_color} size={34} />
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontSize: 'var(--fs-sub)', fontWeight: 'var(--fw-bold)', color: 'var(--t1)', overflowWrap: 'anywhere' }}>{dbInfo?.db_name}</div>
+              <div style={{ fontSize: 'var(--fs-cap1)', color: 'var(--t3)', marginTop: 2 }}>{dbTypeLabel(dbInfo?.db_type)}</div>
             </div>
-            <div style={{ marginLeft: 'auto' }}>
-              <span style={{ fontSize: 'var(--fs-cap2)', fontWeight: 'var(--fw-semi)', color: 'var(--accent)', background: 'rgba(168,124,255,.15)', borderRadius: 6, padding: '3px var(--g2)' }}>
-                {tr('Публічний перегляд')}
-              </span>
-            </div>
+            <span className="bdg bdg-info" style={{ marginLeft: 'auto', flexShrink: 0 }}>{tr('Публічний перегляд')}</span>
           </div>
         </div>
 
@@ -367,48 +332,34 @@ export default function GuestDatabaseScreen() {
           <div className="list cards">
             {properties.map((p) => (
               <div key={p.property_id} className="obj-card glass-s">
-                <div className="obj-hd">
-                  <div>
-                    <div className="obj-t">{p.property_name}</div>
-                    {p.property_floor && (
-                      <div className="obj-s"><IconBuilding size={14} color="var(--t3)" />{tr('{0} поверх', p.property_floor)}</div>
-                    )}
-                  </div>
-                  {p.property_status && (
-                    <span className={`bdg ${STATUS_BADGE_CLS[p.property_status] ?? ''}`}>
-                      {STATUS_LABELS()[p.property_status] ?? p.property_status}
-                    </span>
-                  )}
-                </div>
-                <div className="obj-met">
-                  {areaPair(p.property_area_useful, p.property_area_total) && (
-                    <div className="obj-mt">
-                      <IconRuler size={14} color="var(--t3)" />
-                      <span>{areaPair(p.property_area_useful, p.property_area_total)} {tr('м²')}</span>
-                    </div>
-                  )}
-                  {p.property_rent_rate != null && (
-                    <div className="obj-mt">
-                      <IconCurrencyDollar size={14} color="var(--t3)" />
-                      {/* Символ валюти був відсутній ЗОВСІМ («18 /м²») — і це перша сума,
-                          яку бачить запрошений гість. Валюта власника приходить у превʼю. */}
-                      <span>{formatPrice(p.property_rent_rate, p.owner_currency ?? undefined)}{rentUnitLabel(p.property_rent_type)}</span>
-                    </div>
-                  )}
-                </div>
+                {/* Превʼю бази для рієлтора — та сама картка (`ObjCardBody`).
+                    Сума тут — СИРА ставка з одиницею («$18/м²»): превʼю площ для
+                    розрахунку місячної не несе. Валюта власника — з превʼю. */}
+                <ObjCardBody
+                  status={(p.property_status ?? 'free') as PropertyStatus}
+                  name={p.property_name ?? ''}
+                  price={p.property_status === 'for_sale'
+                    ? (p.property_sale_price != null ? { value: p.property_sale_price, unit: '', currency: p.owner_currency ?? undefined } : null)
+                    : p.property_rent_rate != null
+                      ? { value: p.property_rent_rate, unit: rentUnitLabel(p.property_rent_type), currency: p.owner_currency ?? undefined }
+                      : null}
+                  showStatus={!!p.property_status}
+                  facts={{ floor: p.property_floor, areaUseful: p.property_area_useful, areaTotal: p.property_area_total }}
+                />
               </div>
             ))}
           </div>
         )}
       </div>
 
+      {/* Синя первинна, а не зелена: зелене скло на фіолетовому екрані
+          читається оливковим (той самий ефект на рожевому — див. журнал). */}
       <button
-        className="mbtn"
+        className={`mbtn${ctaLoading ? ' is-loading' : ''}`}
         onClick={handleJoin}
         disabled={ctaLoading}
-        style={{ opacity: ctaLoading ? 0.7 : 1 }}
       >
-        {ctaLoading ? tr('Завантаження...') : tr('Підключити базу та зареєструватись')}
+        {tr('Підключити базу та зареєструватись')}
       </button>
     </div>
   )

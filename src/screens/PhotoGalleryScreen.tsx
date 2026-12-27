@@ -123,7 +123,7 @@ export default function PhotoGalleryScreen() {
           style={{
             width: 44, height: 44, borderRadius: '50%',
             background: 'var(--glass-3)',
-            border: '1px solid rgba(255,255,255,.2)',
+            border: 'none', boxShadow: 'var(--shadow-rim)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             color: 'var(--t1)',
           }}
@@ -140,7 +140,7 @@ export default function PhotoGalleryScreen() {
             style={{
               width: 44, height: 44, borderRadius: '50%',
               background: 'var(--glass-3)',
-              border: '1px solid rgba(255,255,255,.2)',
+              border: 'none', boxShadow: 'var(--shadow-rim)',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               color: 'var(--t1)',
             }}
@@ -153,7 +153,7 @@ export default function PhotoGalleryScreen() {
             style={{
               width: 44, height: 44, borderRadius: '50%',
               background: 'var(--glass-3)',
-              border: '1px solid rgba(255,255,255,.2)',
+              border: 'none', boxShadow: 'var(--shadow-rim)',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               color: 'var(--t1)',
             }}
@@ -205,7 +205,7 @@ export default function PhotoGalleryScreen() {
                 position: 'absolute', left: 'calc(16px + var(--safe-left))',
                 width: 44, height: 44, borderRadius: '50%',
                 background: 'var(--glass-3)',
-                border: '1px solid rgba(255,255,255,.2)',
+                border: 'none', boxShadow: 'var(--shadow-rim)',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 color: 'var(--t1)',
               }}
@@ -219,7 +219,7 @@ export default function PhotoGalleryScreen() {
                 position: 'absolute', right: 'calc(16px + var(--safe-right))',
                 width: 44, height: 44, borderRadius: '50%',
                 background: 'var(--glass-3)',
-                border: '1px solid rgba(255,255,255,.2)',
+                border: 'none', boxShadow: 'var(--shadow-rim)',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 color: 'var(--t1)',
               }}
