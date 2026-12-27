@@ -14,15 +14,16 @@ beforeEach(() => {
   vi.resetModules()
 })
 
-const flush = () => new Promise((r) => setTimeout(r, 20))
+// Ледачий імпорт `appEvents` усередині `reportError` на холодному раннері CI
+// трансформується довше за будь-яку фіксовану паузу, тож чекаємо за УМОВОЮ.
+const settle = () => new Promise((r) => setTimeout(r, 50))
 
 describe('збої — у власну базу, без креденшлів', () => {
   it('reportError без DSN шле подію error з назвою екрана й очищеним текстом', async () => {
     const { reportError } = await import('@/lib/errorReporting')
     const e = new Error('fetch https://x.supabase.co/rest/v1/p?id=eq.SECRET123 failed for db_SECRET456')
     reportError(e, { tags: { screen: 'db-objects' } })
-    await flush()
-    expect(rpc).toHaveBeenCalledTimes(1)
+    await vi.waitFor(() => expect(rpc).toHaveBeenCalledTimes(1), { timeout: 5000 })
     const [fn, args] = rpc.mock.calls[0] as [string, Record<string, unknown>]
     expect(fn).toBe('log_app_event')
     expect(args.p_kind).toBe('error')
@@ -37,7 +38,8 @@ describe('збої — у власну базу, без креденшлів', (
     const { logClientError } = await import('@/lib/appEvents')
     logClientError('x', 'same'); logClientError('x', 'same')
     for (let i = 0; i < 20; i++) logClientError('x', 'boom ' + i)
-    await flush()
+    await vi.waitFor(() => expect(rpc).toHaveBeenCalledTimes(10), { timeout: 5000 })
+    await settle()
     expect(rpc).toHaveBeenCalledTimes(10)
   })
 
