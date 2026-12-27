@@ -4,7 +4,9 @@ import { IconCalendar, IconUser } from '@/components/Icons'
 import { daysUntil, formatLeaseDate } from '@/lib/utils'
 import { getLang, tr } from '@/lib/i18n'
 
-function remaining(days: number): string {
+/** Залишок договору — ОДИН текст на картці й на екрані обʼєкта (картка казала
+ *  «ще 27 міс.», екран — «ще 820 дн.»). */
+export function leaseRemaining(days: number): string {
   if (days < 0) return tr('закінчився')
   // Коротко: рядок стоїть поруч з імʼям орендаря і не переноситься — повне
   // «Договір закінчується сьогодні» на 360px стискало імʼя до кількох літер.
@@ -27,10 +29,17 @@ function monthYear(d: string): string {
  * й повні дати лишаються на екрані обʼєкта — на картці три числа в рядку
  * читались як шум (скріншот власника). Пройдену частину строку показує шкала.
  */
+/** Рівень терміновості — той самий поріг (30 днів), що в «Терміни договорів». */
+export function leaseLevel(days: number | null): '' | 'soon' | 'over' {
+  if (days === null) return ''
+  return days < 0 ? 'over' : days <= 30 ? 'soon' : ''
+}
+
 export default function LeaseTrack({ tenant, start, end }: { tenant: string | null; start?: string | null; end?: string | null }) {
   const days = end ? daysUntil(end) : null
   // Рівень терміновості той самий, що в блоці «Терміни договорів» (30 днів).
-  const lvl = days === null ? '' : days < 0 ? ' lvl-over' : days <= 30 ? ' lvl-soon' : ''
+  const level = leaseLevel(days)
+  const lvl = level ? ` lvl-${level}` : ''
 
   let done: number | null = null
   if (start && end) {
@@ -40,7 +49,7 @@ export default function LeaseTrack({ tenant, start, end }: { tenant: string | nu
   }
 
   const when = end
-    ? `${tr('до {0}', monthYear(end))}${days !== null ? ` · ${remaining(days)}` : ''}`
+    ? `${tr('до {0}', monthYear(end))}${days !== null ? ` · ${leaseRemaining(days)}` : ''}`
     : start ? tr('від {0}', monthYear(start)) : null
 
   return (

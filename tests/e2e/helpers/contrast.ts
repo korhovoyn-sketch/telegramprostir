@@ -159,8 +159,13 @@ export const smallTargets = (page: Page, min: number) => page.evaluate<SmallTarg
   // пальцем. Доданий, коли в застосунку зʼявився перший (зіставлення колонок
   // імпорту) — саме тоді, коли розширення селектора ще не може створити боргу,
   // бо інших селектів немає.
+  // Відкритий шит: міряємо лише ЙОГО вміст. Контроли під затемненням палець
+  // за задумом не дістає — оверлей перехоплює тап, і `elementFromPoint` давав
+  // їм «1×1». Знайдено, коли обхід почав заходити в стани з відкритим меню.
+  const sheet = document.querySelector('.modal:not(.closing)')
   document.querySelectorAll('button,[role="button"],a,select,input[type="checkbox"],.sheet-row,.notif-tab,.seg-b,.view-seg-b,.fr-seg-b,.tab,.obj-more,.hdr-back').forEach((el) => {
     const e = el as HTMLElement
+    if (sheet && !sheet.contains(e)) return
     const r = e.getBoundingClientRect()
     if (r.width < 4 || r.height < 4) return
     if (r.top < 0 || r.bottom > fold) return

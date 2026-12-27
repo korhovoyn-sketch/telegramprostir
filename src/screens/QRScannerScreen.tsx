@@ -138,9 +138,9 @@ export default function QRScannerScreen() {
         <div style={{ position: 'relative', width: 240, height: 240 }}>
           <div style={{
             width: '100%', height: '100%',
-            border: '2px solid rgba(255,255,255,.15)',
-            borderRadius: 16,
-            background: 'rgba(255,255,255,.05)',
+            borderRadius: 'var(--r-md)',
+            background: 'var(--glass-2)',
+            boxShadow: 'var(--shadow-rim)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
           }}>
             <IconCamera size={40} color="var(--t3)" />

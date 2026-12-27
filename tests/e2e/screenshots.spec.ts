@@ -311,6 +311,25 @@ test('screens · owner journey', async ({ page }) => {
   await page.goto('/'); await page.getByText('Мої бази').waitFor()
   await page.getByText('БЦ Рубін').first().click(); await page.getByText('Всі (3)').waitFor()
 
+  // Режими всередині екрана — окремі рендери (аудит станів, 12/2026): режим
+  // порядку жив у старій мові дизайну, і жоден кадр цього не бачив.
+  await snap(page, 'select-mode', async () => {
+    await page.getByLabel('Меню бази').click()
+    await page.getByText("Виділити обʼєкти", { exact: true }).click()
+    await page.locator('.obj-card').first().click()
+    await page.locator('.batchbar').waitFor()
+  })
+  await page.goto('/'); await page.getByText('Мої бази').waitFor()
+  await page.getByText('БЦ Рубін').first().click(); await page.getByText('Всі (3)').waitFor()
+
+  await snap(page, 'reorder-mode', async () => {
+    await page.getByLabel('Меню бази').click()
+    await page.getByText('Змінити порядок', { exact: true }).click()
+    await page.locator('.reo-row').first().waitFor()
+  })
+  await page.goto('/'); await page.getByText('Мої бази').waitFor()
+  await page.getByText('БЦ Рубін').first().click(); await page.getByText('Всі (3)').waitFor()
+
   await snap(page, 'manage-guests', async () => {
     await page.getByLabel('Меню бази').click()
     await page.getByText('Управління гостями').click()

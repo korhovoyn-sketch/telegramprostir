@@ -1,4 +1,5 @@
 import { isMissingOptionalColumn } from './optionalColumns'
+import { chunked } from './dbWrite'
 
 /**
  * Дочитати ВСІ сторінки вибірки.
@@ -63,5 +64,46 @@ export async function fetchAllRowsOptional<T>(
   } catch (e) {
     if (!isMissingOptionalColumn(e)) throw e
     return run(true)
+  }
+}
+
+/**
+ * Читання по ДОВІЛЬНОМУ списку id — пачками, паралельно, з пересортуванням.
+ *
+ * PostgREST несе `in.(…)` у рядку запиту, а шлюз ріже його ~8 КБ (~200 UUID):
+ * календар, «Найближчі платежі» й архів оренди читали ВСІ обʼєкти власника
+ * одним запитом і від двох сотень обʼєктів падали з 414. Мутації це вже
+ * лікують `inChunks` (послідовно, бо там важлива зупинка на помилці); для
+ * читання пачки незалежні, тож ідуть разом.
+ *
+ * Серверний `order` діє лише ВСЕРЕДИНІ пачки, тож склеєний результат
+ * перевпорядковується тим самим ключем (`order`) — інакше «найновіші вгорі»
+ * тихо ставало б «найновіші вгорі кожної сотні». Порожній список — без
+ * запиту: `in.()` і так нічого не повертає.
+ */
+export async function readInChunks<T>(
+  ids: readonly string[],
+  run: (chunk: string[]) => PromiseLike<T[]>,
+  order?: (a: T, b: T) => number,
+): Promise<T[]> {
+  if (ids.length === 0) return []
+  const parts = await Promise.all(chunked(ids).map((c) => run(c)))
+  const out = parts.flat()
+  return order ? out.sort(order) : out
+}
+
+/** Компаратор за кількома ключами — рядки (ISO-дати, uuid) і числа. */
+export function byKeys<T>(...keys: [keyof T, 'asc' | 'desc'][]): (a: T, b: T) => number {
+  return (a, b) => {
+    for (const [k, dir] of keys) {
+      const x = a[k] as unknown
+      const y = b[k] as unknown
+      if (x === y) continue
+      if (x == null) return 1
+      if (y == null) return -1
+      const c = (x as string | number) < (y as string | number) ? -1 : 1
+      return dir === 'asc' ? c : -c
+    }
+    return 0
   }
 }

@@ -164,6 +164,42 @@ test('РЕЦЕПТ скла однієї родини ідентичний на 
   expect(seen.size, 'жодної скляної поверхні не знайдено — селектори застаріли').toBeGreaterThan(0)
 })
 
+test('скляна поверхня, що не на всю ширину, має заокруглені кути', async ({ browser }) => {
+  test.setTimeout(300_000)
+  // `.glass` сам радіуса НЕ має — його дає носій. Дві картки екрана
+  // запрошення брали голий `.glass` і стояли з гострими кутами поруч із
+  // круглими сусідами; побачив власник на кадрі (аудит станів, 12/2026).
+  // Тест шкали радіусів цього не ловить: нуль для нього — не «число поза
+  // шкалою», а відсутність радіуса. Повноширинні смуги (шапка, таббар, шит)
+  // відсіює ширина: кут там упирається в край екрана.
+  const bad: string[] = []
+  let surfaces = 0
+  await walkAll(browser, async (page, label) => {
+    const res = await page.evaluate(() => {
+      const out: string[] = []
+      let n = 0
+      for (const el of Array.from(document.querySelectorAll<HTMLElement>('*'))) {
+        const cs = getComputedStyle(el)
+        const glassy = cs.backdropFilter !== 'none' || /\bglass(-s|-d)?\b/.test(el.getAttribute('class') ?? '')
+        if (!glassy) continue
+        const r = el.getBoundingClientRect()
+        if (r.width < 40 || r.height < 24 || r.width >= window.innerWidth - 4) continue
+        if (cs.visibility === 'hidden' || cs.display === 'none') continue
+        n++
+        const corners = [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomLeftRadius, cs.borderBottomRightRadius]
+        if (corners.every((c) => parseFloat(c) === 0)) {
+          out.push(`${(el.getAttribute('class') || el.tagName).trim().split(/\s+/).slice(0, 2).join('.')} ${Math.round(r.width)}×${Math.round(r.height)}`)
+        }
+      }
+      return { out, n }
+    })
+    surfaces += res.n
+    for (const o of res.out) bad.push(`${label}: ${o}`)
+  })
+  expect([...new Set(bad)], 'скло з гострими кутами').toEqual([])
+  expect(surfaces, 'жодної скляної поверхні не знайдено — зонд осліп').toBeGreaterThan(100)
+})
+
 test('радіуси й розміри шрифту — лише зі шкали токенів', async ({ browser }) => {
   test.setTimeout(300_000)
   const badRadius = new Set<string>()

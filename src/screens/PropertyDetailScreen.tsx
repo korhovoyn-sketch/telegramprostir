@@ -1,5 +1,6 @@
 'use client'
 
+import { leaseLevel, leaseRemaining } from '@/components/ui/LeaseTrack'
 import { cloneElement, useEffect, useRef, useState, type ReactElement } from 'react'
 import { useAppSlice } from '@/store/appStore'
 import { useFileDrop } from '@/hooks/useFileDrop'
@@ -415,8 +416,11 @@ export default function PropertyDetailScreen() {
                     {leaseDaysLeft !== null && (
                       <>
                         {' · '}
-                        <span className={leaseDaysLeft < 0 ? 'ended' : leaseDaysLeft < 30 ? 'soon' : undefined}>
-                          {leaseDaysLeft > 0 ? tr('ще {0} дн.', leaseDaysLeft) : leaseDaysLeft === 0 ? tr('сьогодні') : tr('Завершено')}
+                        {/* Текст і рівень — ті самі, що на картці в списку (`LeaseTrack`):
+                            там було «ще 27 міс.» і червоне «закінчився», тут —
+                            «ще 820 дн.» і помаранчеве «Завершено». */}
+                        <span className={leaseLevel(leaseDaysLeft) === 'over' ? 'ended' : leaseLevel(leaseDaysLeft) === 'soon' ? 'soon' : undefined}>
+                          {leaseRemaining(leaseDaysLeft)}
                         </span>
                       </>
                     )}
@@ -426,7 +430,7 @@ export default function PropertyDetailScreen() {
                   <div className="ps-bar">
                     <div
                       className="anim-progress"
-                      style={{ '--pw': `${leaseProgress}%`, background: leaseDaysLeft !== null && leaseDaysLeft < 30 ? 'var(--warn)' : 'var(--ok-light)' } as React.CSSProperties}
+                      style={{ '--pw': `${leaseProgress}%`, background: leaseLevel(leaseDaysLeft) === 'over' ? 'var(--err)' : leaseLevel(leaseDaysLeft) === 'soon' ? 'var(--warn)' : 'var(--ok-light)' } as React.CSSProperties}
                     />
                   </div>
                 )}

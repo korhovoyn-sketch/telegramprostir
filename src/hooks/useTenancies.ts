@@ -3,7 +3,7 @@
 import { useState, useCallback } from 'react'
 import { supabase } from '@/lib/supabase'
 import { humanizeDbError, localDay } from '@/lib/utils'
-import { fetchAllRows } from '@/lib/fetchAll'
+import { fetchAllRows, readInChunks } from '@/lib/fetchAll'
 import type { Tenancy } from '@/types'
 
 /** ОДИН літерал, без конкатенації: парсер типів supabase-js не вміє розбирати
@@ -80,15 +80,15 @@ export function useTenancies(dbId?: string) {
       // власника з найдовшою історією. Дочитуємо всі сторінки.
       let recs: { property_id: string; due_date: string; amount: number | null }[]
       try {
-        recs = await fetchAllRows<{ property_id: string; due_date: string; amount: number | null }>((from, to, first) => supabase
+        recs = await readInChunks(propIds, (chunk) => fetchAllRows<{ property_id: string; due_date: string; amount: number | null }>((from, to, first) => supabase
           .from('rent_payment_records')
           .select('id,property_id,due_date,amount,status', first ? { count: 'exact' } : undefined)
-          .in('property_id', propIds)
+          .in('property_id', chunk)
           // Часткові (071) — теж отримані гроші; без них «Отримано» за оренду
           // недораховувало б саме незакриті місяці.
           .in('status', ['paid', 'partial'])
           .order('id', { ascending: true })
-          .range(from, to))
+          .range(from, to)))
       } catch {
         // Платежі — ДОДАТКОВА інформація: їхній збій не сміє забирати архів.
         // `_paid_total` лишається НЕВИЗНАЧЕНИМ, і картка малює «—», а не $0:

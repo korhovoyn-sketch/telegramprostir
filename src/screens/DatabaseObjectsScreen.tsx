@@ -14,16 +14,16 @@ import { useMemberAccess } from '@/hooks/useMemberAccess'
 import Header from '@/components/ui/Header'
 import TabBar from '@/components/ui/TabBar'
 import SearchBar from '@/components/ui/SearchBar'
-import { StatusBadge } from '@/components/ui/Badge'
 import SkeletonLoader from '@/components/ui/SkeletonLoader'
 import ActionSheet from '@/components/ui/ActionSheet'
 import { useLatch } from '@/lib/useLatch'
 import Collapsible from '@/components/ui/Collapsible'
 import LeaseTrack from '@/components/ui/LeaseTrack'
-import { IconCheck, IconPlus, IconDots, IconPhoto, IconChevronUp, IconChevronDown, IconBuilding, IconRuler, IconParking, IconCalendar, IconActivity, IconCurrencyDollar, IconEdit, IconCopy, IconUsers, IconFile, IconLayers, IconLayoutGrid, IconChartBar, IconKey, IconFileExport, IconCircleCheck, IconAdjustments, IconTrash, IconChevronRight, IconFolder, IconInbox, IconArchive, IconClock, IconSearch } from '@/components/Icons'
+import ObjCardBody from '@/components/ui/ObjCardBody'
+import { IconCheck, IconPlus, IconDots, IconChevronUp, IconChevronDown, IconBuilding, IconRuler, IconCalendar, IconActivity, IconCurrencyDollar, IconEdit, IconCopy, IconUsers, IconFile, IconLayers, IconLayoutGrid, IconChartBar, IconKey, IconFileExport, IconCircleCheck, IconAdjustments, IconTrash, IconChevronRight, IconFolder, IconInbox, IconArchive, IconClock, IconSearch } from '@/components/Icons'
 import DatabaseStatsPanel from '@/components/ui/DatabaseStatsPanel'
 import FloatingButton from '@/components/ui/FloatingButton'
-import { overridesLandlord, pluralUk, formatPrice, monthlyRent, calcRentUtils, basisArea, areaPair, hasArea, listedArea, floorSortKey, computedRentUnit, rentUnitLabel, objectsWord, DB_TYPE_LABELS, STATUS_COLORS, STATUS_LABELS, matchesQuery } from '@/lib/utils'
+import { overridesLandlord, formatPrice, monthlyRent, calcRentUtils, basisArea, areaPair, hasArea, listedArea, floorSortKey, computedRentUnit, rentUnitLabel, objectsWord, DB_TYPE_LABELS, STATUS_COLORS, STATUS_LABELS, matchesQuery } from '@/lib/utils'
 import { supabase } from '@/lib/supabase'
 import type { Database, Property, PropertyStatus } from '@/types'
 import CoachMark from '@/components/ui/CoachMark'
@@ -317,16 +317,6 @@ export default function DatabaseObjectsScreen() {
   // вибирало б тільки видиме, тобто мовчки робило б не те, що каже.
   const [limit, setLimit] = useState(PAGE)
 
-  // Розкладка суми з експлуатаційними — одна на екран, сама ховається.
-  const [priceTip, setPriceTip] = useState<string | null>(null)
-  const priceTipTimer = useRef(0)
-  const togglePriceTip = (id: string) => {
-    clearTimeout(priceTipTimer.current)
-    setPriceTip((cur) => (cur === id ? null : id))
-    priceTipTimer.current = window.setTimeout(() => setPriceTip(null), 3000)
-  }
-  useEffect(() => () => clearTimeout(priceTipTimer.current), [])
-
   // Хвиля світла від точки дотику. Не одразу на pointerdown: кожне гортання
   // списку ПОЧИНАЄТЬСЯ з pointerdown на якійсь картці, і хвиля спалахувала б на
   // кожному свайпі. Чекаємо ~90мс: почався скрол — браузер шле pointercancel і
@@ -512,7 +502,7 @@ export default function DatabaseObjectsScreen() {
     return (
       <div
         key={p.id}
-        className="obj-card glass-s"
+        className="obj-card glass-s obj-own"
         onPointerDown={!selectMode && !reorderMode ? tapRipple : undefined}
         onPointerUp={!selectMode && !reorderMode ? fireRipple : undefined}
         onPointerCancel={cancelRipple}
@@ -552,134 +542,69 @@ export default function DatabaseObjectsScreen() {
           </div>
         )}
 
-        {/* Reorder controls */}
-        {reorderMode && (
-          <div style={{
-            width: 44, flexShrink: 0,
-            display: 'flex', flexDirection: 'column',
-            borderRight: '.5px solid rgba(255,255,255,.10)',
-            background: 'var(--glass-1)',
-          }}>
-            <button
-              onClick={(e) => { e.stopPropagation(); hapticSelection(); reorderProperty(p.id, 'up') }}
-              disabled={idx === 0}
-              aria-label={tr('Вгору')}
-              style={{
-                flex: 1, background: 'none', border: 'none', minHeight: 26,
-                color: idx === 0 ? 'rgba(255,255,255,.18)' : 'var(--t2)',
-                cursor: idx === 0 ? 'default' : 'pointer',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                borderBottom: '.5px solid rgba(255,255,255,.08)',
-                transition: 'color .15s',
-              }}
-            >
-              <IconChevronUp size={14} />
-            </button>
-            <button
-              onClick={(e) => { e.stopPropagation(); hapticSelection(); reorderProperty(p.id, 'down') }}
-              disabled={idx === filtered.length - 1}
-              aria-label={tr('Вниз')}
-              style={{
-                flex: 1, background: 'none', border: 'none', minHeight: 26,
-                color: idx === filtered.length - 1 ? 'rgba(255,255,255,.18)' : 'var(--t2)',
-                cursor: idx === filtered.length - 1 ? 'default' : 'pointer',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                transition: 'color .15s',
-              }}
-            >
-              <IconChevronDown size={14} />
-            </button>
-          </div>
-        )}
-
         {/* Card content */}
         {reorderMode ? (
-          /* Simplified row in reorder mode */
-          <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', padding: '0 var(--g3)', gap: 'var(--g2)', height: 52 }}>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 'var(--fs-note)', fontWeight: 'var(--fw-semi)', color: 'var(--t1)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', lineHeight: 1.2 }}>
-                {p.name}
+          /* Рядок режиму порядку — та сама мова, що й картка: крапка статусу,
+             назва, поверх з іконкою шарів. Стрілки — праворуч, круглі скляні
+             кнопки з зоною дотику 44px (були 44×26 у сірій колонці). */
+          <div className="reo-row">
+            <div className="reo-main">
+              <div className="reo-t">
+                <span className={`obj-dot ${p.status}`} role="img" aria-label={STATUS_LABELS()[p.status]} />
+                <span>{p.name}</span>
               </div>
               {p.floor && (
-                <div style={{ fontSize: 'var(--fs-cap2)', color: 'var(--t3)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 3 }}>
-                  <IconBuilding size={14} color="var(--t3)" />{tr('{0} поверх', p.floor)}
-                </div>
+                <div className="reo-s"><IconLayers size={14} color="var(--t3)" /><span>{tr('{0} поверх', p.floor)}</span></div>
               )}
             </div>
-            <div style={{ flexShrink: 0 }}>
-              <StatusBadge status={p.status} />
+            <div className="reo-btns">
+              <button
+                className="reo-btn"
+                onClick={(e) => { e.stopPropagation(); hapticSelection(); reorderProperty(p.id, 'up') }}
+                disabled={idx === 0}
+                aria-label={tr('Вгору')}
+              >
+                <span className="reo-ic"><IconChevronUp size={16} /></span>
+              </button>
+              <button
+                className="reo-btn"
+                onClick={(e) => { e.stopPropagation(); hapticSelection(); reorderProperty(p.id, 'down') }}
+                disabled={idx === filtered.length - 1}
+                aria-label={tr('Вниз')}
+              >
+                <span className="reo-ic"><IconChevronDown size={16} /></span>
+              </button>
             </div>
           </div>
         ) : (
-          <div className="obj-body" style={selectMode ? { flex: 1, minWidth: 0 } : undefined}>
-            <div className="obj-hd">
-              {/* Статус — кольорова крапка біля назви; словом — лише там, де
-                  нижче немає блоку орендаря, що й так каже «зайнято». */}
-              <span className={`obj-dot ${p.status}`} role="img" aria-label={STATUS_LABELS()[p.status]} />
-              <div className="obj-t" title={p.name}>{p.name}</div>
-              {p.status === 'for_sale' && (p.sale_price ?? 0) > 0 ? (
-                <div className="obj-price"><span className="obj-tot-v">{formatPrice(p.sale_price!, user?.currency)}</span></div>
-              ) : dispVal > 0 && (
-                withUtils ? (
-                  // Сума з експлуатаційними — бірюзова, і тап розкладає її. Колір
-                  // замінив підпис «з експлуатаційними»: той займав цілий рядок.
-                  <button
-                    className="obj-price u"
-                    aria-label={tr('Оренда {0}, експлуатаційні {1}', formatPrice(rent, user?.currency), formatPrice(utils, user?.currency))}
-                    aria-expanded={priceTip === p.id}
-                    onClick={(e) => { e.stopPropagation(); hapticSelection(); togglePriceTip(p.id) }}
-                  >
-                    <span className="obj-tot-v">{formatPrice(dispVal, user?.currency)}</span>
-                    <span className="obj-unit">{dispUnit}</span>
-                  </button>
-                ) : (
-                  <div className="obj-price">
-                    <span className="obj-tot-v">{formatPrice(dispVal, user?.currency)}</span>
-                    <span className="obj-unit">{dispUnit}</span>
-                  </div>
-                )
-              )}
-              {!selectMode && !reorderMode && (
-                <button
-                  className="obj-more"
-                  aria-label={tr('Дії з обʼєктом «{0}»', p.name)}
-                  onClick={(e) => { e.stopPropagation(); hapticSelection(); setActionsFor(p) }}
-                >
-                  <IconDots size={18} />
-                </button>
-              )}
-            </div>
-            {/* Факти збираються СПИСКОМ і розділяються лише між собою: умовні
-                «·» перед кожним давали «Вільно · · Орендодавець» без площі,
-                висячу крапку в кінці і порожній рядок з відступом. */}
-            {(() => {
-              const area = areaPair(p.area_useful, p.area_total)
-              const facts: { k: string; node: React.ReactNode }[] = []
-              if (p.status !== 'occupied' || !hasTenantBlock) facts.push({ k: 'st', node: <span className={`obj-st ${p.status}`}>{STATUS_LABELS()[p.status]}</span> })
-              if (p.floor) facts.push({ k: 'fl', node: <><IconLayers size={14} color="var(--t3)" /><span>{tr('{0} поверх', p.floor)}</span></> })
-              if (area) facts.push({ k: 'ar', node: <><IconRuler size={14} color="var(--t3)" /><span>{area} {tr('м²')}</span></> })
-              if (ownLandlord) facts.push({ k: 'll', node: <><IconKey size={14} color="var(--t3)" /><span className="obj-ell">{ownLandlord}</span></> })
-              if (p.has_parking) facts.push({ k: 'pk', node: <><IconParking size={14} color="var(--t3)" /><span>{p.parking_spaces} {pluralUk(p.parking_spaces, tr('місце'), tr('місця'), tr('місць'))}</span></> })
-              if ((p.photos?.length ?? 0) > 0) facts.push({ k: 'ph', node: <><IconPhoto size={14} color="var(--t3)" /><span>{p.photos!.length}</span></> })
-              if (facts.length === 0) return null
-              return (
-                <div className="obj-s">
-                  {facts.map(({ k, node }, i) => (
-                    <Fragment key={k}>{i > 0 && <span className="obj-s-sep">·</span>}{node}</Fragment>
-                  ))}
-                </div>
-              )
-            })()}
-            {priceTip === p.id && withUtils && (
-              <div className="obj-tip">
-                <span>{tr('Оренда')} <b>{formatPrice(rent, user?.currency)}</b></span>
-                <span>{tr('Експлуатаційні')} <b>{formatPrice(utils, user?.currency)}</b></span>
-              </div>
+          <ObjCardBody
+            style={selectMode ? { flex: 1, minWidth: 0 } : undefined}
+            status={p.status}
+            name={p.name}
+            price={p.status === 'for_sale' && (p.sale_price ?? 0) > 0
+              ? { value: p.sale_price!, unit: '', currency: user?.currency }
+              // У режимах виділення й порядку сума — не кнопка: тап по ній мусить
+              // вибирати картку, а не розкладати суму (аудит станів, 12/2026).
+              : { value: dispVal, unit: dispUnit, currency: user?.currency, split: withUtils && !selectMode && !reorderMode ? { rent, utils } : undefined }}
+            showStatus={p.status !== 'occupied' || !hasTenantBlock}
+            facts={{
+              floor: p.floor, areaUseful: p.area_useful, areaTotal: p.area_total, landlord: ownLandlord,
+              parkingSpaces: p.has_parking ? p.parking_spaces : null, photos: p.photos?.length ?? 0,
+            }}
+            more={!selectMode && !reorderMode && (
+              <button
+                className="obj-more"
+                aria-label={tr('Дії з обʼєктом «{0}»', p.name)}
+                onClick={(e) => { e.stopPropagation(); hapticSelection(); setActionsFor(p) }}
+              >
+                <IconDots size={18} />
+              </button>
             )}
+          >
             {hasTenantBlock && (
               <LeaseTrack tenant={p.tenant_name?.trim() || null} start={p.lease_start_date} end={p.lease_end_date} />
             )}
-          </div>
+          </ObjCardBody>
         )}
       </div>
     )
@@ -693,11 +618,11 @@ export default function DatabaseObjectsScreen() {
         backLabel={tr('Бази')}
         right={
           reorderMode ? (
-            <button className="hdr-a" onClick={() => setReorderMode(false)} style={{ background: 'var(--ok-bg)', border: 'none', color: 'var(--ok-fg)', fontWeight: 'var(--fw-semi)', fontSize: 'var(--fs-foot)' }}>
+            <button className="hdr-pill ok" onClick={() => setReorderMode(false)}>
               {tr('Готово')}
             </button>
           ) : selectMode ? (
-            <button className="hdr-a" onClick={exitSelectMode} style={{ fontSize: 'var(--fs-foot)' }}>
+            <button className="hdr-pill" onClick={exitSelectMode}>
               {tr('Скасувати')}
             </button>
           ) : isOwner ? (
@@ -802,7 +727,7 @@ export default function DatabaseObjectsScreen() {
                   if (allSelected) setSelectedIds(new Set())
                   else setSelectedIds(new Set(filtered.map(p => p.id)))
                 }}
-                style={{ background: 'none', border: 'none', color: 'var(--accent)', fontSize: 'var(--fs-cap1)', cursor: 'pointer', padding: 0 }}
+                className="sel-all"
               >
                 {filtered.every(p => selectedIds.has(p.id)) ? tr('Зняти все') : tr('Вибрати все')}
               </button>
