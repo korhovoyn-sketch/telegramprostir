@@ -62,18 +62,22 @@ test('дрібний рух пальця НЕ ховає кнопку, осми�
   await expect(fab, 'невеликий рух угору вже повертає').not.toHaveClass(/fab-off/)
 })
 
-test('кнопка «створити» компактна, але не менша за зону дотику 44px', async ({ page }) => {
+test('кнопка «створити» — кругла, з плюсом, зона дотику не менша за 44px', async ({ page }) => {
   await setup(page); await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({timeout:20000})
   await page.getByText('Міком Палац').first().click()
   await expect(page.getByText('Всі (10)')).toBeVisible()
   await page.waitForTimeout(900)
 
-  const box = await page.locator('.fbtn').boundingBox()
+  const fab = page.locator('.fbtn.fplus')
+  const box = await fab.boundingBox()
   expect(box, 'кнопка на екрані').toBeTruthy()
-  // Менша за первинну дію екрана-деталі (--btn-h: 52px) — саме це й просили…
-  expect(box!.height, 'компактна: нижча за повний --btn-h 52px').toBeLessThan(52)
-  // …але не за рахунок зони дотику: гард contrast.spec міряє ФАКТИЧНУ зону, і
-  // рівно-44 не лишало б запасу на субпіксель, тож тримаємо 44 як мінімум.
+  // Коло, а не пігулка: пігулка з підписом над списком читалась наліпкою
+  // (рішення власника 12/2026). Підпис — в aria-label і підказці.
+  expect(Math.abs(box!.width - box!.height), 'кругла: ширина = висоті').toBeLessThan(1)
   expect(box!.height, 'не нижча за Apple HIG 44px').toBeGreaterThanOrEqual(44)
+  await expect(fab).toHaveAttribute('aria-label', 'Додати обʼєкт')
+  // Підпис не зникає зовсім: підказка-сусід несе той самий текст.
+  await expect(page.locator('.fplus-tip')).toHaveText('Додати обʼєкт')
 })
+

@@ -290,7 +290,10 @@ test('первинна дія — ОДИН розмір на всіх екран
   await walkAll(browser, async (page, label) => {
     const found = await page.evaluate(() => {
       const out: { sig: string; text: string }[] = []
-      document.querySelectorAll('.mbtn,.fbtn').forEach((el) => {
+      // `.fplus` — кругла кнопка «створити» з плюсом (рішення власника,
+      // 12/2026): це ІНША форма, не пігулка з підписом, і родину пігулок не
+      // розширює. Її геометрію тримає fab-autohide.spec.
+      document.querySelectorAll('.mbtn,.fbtn:not(.fplus)').forEach((el) => {
         const r = el.getBoundingClientRect()
         const cs = getComputedStyle(el)
         // Схована кнопка — не варіант розміру. `fab-off` ховає НЕ нульовою
