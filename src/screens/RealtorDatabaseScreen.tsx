@@ -49,7 +49,9 @@ export default function RealtorDatabaseScreen() {
         supabase.from('databases').select('id,owner_id,name,address,type,color,share_token,share_expires_at,created_at,updated_at').eq('id', screenParams.dbId).single(),
         // Ретрай без колонок, яких може ще не бути (043/064): без нього база
         // рієлтора на такому бекенді не відкривалась узагалі.
-        withOptionalColumns((pre) => supabase.from('properties')
+        // `properties_realtor` (082), а не `properties`: рієлтору сервер не
+        // віддає орендаря й share-токени обʼєктів — колонки ті самі, NULL.
+        withOptionalColumns((pre) => supabase.from('properties_realtor')
           .select(pre ? PROPERTY_WITH_PHOTOS_PRE043 : PROPERTY_WITH_PHOTOS)
           .eq('db_id', screenParams.dbId!).order('created_at', { ascending: false })),
       ])

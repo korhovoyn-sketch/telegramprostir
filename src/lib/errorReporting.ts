@@ -73,6 +73,16 @@ export function scrubEvent<E extends Scrubbable>(event: E): E {
 }
 
 export function reportError(err: unknown, ctx?: ReportContext): void {
+  // Власна база (083) — завжди, з DSN чи без: інакше без Sentry збій знову
+  // лишався б подією без свідка. Імпорт ледачий — модуль живе в layout, тобто
+  // на критичному шляху, а звіт потрібен лише коли щось уже зламалось.
+  try {
+    const e = err as { message?: unknown; stack?: unknown } | null
+    const message = scrubText(String((e && e.message) ?? err ?? 'unknown'))
+    const stack = typeof e?.stack === 'string' ? scrubText(e.stack) : undefined
+    const name = ctx?.tags?.screen ?? ctx?.tags?.source ?? ctx?.tags?.boundary ?? 'app'
+    void import('@/lib/appEvents').then((m) => m.logClientError(name, message, stack)).catch(() => {})
+  } catch { /* звіт не сміє валити застосунок */ }
   if (!DSN) return
   if (reporter) {
     try { reporter.captureException(err, ctx) } catch { /* звіт не сміє валити застосунок */ }

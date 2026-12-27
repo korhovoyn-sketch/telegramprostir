@@ -1285,7 +1285,7 @@ BEGIN
   SET LOCAL ROLE authenticated;
   SELECT * INTO r FROM subscribe_to_shared_db('tok69_live');
   IF r.error IS NOT NULL THEN RAISE EXCEPTION '069: підписка живим токеном відмовила: %', r.error; END IF;
-  SELECT count(*) INTO n FROM properties WHERE db_id = 'd6900000-0000-0000-0000-000000000001';
+  SELECT count(*) INTO n FROM properties_realtor WHERE db_id = 'd6900000-0000-0000-0000-000000000001';
   IF n < 1 THEN RAISE EXCEPTION '069: підписаний рієлтор не бачить базу — перевірки нижче були б вакуумні'; END IF;
   RESET ROLE;
 
@@ -1297,7 +1297,7 @@ BEGIN
   RESET ROLE;
   PERFORM pg_temp.login('969002@telegram.propspace.app');
   SET LOCAL ROLE authenticated;
-  SELECT count(*) INTO n FROM properties WHERE db_id = 'd6900000-0000-0000-0000-000000000001';
+  SELECT count(*) INTO n FROM properties_realtor WHERE db_id = 'd6900000-0000-0000-0000-000000000001';
   IF n < 1 THEN RAISE EXCEPTION '069: ТЕРМІН дії лінка забрав доступ у вже підписаного рієлтора — так не задумано'; END IF;
   RESET ROLE;
 
@@ -1310,14 +1310,14 @@ BEGIN
   RESET ROLE;
   PERFORM pg_temp.login('969002@telegram.propspace.app');
   SET LOCAL ROLE authenticated;
-  SELECT count(*) INTO n FROM properties WHERE db_id = 'd6900000-0000-0000-0000-000000000001';
+  SELECT count(*) INTO n FROM properties_realtor WHERE db_id = 'd6900000-0000-0000-0000-000000000001';
   IF n <> 0 THEN RAISE EXCEPTION '069: «Оновити посилання» НЕ забрав доступ у підписаного рієлтора (% обʼєктів)', n; END IF;
   SELECT count(*) INTO n FROM databases WHERE id = 'd6900000-0000-0000-0000-000000000001';
   IF n <> 0 THEN RAISE EXCEPTION '069: після оновлення посилання рієлтор і далі бачить саму базу'; END IF;
   -- Позитив: НОВЕ посилання працює — інакше «нуль» пояснювався б зламаним шарингом.
   SELECT * INTO r FROM subscribe_to_shared_db(tok);
   IF r.error IS NOT NULL THEN RAISE EXCEPTION '069: НОВЕ посилання не пускає: %', r.error; END IF;
-  SELECT count(*) INTO n FROM properties WHERE db_id = 'd6900000-0000-0000-0000-000000000001';
+  SELECT count(*) INTO n FROM properties_realtor WHERE db_id = 'd6900000-0000-0000-0000-000000000001';
   IF n < 1 THEN RAISE EXCEPTION '069: підписка НОВИМ посиланням не дала доступу'; END IF;
   RESET ROLE;
 
@@ -1329,7 +1329,7 @@ BEGIN
   RESET ROLE;
   PERFORM pg_temp.login('969002@telegram.propspace.app');
   SET LOCAL ROLE authenticated;
-  SELECT count(*) INTO n FROM properties WHERE db_id = 'd6900000-0000-0000-0000-000000000001';
+  SELECT count(*) INTO n FROM properties_realtor WHERE db_id = 'd6900000-0000-0000-0000-000000000001';
   IF n <> 0 THEN RAISE EXCEPTION '069: «Відкликати доступ» НЕ забрав доступ у підписаного рієлтора (% обʼєктів)', n; END IF;
   RESET ROLE;
 
@@ -1803,4 +1803,148 @@ BEGIN
   DELETE FROM databases WHERE id = d;
   DELETE FROM users WHERE id = u;
   RAISE NOTICE '  ✓ 081: комунікації доходять до /v; без них — порожній масив; чужий токен — нічого';
+END $$;
+
+-- ── 082: рієлтор не бачить орендаря НА СЕРВЕРІ ───────────────────────────────
+-- Прямий `properties` рієлтору більше не віддає нічого; `properties_realtor`
+-- віддає ті самі рядки його баз, але з NULL в `tenant_name` і `share_token`.
+-- Власник, редактор і гість читають `properties` як раніше (з орендарем).
+-- І найважливіше: представлення обходить RLS, тож писати в нього не можна
+-- нікому, а читати — лише рядки підписаних баз.
+DO $$
+DECLARE o  UUID := 'a0000000-0000-0000-0000-000000000821';
+        ed UUID := 'a0000000-0000-0000-0000-000000000822';
+        rl UUID := 'a0000000-0000-0000-0000-000000000823';
+        gs UUID := 'a0000000-0000-0000-0000-000000000824';
+        st UUID := 'a0000000-0000-0000-0000-000000000825';
+        db UUID := 'd0000000-0000-0000-0000-000000000821';
+        db2 UUID := 'd0000000-0000-0000-0000-000000000822';
+        pr UUID := 'f0000000-0000-0000-0000-000000000821';
+        n INT; t TEXT; s TEXT;
+BEGIN
+  INSERT INTO users (id,tg_id,first_name,role) VALUES
+    (o, 908201,'Власник082','owner'), (ed,908202,'Редактор082','owner'),
+    (rl,908203,'Рієлтор082','realtor'), (gs,908204,'Гість082','guest'),
+    (st,908205,'Сторонній082','realtor');
+  INSERT INTO databases (id,owner_id,name,type) VALUES
+    (db,o,'База 082','business_center'), (db2,o,'Непідписана 082','business_center');
+  INSERT INTO properties (id,db_id,owner_id,name,status,tenant_name,share_token) VALUES
+    (pr,db,o,'Офіс 082','occupied','ТОВ «Таємниця»','tok_082_prop');
+  INSERT INTO properties (db_id,owner_id,name,status,tenant_name) VALUES
+    (db2,o,'Чужий 082','occupied','ТОВ «Інша»');
+  INSERT INTO db_members (db_id,user_id,role,status,invite_token) VALUES (db,ed,'editor','active','tok_082_team');
+  INSERT INTO realtor_subscriptions (db_id,realtor_id) VALUES (db,rl);
+  INSERT INTO guest_links (owner_id,property_id,invite_token,status,guest_user_id,claimed_at)
+    VALUES (o,pr,'tok_082_guest','active',gs,now());
+  INSERT INTO property_files (property_id,owner_id,file_name,storage_path,mime_type,file_size)
+    VALUES (pr,o,'Договір.pdf',pr::text || '/1_a.pdf','application/pdf',10);
+
+  -- Рієлтор: прямо — нічого, через представлення — рядок без приватного.
+  PERFORM pg_temp.login('908203@telegram.propspace.app');
+  SET LOCAL ROLE authenticated;
+  SELECT count(*) INTO n FROM properties WHERE db_id IN (db, db2);
+  IF n <> 0 THEN RAISE EXCEPTION '082: рієлтор і далі читає properties напряму (% рядків)', n; END IF;
+  SELECT count(*), max(tenant_name), max(share_token) INTO n, t, s FROM properties_realtor;
+  IF n <> 1 THEN RAISE EXCEPTION '082: рієлтор бачить % рядків замість 1 (лише підписана база)', n; END IF;
+  IF t IS NOT NULL OR s IS NOT NULL THEN
+    RAISE EXCEPTION '082: представлення віддало рієлтору орендаря/токен (%, %)', t, s;
+  END IF;
+  SELECT count(*) INTO n FROM properties_realtor WHERE name = 'Офіс 082' AND status = 'occupied';
+  IF n <> 1 THEN RAISE EXCEPTION '082: рієлтор не бачить самого обʼєкта'; END IF;
+  -- Файли лишились доступні (політика тепер через SECURITY DEFINER-хелпер).
+  SELECT count(*) INTO n FROM property_files WHERE property_id = pr;
+  IF n <> 1 THEN RAISE EXCEPTION '082: рієлтор втратив доступ до файлів обʼєкта'; END IF;
+  -- Писати в представлення не можна: воно обходить RLS.
+  BEGIN
+    UPDATE properties_realtor SET name = 'Зламано' WHERE id = pr;
+    RAISE EXCEPTION '082: UPDATE через представлення пройшов';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  RESET ROLE;
+
+  -- Сторонній рієлтор (без підписки) — нічого.
+  PERFORM pg_temp.login('908205@telegram.propspace.app');
+  SET LOCAL ROLE authenticated;
+  SELECT count(*) INTO n FROM properties_realtor;
+  IF n <> 0 THEN RAISE EXCEPTION '082: непідписаний рієлтор бачить % рядків', n; END IF;
+  RESET ROLE;
+
+  -- Власник, редактор, гість — з орендарем, як і було.
+  FOR i IN 1..3 LOOP
+    PERFORM pg_temp.login((ARRAY['908201','908202','908204'])[i] || '@telegram.propspace.app');
+    SET LOCAL ROLE authenticated;
+    SELECT tenant_name INTO t FROM properties WHERE id = pr;
+    RESET ROLE;
+    IF t IS DISTINCT FROM 'ТОВ «Таємниця»' THEN
+      RAISE EXCEPTION '082: % втратив орендаря (%)', (ARRAY['власник','редактор','гість'])[i], t;
+    END IF;
+  END LOOP;
+
+  IF has_table_privilege('anon', 'properties_realtor', 'SELECT') THEN
+    RAISE EXCEPTION '082: представлення читається з anon-ключа';
+  END IF;
+  IF has_table_privilege('authenticated', 'properties_realtor', 'UPDATE')
+     OR has_table_privilege('authenticated', 'properties_realtor', 'INSERT')
+     OR has_table_privilege('authenticated', 'properties_realtor', 'DELETE') THEN
+    RAISE EXCEPTION '082: у представлення можна писати';
+  END IF;
+
+  DELETE FROM property_files WHERE property_id = pr;
+  DELETE FROM guest_links WHERE invite_token = 'tok_082_guest';
+  DELETE FROM realtor_subscriptions WHERE db_id = db;
+  DELETE FROM db_members WHERE db_id = db;
+  DELETE FROM properties WHERE db_id IN (db, db2);
+  DELETE FROM databases WHERE id IN (db, db2);
+  PERFORM set_config('request.jwt.claims', '', false);
+  RAISE NOTICE '  ✓ 082: рієлтор читає обʼєкти без орендаря й токена, прямо — нічого; файли лишились; писати в представлення не можна';
+END $$;
+
+-- ── 083: події застосунку (збої, зворотний звʼязок, відкриття) ───────────────
+-- Пише лише залогінений і лише через RPC; читати таблицю не може ніхто з
+-- клієнта; ліміти тримаються; «відкриття» — раз на добу.
+DO $$
+DECLARE u UUID := 'a0000000-0000-0000-0000-000000000831';
+        ok BOOLEAN; n INT;
+BEGIN
+  INSERT INTO users (id,tg_id,first_name,role) VALUES (u,908301,'Користувач083','owner');
+
+  SET LOCAL ROLE anon;
+  BEGIN
+    PERFORM log_app_event('error','x','y',NULL,NULL);
+    RAISE EXCEPTION '083: log_app_event викликається з anon-ключа';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  RESET ROLE;
+
+  PERFORM pg_temp.login('908301@telegram.propspace.app');
+  SET LOCAL ROLE authenticated;
+  ok := log_app_event('feedback', 'profile', 'Не працює пошук', '{"screen":"profile"}'::jsonb, 'abc1234');
+  IF NOT ok THEN RAISE EXCEPTION '083: зворотний звʼязок не прийнято'; END IF;
+  ok := log_app_event('feedback', 'profile', '   ', NULL, NULL);
+  IF ok THEN RAISE EXCEPTION '083: порожній відгук прийнято'; END IF;
+  ok := log_app_event('hack', NULL, 'x', NULL, NULL);
+  IF ok THEN RAISE EXCEPTION '083: невідомий вид події прийнято'; END IF;
+  PERFORM log_app_event('open'); PERFORM log_app_event('open');
+  FOR i IN 1..35 LOOP PERFORM log_app_event('error', 'db-list', 'boom ' || i, NULL, NULL); END LOOP;
+  -- Таблицю клієнт не читає взагалі — навіть власні рядки.
+  BEGIN
+    SELECT count(*) INTO n FROM app_events;
+    RAISE EXCEPTION '083: клієнт читає app_events';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  RESET ROLE;
+
+  SELECT count(*) INTO n FROM app_events WHERE user_id = u AND kind = 'open';
+  IF n <> 1 THEN RAISE EXCEPTION '083: відкриттів за добу % замість 1', n; END IF;
+  SELECT count(*) INTO n FROM app_events WHERE user_id = u AND kind = 'error';
+  IF n <> 30 THEN RAISE EXCEPTION '083: ліміт збоїв не тримається (% замість 30)', n; END IF;
+  SELECT count(*) INTO n FROM app_events WHERE user_id = u AND kind = 'feedback' AND message = 'Не працює пошук' AND app_version = 'abc1234';
+  IF n <> 1 THEN RAISE EXCEPTION '083: відгук записано не так'; END IF;
+
+  -- Видалення акаунта забирає і його події.
+  DELETE FROM users WHERE id = u;
+  SELECT count(*) INTO n FROM app_events WHERE user_id = u;
+  IF n <> 0 THEN RAISE EXCEPTION '083: події пережили видалення акаунта'; END IF;
+  PERFORM set_config('request.jwt.claims', '', false);
+  RAISE NOTICE '  ✓ 083: події пише лише залогінений через RPC, з лімітами; таблиця клієнту не читається; видалення акаунта їх прибирає';
 END $$;

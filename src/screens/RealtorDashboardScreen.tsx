@@ -80,13 +80,19 @@ export default function RealtorDashboardScreen() {
 
       // Load real property count across all subscribed AND member databases
       const subDbIds = (data ?? []).map((s) => (s as unknown as RealtorSubscription & { database?: { id: string } }).database?.id).filter((id): id is string => Boolean(id))
-      const dbIds = [...subDbIds, ...memberDbs.map((d) => d.id)]
-      if (dbIds.length > 0) {
-        const { count } = await supabase
-          .from('properties')
-          .select('id', { count: 'exact', head: true })
-          .in('db_id', dbIds)
-        setPropertyCount(count ?? 0)
+      // Два джерела, бо доступ різний (082): підписані бази рієлтор читає
+      // через `properties_realtor`, бази команди — напряму, як редактор.
+      const memberIds = memberDbs.map((d) => d.id)
+      if (subDbIds.length + memberIds.length > 0) {
+        const [subs, members] = await Promise.all([
+          subDbIds.length > 0
+            ? supabase.from('properties_realtor').select('id', { count: 'exact', head: true }).in('db_id', subDbIds)
+            : Promise.resolve({ count: 0 }),
+          memberIds.length > 0
+            ? supabase.from('properties').select('id', { count: 'exact', head: true }).in('db_id', memberIds)
+            : Promise.resolve({ count: 0 }),
+        ])
+        setPropertyCount((subs.count ?? 0) + (members.count ?? 0))
       }
     } catch (e) {
       const msg = humanizeDbError(e)

@@ -25,7 +25,7 @@ import { useOwnerCurrency } from '@/hooks/useOwnerCurrency'
 // Відповідь `record_rent_payment` (071). Валідуємо, а не довіряємо: від неї
 // залежить, ЯКИЙ тост бачить власник — «частково» чи «підтверджено».
 const RecordResult = z.object({
-  record_id: z.string().uuid().nullable().optional(),
+  record_id: z.guid().nullable().optional(),
   status: z.string().nullable().optional(),
   error: z.string().nullable().optional(),
 })

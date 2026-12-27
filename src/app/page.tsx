@@ -9,6 +9,7 @@ import { useDeepLink } from '@/hooks/useDeepLink'
 import { useGlobalDropGuard } from '@/hooks/useFileDrop'
 import { useNotifications } from '@/hooks/useNotifications'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
+import { logDailyOpen } from '@/lib/appEvents'
 import { IconWifiOff } from '@/components/Icons'
 import SplashScreen from '@/screens/SplashScreen'
 import { tr } from '@/lib/i18n'
@@ -61,6 +62,7 @@ const RentPropertyScreen = dynamic(() => import('@/screens/RentPropertyScreen'),
 const TenancyArchiveScreen = dynamic(() => import('@/screens/TenancyArchiveScreen'), { loading: () => screenFallback })
 const DbActivityScreen = dynamic(() => import('@/screens/DbActivityScreen'), { loading: () => screenFallback })
 const DeleteAccountScreen = dynamic(() => import('@/screens/DeleteAccountScreen'), { loading: () => screenFallback })
+const FeedbackScreen = dynamic(() => import('@/screens/FeedbackScreen'), { loading: () => screenFallback })
 
 /**
  * Екран — ЧИСТА функція від `screen`, і це не стиль, а межа ре-рендерів.
@@ -112,6 +114,7 @@ function screenFor(screen: ScreenName) {
     case 'tenancy-archive': return <TenancyArchiveScreen />
     case 'db-activity': return <DbActivityScreen />
     case 'delete-account': return <DeleteAccountScreen />
+    case 'feedback': return <FeedbackScreen />
     default: return <SplashScreen />
   }
 }
@@ -474,7 +477,10 @@ export default function Page() {
     const ric = (window as any).requestIdleCallback as
       | ((cb: () => void, o?: { timeout: number }) => number)
       | undefined
-    const id = ric ? ric(() => loadNotifications({ silent: true }), { timeout: 2000 }) : window.setTimeout(() => loadNotifications({ silent: true }), 500)
+    // Тим самим idle-слотом — щоденне «відкриття» (083, DAU/WAU): воно теж не
+    // малює нічого й не сміє конкурувати з даними екрана.
+    const idle = () => { loadNotifications({ silent: true }); logDailyOpen(userId) }
+    const id = ric ? ric(idle, { timeout: 2000 }) : window.setTimeout(idle, 500)
     return () => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const cancel = (window as any).cancelIdleCallback as ((h: number) => void) | undefined

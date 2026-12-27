@@ -677,6 +677,10 @@ button.row{width:100%;font:inherit;color:inherit;text-align:left}
   padding:var(--pad-card);border-radius:var(--r-md);border:1px solid var(--err-bd)}
 .del-warn p{margin:0;font-size:var(--fs-sub);color:var(--t2);line-height:var(--lh-norm)}
 .del-warn b{color:var(--err-fg)}
+/* Пояснення над формою без тривоги: той самий ряд «іконка + текст», що й
+   .del-warn, але без червоного контуру — поверхня (--r-lg, скло), не попередження. */
+.note-card{display:flex;gap:var(--g2-5);align-items:flex-start;margin:0 var(--g3) var(--g3);padding:var(--pad-card);border-radius:var(--r-lg)}
+.note-card p{margin:0;font-size:var(--fs-sub);color:var(--t2);line-height:var(--lh-norm)}
 .fr-i::-webkit-outer-spin-button,.fr-i::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .fr-i::placeholder{color:var(--t4)}
 /* Unit label — Caption 1 */

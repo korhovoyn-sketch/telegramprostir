@@ -85,6 +85,25 @@ jobs:
           echo "Baseline versions: $versions"
           supabase migration repair --status applied $versions --yes
 
+      # Запобіжник: без baseline віддалена історія ПОРОЖНЯ, і `db push` спробував
+      # би накотити на прод усі файли з 001. Досі від цього рятувала лише
+      # відсутність SUPABASE_DB_PASSWORD; тепер пароль потрібен і нічному бекапу
+      # (backup-db.yml), тож захист мусить бути явним. Fail closed: якщо вивід
+      # CLI не розібрався, теж стоп — краще червоний запуск, ніж накат з нуля.
+      - name: Refuse push without baseline
+        if: ${{ steps.secrets.outputs.ok == 'true' && (github.event_name == 'push' || !inputs.baseline) }}
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          supabase migration list | tee list.txt
+          remote=$(awk -F'|' 'NF>=3 { r=$2; gsub(/[[:space:]]/,"",r); if (r ~ /^[0-9]+$/) c++ } END { print c+0 }' list.txt)
+          echo "Віддалених версій: $remote"
+          if [ "$remote" -eq 0 ]; then
+            echo "::error::Історія міграцій на проді порожня — спершу Run workflow з baseline=true. db push скасовано."
+            exit 1
+          fi
+
       - name: Push new migrations
         if: ${{ steps.secrets.outputs.ok == 'true' && (github.event_name == 'push' || !inputs.baseline) }}
         env:

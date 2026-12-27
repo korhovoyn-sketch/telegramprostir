@@ -145,7 +145,9 @@ function CollectionDetail({
         .from('collection_properties')
         // Явні колонки: `properties(*, …)` віддавав рієлторові `share_token`
         // ЧУЖИХ обʼєктів — публічний /v-лінк, що переживе видалення підбірки.
-        .select('property_id, property:properties(' + (pre ? PROPERTY_WITH_PHOTOS_PRE043 : PROPERTY_WITH_PHOTOS) + ')')
+        // Підбірки — інструмент рієлтора, тож обʼєкти — через представлення
+        // без орендаря (082); вкладений вибір PostgREST розвʼязує за ключем.
+        .select('property_id, property:properties_realtor(' + (pre ? PROPERTY_WITH_PHOTOS_PRE043 : PROPERTY_WITH_PHOTOS) + ')')
         .eq('collection_id', collection.id))
       if (error) throw error
       setCollectionProps((data ?? []) as unknown as CollectionProperty[])
@@ -178,7 +180,7 @@ function CollectionDetail({
       }
 
       const { data: props, error: propsErr } = await withOptionalColumns((pre) => supabase
-        .from('properties')
+        .from('properties_realtor')
         .select(pre ? PROPERTY_WITH_PHOTOS_PRE043 : PROPERTY_WITH_PHOTOS)
         .in('db_id', dbIds)
         .order('created_at', { ascending: false }))
@@ -552,7 +554,7 @@ export default function CollectionsScreen() {
       const colIds = cols.map(c => c.id)
       const { data: cpRows } = await supabase
         .from('collection_properties')
-        .select('collection_id, property:properties(id, photos:property_photos(storage_path,sort_order))')
+        .select('collection_id, property:properties_realtor(id, photos:property_photos(storage_path,sort_order))')
         .in('collection_id', colIds)
 
       // Build map: collectionId → first 3 photo URLs
