@@ -11,6 +11,7 @@ import { formatPrice, calcRent, basisArea, areaPair, computedRentUnit, photoUrl,
 import { openTgUrl } from '@/lib/telegram'
 import type { PropertyStatus, RentType } from '@/types'
 import { tr } from '@/lib/i18n'
+import { UTILITY_META } from '@/lib/utilityMeta'
 
 interface SharedProperty {
   id: string
@@ -37,6 +38,8 @@ interface SharedCollectionData {
   properties: SharedProperty[]
   /** Лише в режимі оголошення (`propToken`). */
   description?: string | null
+  /** Комунікації обʼєкта (081) — лише в режимі оголошення. */
+  utilities?: string[]
   owner?: { name: string; tg: string | null; phone: string | null }
 }
 
@@ -53,6 +56,8 @@ interface PropPreviewRow {
   property_rent_rate: number | null
   property_sale_price: number | null
   property_description: string | null
+  /** З 081; до накату ключа немає. */
+  property_utilities?: string[] | null
   db_name: string
   owner_first_name: string | null
   owner_last_name: string | null
@@ -141,6 +146,7 @@ export default function SharedCollectionScreen() {
             sale_price: r.property_sale_price,
           }],
           description: r.property_description,
+          utilities: r.property_utilities ?? [],
           owner: name || r.owner_tg_username || r.owner_phone
             ? { name, tg: r.owner_tg_username, phone: r.owner_phone }
             : undefined,
@@ -296,6 +302,16 @@ export default function SharedCollectionScreen() {
 
         {isProp && data.description && (
           <div className="glass-s shared-desc">{data.description}</div>
+        )}
+
+        {/* Комунікації — та сама роль, що на екрані обʼєкта власника й на /v:
+            ті самі гліфи й підписи (`UTILITY_META`), ті самі чипи. */}
+        {isProp && (data.utilities?.length ?? 0) > 0 && (
+          <div className="ps-chips shared-utils" aria-label={tr('Комунікації')}>
+            {data.utilities!.map((id) => UTILITY_META().find((m) => m.id === id)).filter((m): m is NonNullable<typeof m> => !!m).map((m) => (
+              <span key={m.id}><m.Icon size={14} color={m.color} />{m.label}</span>
+            ))}
+          </div>
         )}
 
         {isProp && data.owner && (

@@ -1227,6 +1227,8 @@ button.obj-price:active{transform:scale(.94)}
 .ps-line b{font-weight:var(--fw-semi);color:var(--t1);overflow-wrap:anywhere}
 .ps-chips{display:flex;flex-wrap:wrap;gap:var(--g1-5);margin-top:var(--g3)}
 .ps-chips span{display:inline-flex;align-items:center;gap:var(--g1);padding:var(--g1-5) var(--g2-5);border-radius:var(--r-pill);background:var(--glass-2);font-size:var(--fs-cap1);font-weight:var(--fw-semi);color:var(--t1)}
+.shared-utils{margin:var(--g3) var(--g3) 0}
+.ps-chips.v-utils{margin-top:0}
 .ps-fin{margin-top:var(--g3);padding-top:var(--g1-5);border-top:.5px solid var(--glass-bd)}
 .ps-fin-r{display:flex;justify-content:space-between;align-items:baseline;gap:var(--g3);padding:var(--g1-5) 0;font-size:var(--fs-foot);color:var(--t2)}
 .ps-fin-r span:last-child{color:var(--t1);font-weight:var(--fw-semi)}

@@ -77,6 +77,8 @@ test('редактор команди: картка, екран обʼєкта �
   await page.locator('.obj-card').first().locator('.obj-t').click()
   await expect(page.locator('.ps-price')).toContainText('$', { timeout: 15_000 })
   await expect(page.locator('.ps-card')).not.toContainText('₴')
+  // Пара до тесту рієлтора нижче: редактор команди імʼя орендаря БАЧИТЬ.
+  await expect(page.locator('.ps-card')).toContainText('ТОВ «Ромашка»')
 
   // Форма: символ поруч зі ставкою — той, у якому число ляже в базу.
   await page.getByRole('button', { name: /Редагувати/ }).first().click()
@@ -123,10 +125,21 @@ test('рієлтор: валюта власника з превʼю бази д�
   await expect(page.getByText('БЦ Рубін').first()).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
   await expect(page.locator('.obj-card').first()).toContainText(TOTAL, { timeout: 15_000 })
+  // Пошук по імені орендаря рієлтору нічого не знаходить, по назві — знаходить.
+  const search = page.getByPlaceholder(/Пошук/)
+  await search.fill('Ромашка')
+  await expect(page.locator('.obj-card')).toHaveCount(0)
+  await search.fill('Офіс 101')
+  await expect(page.locator('.obj-card')).toHaveCount(1)
+  await search.fill('')
 
   await page.locator('.obj-card').first().locator('.obj-t').click()
   await expect(page.locator('.ps-price')).toContainText('$', { timeout: 15_000 })
   await expect(page.locator('.ps-card')).not.toContainText('₴')
+  // Імʼя орендаря рієлтору НЕ показується (рішення власника): лише строк договору.
+  await expect(page.locator('.ps-card')).not.toContainText('ТОВ «Ромашка»')
+  await expect(page.locator('.ps-card')).toContainText('Договір оренди')
+  await expect(page.locator('.ps-card')).toContainText('31.12.2026')
 })
 
 test('гість: свої платежі й оренду бачить у валюті власника', async ({ page }) => {

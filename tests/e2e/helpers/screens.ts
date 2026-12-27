@@ -944,6 +944,7 @@ export const REALTOR_SCREENS: ScreenStep[] = [
         property_sale_price: null, property_description: 'Світлий офіс з вікнами на дві сторони, поруч метро.',
         db_name: 'БЦ Рубін', owner_first_name: 'Микола', owner_last_name: 'К.',
         owner_tg_username: 'mykola', owner_phone: null, owner_currency: 'USD', photos: [PNG_1PX],
+        property_utilities: ['electricity', 'water', 'heating'],
       }]))
       await page.addInitScript(() => {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -952,6 +953,8 @@ export const REALTOR_SCREENS: ScreenStep[] = [
       })
       await page.goto('/')
       await expect(page.getByRole('button', { name: 'Написати' })).toBeVisible({ timeout: 20_000 })
+      // Комунікації (081) — той самий рядок, що на /v.
+      await expect(page.locator('.shared-utils span')).toHaveCount(3)
     },
   },
   {

@@ -49,6 +49,10 @@ export default function PropertyDetailScreen() {
   const isMember = useMemberAccess((screenParams.dbId as string | undefined) ?? property?.db_id, property?.owner_id)
   const isOwner = (!!property && property.owner_id === user?.id) || isMember
   const isGuest = user?.role === 'guest'
+  // Імʼя орендаря — приватне: його бачать власник, редактор команди і сам гість
+  // (це його договір). Рієлтор — третя сторона, що продає чи здає обʼєкт: йому
+  // досить строку договору, як і на картці в його базі (рішення власника 12/2026).
+  const canSeeTenant = isOwner || isGuest
 
   // Fetch only this property on every mount — avoids loading the entire DB for detail view.
   // Component is remounted on every navigation so this fires exactly once per visit.
@@ -410,13 +414,13 @@ export default function PropertyDetailScreen() {
 
           {/* Договір і орендар — лише для зайнятого: у вільного зі старими
               датами картка показувала б «Договір оренди · Завершено». */}
-          {property.status === 'occupied' && (property.tenant_name || property.lease_start_date || property.lease_end_date) ? (
+          {property.status === 'occupied' && ((canSeeTenant && property.tenant_name) || property.lease_start_date || property.lease_end_date) ? (
             <div className="ps-ten">
               <div className="ps-avt" aria-hidden="true">
-                {property.tenant_name ? initials(property.tenant_name) : <IconKey size={16} />}
+                {canSeeTenant && property.tenant_name ? initials(property.tenant_name) : <IconKey size={16} />}
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div className="ps-ten-n">{property.tenant_name || tr('Договір оренди')}</div>
+                <div className="ps-ten-n">{(canSeeTenant && property.tenant_name) || tr('Договір оренди')}</div>
                 {leaseLine && (
                   <div className="ps-ten-d">
                     {leaseLine}

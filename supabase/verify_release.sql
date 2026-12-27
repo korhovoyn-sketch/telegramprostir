@@ -589,7 +589,12 @@ WITH checks(ord, item, migration, ok) AS (VALUES
       -- немає, а цей файл мусить відпрацьовувати і на базі до накату.
       COALESCE((SELECT bool_and(NOT has_function_privilege('anon', p.oid, 'EXECUTE'))
                   FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace AND n.nspname = 'public'
-                 WHERE p.proname = 'get_db_currency'), false))
+                 WHERE p.proname = 'get_db_currency'), false)),
+
+  -- 081: /v показує комунікації — превʼю обʼєкта віддає `property_utilities`.
+  (87, 'комунікації на публічній сторінці обʼєкта', '081_public_preview_utilities.sql',
+      EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace AND n.nspname = 'public'
+               WHERE p.proname = 'get_public_property_preview' AND 'property_utilities' = ANY(p.proargnames)))
 )
 SELECT
   CASE WHEN ok THEN '✅ OK     ' ELSE '❌ MISSING' END AS status,
