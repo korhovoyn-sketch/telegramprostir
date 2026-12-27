@@ -517,6 +517,7 @@ export const EN: Record<string, string> = {
   "Команда редагує, гості лише переглядають": "Team can edit, guests can only view",
   "Команди поки немає": "No team yet",
   "Компактно": "Compact",
+  "Комунікації": "Utilities",
   "Контакти": "Contacts",
   "Контакти власника": "Owner contacts",
   "Контакти власника:": "Owner contacts:",

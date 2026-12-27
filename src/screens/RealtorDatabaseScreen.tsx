@@ -101,7 +101,9 @@ export default function RealtorDatabaseScreen() {
 
   const filtered = useMemo(() =>
     properties.filter((p) => {
-      const matchSearch = matchesQuery(search, p.name, p.tenant_name, p.floor, p.address, p.description)
+      // Без імені орендаря: рієлтор його не бачить, а пошук по ньому дозволив би
+      // впізнати орендаря перебором (рішення власника 12/2026).
+      const matchSearch = matchesQuery(search, p.name, p.floor, p.address, p.description)
       const matchTab = tab === 'all' || p.status === tab
       return matchSearch && matchTab
     }),

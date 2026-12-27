@@ -988,8 +988,9 @@ BEGIN
      'property_utilities_rate,property_description,property_address,property_has_parking,'
      'property_parking_spaces,property_parking_type,property_ev_charger,property_sale_price,'
      'share_expires_at,db_id,db_name,db_type,db_color,owner_first_name,owner_last_name,'
-     'owner_tg_username,owner_phone,owner_currency,photos,property_landlord_name' THEN
-    RAISE EXCEPTION '064: контракт get_public_property_preview зламано — %', cols;
+     'owner_tg_username,owner_phone,owner_currency,photos,property_landlord_name,'
+     'property_utilities' THEN
+    RAISE EXCEPTION '064/081: контракт get_public_property_preview зламано — %', cols;
   END IF;
 
   RAISE NOTICE '  ✓ 064: орендодавець успадковується й перевизначається; контракт превʼю цілий';
@@ -1768,4 +1769,38 @@ BEGIN
   DELETE FROM databases WHERE id = db;
   PERFORM set_config('request.jwt.claims', '', false);
   RAISE NOTICE '  ✓ 080: валюту власника бази бачать власник, редактор, рієлтор, гість обʼєкта; сторонній і відкликаний — ні';
+END $$;
+
+-- ── 081: комунікації на публічній сторінці ──────────────────────────────────
+-- Позитив: відмічені власником комунікації доходять до /v у тому самому
+-- порядку. Негатив: обʼєкт без комунікацій дає порожній масив, а не NULL
+-- (клієнт інакше мусив би розрізняти два «немає»). Приватне не протікає.
+DO $$
+DECLARE u UUID := 'a0000000-0000-0000-0000-000000000811';
+        d UUID := 'd0000000-0000-0000-0000-000000000811';
+        v TEXT[]; n INT;
+BEGIN
+  INSERT INTO users (id,tg_id,first_name,role) VALUES (u,908111,'Власник081','owner');
+  INSERT INTO databases (id,owner_id,name,type) VALUES (d,u,'База 081','business_center');
+  INSERT INTO properties (db_id,owner_id,name,status,utilities,tenant_name,share_token) VALUES
+    (d,u,'З комунікаціями','occupied',ARRAY['electricity','water'],'Таємний Орендар','tok_081_with'),
+    (d,u,'Без комунікацій','free',NULL,NULL,'tok_081_none');
+
+  SET LOCAL ROLE anon;
+  SELECT property_utilities INTO v FROM get_public_property_preview('tok_081_with');
+  IF v IS DISTINCT FROM ARRAY['electricity','water'] THEN
+    RAISE EXCEPTION '081: /v не отримала комунікацій обʼєкта (%)', v;
+  END IF;
+  SELECT property_utilities INTO v FROM get_public_property_preview('tok_081_none');
+  IF v IS DISTINCT FROM '{}'::TEXT[] THEN
+    RAISE EXCEPTION '081: обʼєкт без комунікацій дав % замість порожнього масиву', v;
+  END IF;
+  SELECT count(*) INTO n FROM get_public_property_preview('tok_081_wrong');
+  IF n <> 0 THEN RAISE EXCEPTION '081: чужий токен віддав рядок'; END IF;
+  RESET ROLE;
+
+  DELETE FROM properties WHERE db_id = d;
+  DELETE FROM databases WHERE id = d;
+  DELETE FROM users WHERE id = u;
+  RAISE NOTICE '  ✓ 081: комунікації доходять до /v; без них — порожній масив; чужий токен — нічого';
 END $$;

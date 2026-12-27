@@ -7,6 +7,7 @@ import { TG_BOT, buildDeepLink } from '@/lib/telegram'
 import { IconBuilding, IconRuler, IconMapPin, IconBolt, IconPhoto, IconLink, IconWifiOff, IconTabBookmark } from '@/components/Icons'
 import { photoUrl, calcRentUtils, basisArea, hasArea, areaPair, rentUnitLabel, parkingTypeLabel, formatPrice, objectsWord, pluralUk, DB_COLORS } from '@/lib/utils'
 import { tr } from '@/lib/i18n'
+import { UTILITY_META } from '@/lib/utilityMeta'
 
 // ── data types returned by the RPCs ──────────────────────────────────────────
 
@@ -41,6 +42,8 @@ interface PropertyPreview {
   owner_currency?: string | null
   // Optional until 064; уже злите COALESCE(обʼєкт, база) на боці превʼю.
   property_landlord_name?: string | null
+  // З 081. До накату ключа немає зовсім — блок просто не малюється.
+  property_utilities?: string[] | null
   photos: string[]
 }
 
@@ -638,6 +641,28 @@ function PropertyView({ data, token }: { data: PropertyPreview; token: string })
           </div>
         </div>
       )}
+
+      {/* Комунікації (081) — тими самими гліфами, підписами Й чипами
+          (`.ps-chips`), що на екрані обʼєкта в застосунку (`UTILITY_META`): власник бачить те саме, що й
+          той, кому він надіслав посилання. Невідомий ідентифікатор пропускаємо. */}
+      {(() => {
+        const utils = (data.property_utilities ?? [])
+          .map((id) => UTILITY_META().find((m) => m.id === id))
+          .filter((m): m is NonNullable<typeof m> => !!m)
+        if (utils.length === 0) return null
+        return (
+          <div className="v-rise" style={{ ...s.card, ...s.pad, animationDelay: '220ms' }}>
+            <div style={s.sectionTitle}>{tr('Комунікації')}</div>
+            <div className="ps-chips v-utils" aria-label={tr('Комунікації')}>
+              {utils.map((m) => (
+                <span key={m.id}>
+                  <m.Icon size={14} color={m.color} />{m.label}
+                </span>
+              ))}
+            </div>
+          </div>
+        )
+      })()}
 
       {/* Parking */}
       {data.property_has_parking && data.property_parking_spaces > 0 && (

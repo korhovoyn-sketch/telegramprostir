@@ -151,6 +151,7 @@ test('незнайомець за посиланням /v: бачить огол
     db_type: 'business_center', db_color: 'pink', owner_first_name: 'Микола', owner_last_name: 'К.',
     owner_tg_username: 'mykola', owner_phone: null, owner_currency: 'USD', photos: [],
     property_landlord_name: row.landlord_name,
+    property_utilities: ['electricity', 'water'],   // 081
   }
   await page.addInitScript(() => {
     ;(window as unknown as { Telegram: unknown }).Telegram = { WebApp: { openTelegramLink() {}, ready() {}, expand() {} } }
@@ -170,6 +171,10 @@ test('незнайомець за посиланням /v: бачить огол
   await expect(body).toContainText('вул. Тестова, 7')
   await expect(body).toContainText('Світлий кутовий офіс, вікна на дві сторони.')
   await expect(body).toContainText('120')
+  // Комунікації (081) — ті самі, що власник відмітив у формі, і тими самими
+  // чипами, що на екрані обʼєкта (єдність ролі, не власний інлайновий стиль).
+  await expect(body).toContainText('Комунікації')
+  await expect(page.locator('.ps-chips.v-utils span')).toHaveText(['Електропостачання', 'Водопостачання'])
   // Приватне орендаря незнайомцю не віддається (RPC його не має — і екран не
   // мусить його вигадувати з кешу чи іншого джерела).
   await expect(body).not.toContainText('ТОВ «Орендар»')
