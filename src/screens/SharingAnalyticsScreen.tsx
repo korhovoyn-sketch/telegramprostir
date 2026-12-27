@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useAppSlice } from '@/store/appStore'
+import { readInChunks, byKeys } from '@/lib/fetchAll'
 import { supabase } from '@/lib/supabase'
 import Header from '@/components/ui/Header'
 import RetryState from '@/components/ui/RetryState'
@@ -69,15 +70,20 @@ export default function SharingAnalyticsScreen() {
           const propIds = (props ?? []).map((p: { id: string }) => p.id)
 
           if (propIds.length > 0) {
-            const { data, error } = await supabase
-              .from('property_views')
-              .select('id,property_id,viewer_id,viewer_name,action,created_at')
-              .in('property_id', propIds)
-              .gte('created_at', thirtyDaysAgo)
-              .order('created_at', { ascending: false })
-              .limit(200)
-            if (error) throw error
-            viewData = (data ?? []) as PropertyView[]
+            // Пачками: база на 200+ обʼєктів давала 414 на весь екран. Межа 200
+            // — після злиття, по найсвіжіших, як і була.
+            const merged = await readInChunks(propIds, async (chunk) => {
+              const { data, error } = await supabase
+                .from('property_views')
+                .select('id,property_id,viewer_id,viewer_name,action,created_at')
+                .in('property_id', chunk)
+                .gte('created_at', thirtyDaysAgo)
+                .order('created_at', { ascending: false })
+                .limit(200)
+              if (error) throw error
+              return (data ?? []) as PropertyView[]
+            }, byKeys<PropertyView>(['created_at', 'desc'], ['id', 'asc']))
+            viewData = merged.slice(0, 200)
           }
 
           // Public opens of the DB itself (/v?db=…) live in rows keyed by

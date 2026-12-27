@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase'
 import { useAppStore } from '@/store/appStore'
 import { daysUntil } from '@/lib/utils'
 import { dueDateFor, expectedRentAt, isOwedUnderLease, isPartialRecord, owedFrom, remainingFor, trackedFromOffset, ARREARS_MONTHS_MAX, RENT_TERMS_COLUMNS, TENANCY_SPAN_COLUMNS, type RentTermsFields, type RentTermsRow, type TenancySpan } from '@/lib/rentPayments'
-import { fetchAllRowsOptional } from '@/lib/fetchAll'
+import { fetchAllRowsOptional, readInChunks, byKeys } from '@/lib/fetchAll'
 
 /**
  * Найближчі платежі для екрана сповіщень.
@@ -97,30 +97,36 @@ export function useUpcomingPayments() {
       const ids = active.map((r) => r.property_id)
       // Відкриті оренди — межа боргу для обʼєкта БЕЗ дати договору (див.
       // `owedFrom`). Додаткове джерело: збій чи відсутність 067 не прибирає блок.
-      const spansP = supabase
-        .from('tenancies').select(TENANCY_SPAN_COLUMNS)
-        .in('property_id', ids).is('ended_at', null)
-        .then(({ data, error }) => (error ? null : (data ?? []) as TenancySpan[]), () => null)
+      const spansP = readInChunks(ids, async (chunk) => {
+        const { data, error } = await supabase
+          .from('tenancies').select(TENANCY_SPAN_COLUMNS)
+          .in('property_id', chunk).is('ended_at', null)
+        if (error) throw error
+        return (data ?? []) as TenancySpan[]
+      }).then((rows) => rows, () => null)
       // Історія умов (072): борг рахується за ставкою, що діяла ТОДІ. Без неї —
       // поточна ставка, як і доти.
-      const termsP = supabase
-        .from('property_rent_terms').select(RENT_TERMS_COLUMNS)
-        .in('property_id', ids)
-        .then(({ data, error }) => (error ? null : (data ?? []) as RentTermsRow[]), () => null)
+      const termsP = readInChunks(ids, async (chunk) => {
+        const { data, error } = await supabase
+          .from('property_rent_terms').select(RENT_TERMS_COLUMNS)
+          .in('property_id', chunk)
+        if (error) throw error
+        return (data ?? []) as RentTermsRow[]
+      }).then((rows) => rows, () => null)
       type Rec = { property_id: string; due_date: string; status: string; amount: number | null; amount_due?: number | null }
       let recData: Rec[]
       try {
         // Усі сторінки: сервер мовчки обрізає на 1000, а оплачений платіж за
         // межею сторінки читався б несплаченим. `amount_due` — з 071, тож із
         // ретраєм без неї.
-        recData = await fetchAllRowsOptional<Rec>((pre, pFrom, pTo, first) => supabase
+        recData = await readInChunks(ids, (chunk) => fetchAllRowsOptional<Rec>((pre, pFrom, pTo, first) => supabase
           .from('rent_payment_records')
           .select(pre ? 'property_id,due_date,status,amount' : 'property_id,due_date,status,amount,amount_due', first ? { count: 'exact' } : undefined)
-          .in('property_id', ids)
+          .in('property_id', chunk)
           .gte('due_date', from)
           .lte('due_date', to)
           .order('property_id', { ascending: true }).order('due_date', { ascending: true })
-          .range(pFrom, pTo))
+          .range(pFrom, pTo)), byKeys<Rec>(['property_id', 'asc'], ['due_date', 'asc']))
       } catch {
         // Без записів кожен УЖЕ оплачений платіж читався б як несплачений, тобто
         // збій мережі малював би «Прострочено» там, де все сплачено. Мовчазний

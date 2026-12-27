@@ -12,7 +12,7 @@ import { SkeletonList } from '@/components/ui/SkeletonLoader'
 import { IconAlertTriangle, IconCalendar, IconClock, IconPlus, IconTrash, IconFile, IconCheckCircle, IconArchive, IconLayers, IconCheck, IconX, IconEdit, IconFolder } from '@/components/Icons'
 import { formatPrice, humanizeDbError, objectsWord, pluralUk } from '@/lib/utils'
 import { RENT_PAYMENT_COLUMNS, RENT_TERMS_COLUMNS, ARREARS_MONTHS_MAX, TENANCY_SPAN_COLUMNS, dueDateFor, expectedRentAt, fmtDueDate, isOwedUnderLease, isPartialRecord, owedFrom, RENT_PAYMENT_RECORD_COLUMNS, RENT_PAYMENT_RECORD_COLUMNS_PRE, remainingFor, tenantOnDate, trackedFromOffset, type RentTermsRow, type TenancySpan } from '@/lib/rentPayments'
-import { fetchAllRows, fetchAllRowsOptional } from '@/lib/fetchAll'
+import { fetchAllRows, fetchAllRowsOptional, readInChunks, byKeys } from '@/lib/fetchAll'
 import type { Property, RentPayment, RentPaymentRecord } from '@/types'
 import { locale, tr } from '@/lib/i18n'
 
@@ -102,24 +102,27 @@ export default function PaymentCalendarScreen() {
 
       // Архів оренд — ДОДАТКОВЕ джерело: його збій чи відсутність (067 не
       // накочена) не сміє забирати календар, тож він іде паралельно і без throw.
-      const spansP = fetchAllRows<TenancySpan>((from, to, first) => supabase
+      const spansP = readInChunks(allIds, (chunk) => fetchAllRows<TenancySpan>((from, to, first) => supabase
         .from('tenancies').select(TENANCY_SPAN_COLUMNS, first ? { count: 'exact' } : undefined)
-        .in('property_id', allIds)
+        .in('property_id', chunk)
         .order('started_at', { ascending: true }).order('id', { ascending: true })
-        .range(from, to)).then((rows) => rows, () => null)
+        .range(from, to)), byKeys<TenancySpan>(['started_at', 'asc'], ['id', 'asc'])).then((rows) => rows, () => null)
       // Так само додатково: без історії умов борг рахується з поточної ставки,
       // як до 072, — це гірше, але не привід ховати календар.
-      const termsP = occIds.length === 0 ? Promise.resolve(null) : fetchAllRows<RentTermsRow>((from, to, first) => supabase
+      const termsP = occIds.length === 0 ? Promise.resolve(null) : readInChunks(occIds, (chunk) => fetchAllRows<RentTermsRow>((from, to, first) => supabase
         .from('property_rent_terms').select(RENT_TERMS_COLUMNS, first ? { count: 'exact' } : undefined)
-        .in('property_id', occIds)
+        .in('property_id', chunk)
         .order('valid_until', { ascending: true }).order('id', { ascending: true })
-        .range(from, to)).then((rows) => rows, () => null)
+        .range(from, to)), byKeys<RentTermsRow>(['valid_until', 'asc'], ['id', 'asc'])).then((rows) => rows, () => null)
 
       if (occIds.length > 0) {
-        const { data: schedData, error: schedErr } = await supabase
-          .from('rent_payments').select(RENT_PAYMENT_COLUMNS).in('property_id', occIds).eq('is_active', true)
-        if (schedErr) throw schedErr
-        setSchedules((schedData ?? []) as RentPayment[])
+        const schedData = await readInChunks(occIds, async (chunk) => {
+          const { data, error } = await supabase
+            .from('rent_payments').select(RENT_PAYMENT_COLUMNS).in('property_id', chunk).eq('is_active', true)
+          if (error) throw error
+          return (data ?? []) as RentPayment[]
+        })
+        setSchedules(schedData)
         await loadRecordsForIds(occIds, monthsAhead)
       } else {
         setSchedules([])
@@ -159,13 +162,13 @@ export default function PaymentCalendarScreen() {
     // Усі сторінки, а не першу: сервер обрізає відповідь межею `max_rows`
     // МОВЧКИ, і на базі в сотню обʼєктів вікно в 14 місяців її перевищує —
     // тобто сплачені платежі за хвостом сторінки малювались би боргом.
-    const rows = await fetchAllRowsOptional<RentPaymentRecord>((pre, pFrom, pTo, first) => supabase
+    const rows = await readInChunks(ids, (chunk) => fetchAllRowsOptional<RentPaymentRecord>((pre, pFrom, pTo, first) => supabase
       .from('rent_payment_records').select(pre ? RENT_PAYMENT_RECORD_COLUMNS_PRE : RENT_PAYMENT_RECORD_COLUMNS, first ? { count: 'exact' } : undefined)
-      .in('property_id', ids)
+      .in('property_id', chunk)
       .gte('due_date', from)
       .lte('due_date', to)
       .order('due_date', { ascending: false }).order('id', { ascending: true })
-      .range(pFrom, pTo))
+      .range(pFrom, pTo)), byKeys<RentPaymentRecord>(['due_date', 'desc'], ['id', 'asc']))
     setRecords(rows)
   }
 
@@ -198,12 +201,12 @@ export default function PaymentCalendarScreen() {
     // впевнену, але неповну суму саме у власника з найбільшою історією.
     // Частково оплачені — теж: гроші, що вже прийшли, — це історія отриманого,
     // і без них «Всього отримано» недораховувало б саме незакриті періоди.
-    fetchAllRowsOptional<RentPaymentRecord>((pre, from, to, first) => supabase
+    readInChunks(ids, (chunk) => fetchAllRowsOptional<RentPaymentRecord>((pre, from, to, first) => supabase
       .from('rent_payment_records').select(pre ? RENT_PAYMENT_RECORD_COLUMNS_PRE : RENT_PAYMENT_RECORD_COLUMNS, first ? { count: 'exact' } : undefined)
-      .in('property_id', ids)
+      .in('property_id', chunk)
       .in('status', ['paid', 'partial'])
       .order('due_date', { ascending: false }).order('id', { ascending: true })
-      .range(from, to))
+      .range(from, to)), byKeys<RentPaymentRecord>(['due_date', 'desc'], ['id', 'asc']))
       .then((rows) => {
         if (cancelled) return
         setArchiveRecords(rows)

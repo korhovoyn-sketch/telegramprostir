@@ -755,7 +755,7 @@ input:focus,textarea:focus{outline:none}
 .glass,.glass-s,.glass-d,.dash-card,.collection-c,.collection-thumb,.feature,.feat,.format-card,.format-ic,.pro-card,.type-card,.type-ic,
 .fold-hd,.fold-mng-row,.fold-pick-new,.fld,.sheet-group,.seg,.view-seg,.fr-seg,.notif-tabs,.exps,.draft-note,.draft-note-act,.upload-item,
 .upload-item-ic,.pay-pill,.media-i,.share-i,.share-i-img,.acc-toggle,.act-more,.fresh,.empty-ic,.tgl,.step-btn,.toast-act,.retry-btn,
-.photo-t,.cmark-bubble,.row-ic,.info-ic,.file-ic,.notif-ic,.tmpl-ph,.util-tag,.info-act,.owner-act,.shared-owner-act,.gallery-nav,
+.photo-t,.cmark-bubble,.row-ic,.info-ic,.file-ic,.notif-ic,.tmpl-ph,.util-tag,.info-act,.owner-act,.shared-owner-act,
 .obj-hero-a,.profile-edit,.hdr-av,.owner-av,.profile-av,.view-av,.sort-chip,.range-chip,.tap-v,.toast{border-color:transparent!important}
 
 button:focus-visible,[role="button"]:focus-visible,a:focus-visible,
@@ -2046,18 +2046,8 @@ button.notif-i{width:100%;background:none;font:inherit;color:inherit;text-align:
 /* scaleX instead of width — avoids reflow, stays GPU-composited */
 .upload-bar-fill{height:100%;border-radius:var(--r-pill);background:linear-gradient(90deg,var(--tg-blue-light),var(--info));transform-origin:left;transition:transform var(--dur-md) var(--ease)}
 
-/* ── GALLERY ── */
-.gallery-overlay{position:absolute;inset:0;background:#000;z-index:var(--z-viewer);display:flex;flex-direction:column}
-.gallery-hdr{padding:calc(14px + var(--safe-top)) var(--g3) var(--g2-5);display:flex;align-items:center;gap:var(--g2);flex-shrink:0;position:relative;z-index:var(--z-header)}
-.gallery-main{flex:1;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
-.gallery-nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;color:var(--t1);cursor:pointer;z-index:var(--z-above);border:.5px solid rgba(255,255,255,.2)}
-.gallery-nav.prev{left:12px}
-.gallery-nav.next{right:12px}
-.gallery-thumbs{padding:var(--g2) var(--g3) calc(var(--g2) + var(--safe-bottom));display:flex;gap:var(--g1-5);overflow-x:auto;scrollbar-width:none;flex-shrink:0}
-.gallery-thumbs::-webkit-scrollbar{display:none}
-.gallery-thumb{width:56px;height:56px;border-radius:var(--r-sm);flex-shrink:0;border:2px solid transparent;cursor:pointer;overflow:hidden;background:var(--glass-2);display:flex;align-items:center;justify-content:center;font-size:var(--fs-lead)}
-.gallery-thumb.active{border-color:#fff}
-.gallery-info{position:absolute;bottom:var(--g3);left:50%;transform:translateX(-50%);font-size:var(--fs-cap2);color:rgba(255,255,255,.8);background:rgba(0,0,0,.5);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:var(--g1) var(--g2-5);border-radius:var(--r-sm);white-space:nowrap}
+/* Галерея — PhotoGalleryScreen з інлайновими стилями; класів `.gallery-*` у
+   CSS немає навмисно (були мертві, правки на них нічого не міняли). */
 
 /* ── CONFETTI ── */
 .confetti-piece{position:absolute;width:8px;height:8px;border-radius:var(--r-pill);pointer-events:none;z-index:var(--z-confetti)}
@@ -2155,14 +2145,12 @@ svg.ico{overflow:visible}
    (див. Form & input rules). */
 
 /* Круглі іконкові кнопки 36-44px — рецепт `.hdr-a` */
-.obj-hero-a,.gallery-nav,.profile-edit,.info-act{transition:transform var(--dur-xs) ease}
-.obj-hero-a:active,.gallery-nav:active,.profile-edit:active,.info-act:active{transform:scale(.92)}
+.obj-hero-a,.profile-edit,.info-act{transition:transform var(--dur-xs) ease}
+.obj-hero-a:active,.profile-edit:active,.info-act:active{transform:scale(.92)}
 
-/* Мініатюра й плитка — рецепт `.photo-t`. У `.gallery-thumb` уже є власний
-   `transition`, тож він РОЗШИРЮЄТЬСЯ, а не переписується. */
-.gallery-thumb{transition:border-color .2s,transform var(--dur-xs) ease}
+/* Плитка медіа — рецепт `.photo-t`. */
 .media-i{transition:transform var(--dur-xs) ease}
-.gallery-thumb:active,.media-i:active{transform:scale(.93)}
+.media-i:active{transform:scale(.93)}
 
 /* Рядки — рецепт `.sheet-row` */
 .file-r,.logout{transition:background .14s var(--ease)}

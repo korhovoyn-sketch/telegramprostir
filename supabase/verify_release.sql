@@ -567,7 +567,21 @@ WITH checks(ord, item, migration, ok) AS (VALUES
   (84, 'надходження одного періоду не б''ються в deadlock', '078_client_write_integrity.sql',
       (SELECT COALESCE(bool_or(p.prosrc LIKE '%FOR UPDATE%' AND p.prosrc LIKE '%invalid_period%'), false)
          FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace AND n.nspname = 'public'
-        WHERE p.proname = 'record_rent_payment'))
+        WHERE p.proname = 'record_rent_payment')),
+
+  -- 079: гігієна перед запуском — дублікати індексів прибрано, зовнішні ключі
+  -- мають індекси (каскадне видалення не сканує таблиці цілком), а вставка
+  -- перегляду рахує роль один раз на запит.
+  (85, 'індекси під зовнішні ключі, без дублікатів; залишок objects прибрано', '079_db_hygiene.sql',
+      to_regclass('public.objects') IS NULL
+      AND to_regclass('public.idx_property_files_property_id') IS NULL
+      AND to_regclass('public.idx_guest_links_token') IS NULL
+      AND (SELECT count(*) = 9 FROM pg_indexes WHERE schemaname = 'public' AND indexname IN (
+            'idx_collection_properties_property', 'idx_db_activity_actor', 'idx_db_activity_property',
+            'idx_guest_links_db', 'idx_guest_links_property', 'idx_property_folders_owner',
+            'idx_property_views_viewer', 'idx_rent_payment_parts_created_by', 'idx_tenancies_owner'))
+      AND EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'property_views'
+                   AND policyname = 'views_insert_auth' AND with_check LIKE '%SELECT auth.role()%'))
 )
 SELECT
   CASE WHEN ok THEN '✅ OK     ' ELSE '❌ MISSING' END AS status,

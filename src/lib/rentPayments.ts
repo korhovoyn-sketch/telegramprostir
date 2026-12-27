@@ -76,6 +76,7 @@ export function expectedRent(p: RentTermsFields): number {
 
 /** Рядок історії умов (072): СТАРІ умови і мить, до якої вони діяли. */
 export interface RentTermsRow {
+  id?: string
   property_id: string
   rent_rate: number | null
   rent_type: string | null
@@ -195,6 +196,7 @@ export function trackedFromOffset(scheduleCreatedAt: string | null | undefined, 
 
 /** Період оренди — рівно те, що потрібно платежам із `tenancies` (067). */
 export interface TenancySpan {
+  id?: string
   property_id: string | null
   tenant_name?: string | null
   started_at: string
