@@ -58,8 +58,8 @@ export function layoutShrunkByKeyboard(): boolean {
  *    накриває контент).
  * Обійти треба обидва, тож беремо суму, а не максимум.
  */
-export function telegramSafeArea(): { top: number; bottom: number } {
-  if (typeof window === 'undefined') return { top: 0, bottom: 0 }
+export function telegramSafeArea(): { top: number; bottom: number; left: number; right: number } {
+  if (typeof window === 'undefined') return { top: 0, bottom: 0, left: 0, right: 0 }
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const tg = window.Telegram?.WebApp as any
   const px = (v: unknown): number => (typeof v === 'number' && v > 0 ? Math.round(v) : 0)
@@ -68,6 +68,10 @@ export function telegramSafeArea(): { top: number; bottom: number } {
   return {
     top: px(dev.top) + px(content.top),
     bottom: px(dev.bottom) + px(content.bottom),
+    // Бокові врізи — це телефон в АЛЬБОМНІЙ орієнтації: виріз камери і
+    // скруглення стоять збоку, і кругла кнопка «створити» в куті лягала під них.
+    left: px(dev.left) + px(content.left),
+    right: px(dev.right) + px(content.right),
   }
 }
 

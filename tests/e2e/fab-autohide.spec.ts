@@ -81,3 +81,40 @@ test('кнопка «створити» — кругла, з плюсом, зо�
   await expect(page.locator('.fplus-tip')).toHaveText('Додати обʼєкт')
 })
 
+
+async function openDb(page: Page) {
+  await setup(page); await page.goto('/')
+  await expect(page.getByText('Мої бази')).toBeVisible({timeout:20000})
+  await page.getByText('Міком Палац').first().click()
+  await expect(page.getByText('Всі (10)')).toBeVisible()
+  await page.waitForTimeout(700)
+}
+
+test('довгий натиск, з якого палець зісковзнув, не ковтає наступний клік із клавіатури', async ({ page }) => {
+  await openDb(page)
+  const fab = page.locator('.fbtn.fplus')
+  // Довгий натиск (підказка) — і палець зісковзує: click не приходить.
+  await fab.dispatchEvent('pointerdown', { pointerType: 'touch', isPrimary: true })
+  await page.waitForTimeout(600)
+  await fab.dispatchEvent('pointercancel', { pointerType: 'touch', isPrimary: true })
+  await expect(page.locator('.fplus-tip')).toHaveClass(/\bon\b/)
+  // Тепер Enter із клавіатури мусить відкрити форму, а не загубитись.
+  await fab.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('Новий обʼєкт').first()).toBeVisible({ timeout: 10_000 })
+})
+
+test('хвиля на картці: тап — так, початок гортання — ні', async ({ page }) => {
+  await openDb(page)
+  const card = page.locator('.obj-card').first()
+  // Гортання: pointerdown → браузер забирає жест і шле pointercancel.
+  await card.dispatchEvent('pointerdown', { pointerType: 'touch', isPrimary: true, clientX: 60, clientY: 300 })
+  await page.waitForTimeout(30)
+  await card.dispatchEvent('pointercancel', { pointerType: 'touch', isPrimary: true })
+  await page.waitForTimeout(250)
+  await expect(card, 'свайп по списку не спалахує хвилею').not.toHaveClass(/tapping/)
+  // Короткий тап: pointerup одразу запускає хвилю.
+  await card.dispatchEvent('pointerdown', { pointerType: 'touch', isPrimary: true, clientX: 60, clientY: 300 })
+  await card.dispatchEvent('pointerup', { pointerType: 'touch', isPrimary: true })
+  await expect(card).toHaveClass(/tapping/)
+})

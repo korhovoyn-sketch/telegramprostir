@@ -49,7 +49,7 @@ const DB = {
   ],
 }
 
-function prop(n: number, over: Record<string, unknown> = {}) {
+export function prop(n: number, over: Record<string, unknown> = {}) {
   return {
     id: `20000000-0000-0000-0000-00000000000${n}`,
     db_id: DB_ID, owner_id: OWNER.id, name: `Офіс ${100 + n}`, floor: String(n + 1),

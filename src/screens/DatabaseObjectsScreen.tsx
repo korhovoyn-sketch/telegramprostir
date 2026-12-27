@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, useMemo, useRef } from 'react'
+import { Fragment, useEffect, useState, useMemo, useRef } from 'react'
 import { useAppStore, useAppSlice } from '@/store/appStore'
 import { recordDbView } from '@/lib/viewTracking'
 import RetryState from '@/components/ui/RetryState'
@@ -327,17 +327,34 @@ export default function DatabaseObjectsScreen() {
   }
   useEffect(() => () => clearTimeout(priceTipTimer.current), [])
 
-  // Хвиля світла від точки дотику. Ставиться на pointerdown, тож видно її
-  // ще до переходу на екран обʼєкта, який стається на click.
-  const tapRipple = (e: React.PointerEvent<HTMLDivElement>) => {
-    const el = e.currentTarget
-    const r = el.getBoundingClientRect()
-    el.style.setProperty('--rx', `${e.clientX - r.left}px`)
-    el.style.setProperty('--ry', `${e.clientY - r.top}px`)
-    el.classList.remove('tapping')
-    void el.offsetWidth
-    el.classList.add('tapping')
+  // Хвиля світла від точки дотику. Не одразу на pointerdown: кожне гортання
+  // списку ПОЧИНАЄТЬСЯ з pointerdown на якійсь картці, і хвиля спалахувала б на
+  // кожному свайпі. Чекаємо ~90мс: почався скрол — браузер шле pointercancel і
+  // хвилю скасовано; короткий тап — pointerup запускає її негайно, ще до
+  // переходу на екран обʼєкта (він стається на click).
+  const ripple = useRef<{ el: HTMLDivElement; t: number } | null>(null)
+  const fireRipple = () => {
+    const r = ripple.current
+    if (!r) return
+    clearTimeout(r.t)
+    ripple.current = null
+    r.el.classList.remove('tapping')
+    void r.el.offsetWidth
+    r.el.classList.add('tapping')
   }
+  const cancelRipple = () => {
+    if (ripple.current) clearTimeout(ripple.current.t)
+    ripple.current = null
+  }
+  const tapRipple = (e: React.PointerEvent<HTMLDivElement>) => {
+    cancelRipple()
+    const el = e.currentTarget
+    const b = el.getBoundingClientRect()
+    el.style.setProperty('--rx', `${e.clientX - b.left}px`)
+    el.style.setProperty('--ry', `${e.clientY - b.top}px`)
+    ripple.current = { el, t: window.setTimeout(fireRipple, 90) }
+  }
+  useEffect(() => cancelRipple, [])
 
   const sentinelRef = useRef<HTMLDivElement>(null)
 
@@ -497,6 +514,8 @@ export default function DatabaseObjectsScreen() {
         key={p.id}
         className="obj-card glass-s"
         onPointerDown={!selectMode && !reorderMode ? tapRipple : undefined}
+        onPointerUp={!selectMode && !reorderMode ? fireRipple : undefined}
+        onPointerCancel={cancelRipple}
         style={reorderMode ? {
           display: 'flex', alignItems: 'stretch', overflow: 'hidden', cursor: 'default',
         } : selectMode ? {
@@ -630,19 +649,27 @@ export default function DatabaseObjectsScreen() {
                 </button>
               )}
             </div>
-            <div className="obj-s">
-              {(p.status !== 'occupied' || !hasTenantBlock) && (
-                <><span className={`obj-st ${p.status}`}>{STATUS_LABELS()[p.status]}</span><span className="obj-s-sep">·</span></>
-              )}
-              {p.floor && <><IconLayers size={14} color="var(--t3)" /><span>{tr('{0} поверх', p.floor)}</span></>}
-              {areaPair(p.area_useful, p.area_total) && <>
-                {p.floor && <span className="obj-s-sep">·</span>}
-                <IconRuler size={14} color="var(--t3)" /><span>{areaPair(p.area_useful, p.area_total)} {tr('м²')}</span>
-              </>}
-              {ownLandlord && <><span className="obj-s-sep">·</span><IconKey size={14} color="var(--t3)" /><span className="obj-ell">{ownLandlord}</span></>}
-              {p.has_parking && <><span className="obj-s-sep">·</span><IconParking size={14} color="var(--t3)" /><span>{p.parking_spaces} {pluralUk(p.parking_spaces, tr('місце'), tr('місця'), tr('місць'))}</span></>}
-              {(p.photos?.length ?? 0) > 0 && <><span className="obj-s-sep">·</span><IconPhoto size={14} color="var(--t3)" /><span>{p.photos!.length}</span></>}
-            </div>
+            {/* Факти збираються СПИСКОМ і розділяються лише між собою: умовні
+                «·» перед кожним давали «Вільно · · Орендодавець» без площі,
+                висячу крапку в кінці і порожній рядок з відступом. */}
+            {(() => {
+              const area = areaPair(p.area_useful, p.area_total)
+              const facts: { k: string; node: React.ReactNode }[] = []
+              if (p.status !== 'occupied' || !hasTenantBlock) facts.push({ k: 'st', node: <span className={`obj-st ${p.status}`}>{STATUS_LABELS()[p.status]}</span> })
+              if (p.floor) facts.push({ k: 'fl', node: <><IconLayers size={14} color="var(--t3)" /><span>{tr('{0} поверх', p.floor)}</span></> })
+              if (area) facts.push({ k: 'ar', node: <><IconRuler size={14} color="var(--t3)" /><span>{area} {tr('м²')}</span></> })
+              if (ownLandlord) facts.push({ k: 'll', node: <><IconKey size={14} color="var(--t3)" /><span className="obj-ell">{ownLandlord}</span></> })
+              if (p.has_parking) facts.push({ k: 'pk', node: <><IconParking size={14} color="var(--t3)" /><span>{p.parking_spaces} {pluralUk(p.parking_spaces, tr('місце'), tr('місця'), tr('місць'))}</span></> })
+              if ((p.photos?.length ?? 0) > 0) facts.push({ k: 'ph', node: <><IconPhoto size={14} color="var(--t3)" /><span>{p.photos!.length}</span></> })
+              if (facts.length === 0) return null
+              return (
+                <div className="obj-s">
+                  {facts.map(({ k, node }, i) => (
+                    <Fragment key={k}>{i > 0 && <span className="obj-s-sep">·</span>}{node}</Fragment>
+                  ))}
+                </div>
+              )
+            })()}
             {priceTip === p.id && withUtils && (
               <div className="obj-tip">
                 <span>{tr('Оренда')} <b>{formatPrice(rent, user?.currency)}</b></span>
