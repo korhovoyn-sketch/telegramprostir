@@ -512,7 +512,7 @@ export default function DatabaseObjectsScreen() {
     return (
       <div
         key={p.id}
-        className="obj-card glass-s"
+        className="obj-card glass-s obj-own"
         onPointerDown={!selectMode && !reorderMode ? tapRipple : undefined}
         onPointerUp={!selectMode && !reorderMode ? fireRipple : undefined}
         onPointerCancel={cancelRipple}

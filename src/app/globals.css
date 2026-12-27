@@ -896,6 +896,16 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
    `.obj-hd`/`.obj-s` ще живуть у картках рієлтора й гостя зі старою розкладкою.
    Між рядками 6px, між блоками 14px. */
 .obj-card{position:relative;--rx:50%;--ry:50%}
+/* Скло, а не плита (рішення власника, варіант C, 12/2026). Картку темнили ТРИ
+   шари — власна заливка .52, backdrop `brightness(.82)` і загальне затемнення
+   фону 24% — тож градієнт крізь неї не читався. Тепер заливка .12 і тонкий
+   відблиск по верхньому краю; контраст тексту заміряно (запас 1.23× над AA).
+   Рецепт блюру — СПІЛЬНИЙ `.glass-s` (гард «один рецепт на родину»), тож
+   легкість C у прев'ю (заливка .24 + brightness .95) набрано заливкою:
+   1 − .82·(1 − .12) ≈ 1 − .95·(1 − .24) ≈ 28% затемнення.
+   Лише картка ВЛАСНИКА (`obj-own`): та сама `.obj-card` у рієлтора вже в
+   замороженому борзі контрасту (`contrast.spec`), світліше скло його поглибило б. */
+.obj-card.obj-own{background:rgba(6,5,14,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),var(--shadow-rim)}
 .obj-body{padding:var(--pad-card)}
 .obj-body .obj-hd{padding:0;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:baseline;column-gap:var(--g2)}
 .obj-dot{width:8px;height:8px;border-radius:var(--r-pill);align-self:center;background:var(--t4)}
