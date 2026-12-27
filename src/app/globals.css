@@ -86,6 +86,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   --err:#FF3B30;--err-bg:rgba(255,59,48,.16);--err-fg:#ffacac;--err-bd:rgba(255,59,48,.26);
   /* --info-bg була з іншого відтінку (tg-blue 34,158,217), ніж решта сімʼї
      (#7AB3FF): бейдж і його рамка світились різними синіми. */
+  --cyan-fg:#8fe3ff;
   --info:#7AB3FF;--info-bg:rgba(122,179,255,.18);--info-fg:#a8d4ff;--info-bd:rgba(122,179,255,.28);
   /* Непрочитане сповіщення: підкладка рядка + крапка-маркер. Крапка мала
      власний #5DCAA5, якого не було БІЛЬШЕ НІДЕ в застосунку — тобто
@@ -883,40 +884,52 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
   margin:-10px -12px -10px -2px;background:none;border:none;color:var(--t3);cursor:pointer;
   border-radius:var(--r-sm);transition:background .15s,color .15s}
 .obj-more:active{background:var(--glass-2);color:var(--t1)}
-/* Картка обʼєкта власника — іконка типу ліворуч, сума в шапці, строк договору
-   шкалою. Скоуп `.obj-body`: `.obj-hd`/`.obj-s` ще живуть у картках рієлтора й
-   гостя зі старою розкладкою. Повітря між рядками — 6px усередині блоку і 12px
-   між блоками; довгі назва й орендар переносяться (до двох рядків), а не
-   обрізаються, бо це саме те, по чому картку впізнають. */
+/* Картка обʼєкта власника — ДВА БЛОКИ (рішення власника 12/2026, скріншот
+   «важко зчитувати, усе близько»): угорі ЩО і СКІЛЬКИ (крапка статусу, назва,
+   сума, дрібно поверх і площа з іконками), після тонкого роздільника — ХТО і
+   ДО КОЛИ (орендар, «до 01.2029 · ще 24 міс.», шкала). Скоуп `.obj-body`:
+   `.obj-hd`/`.obj-s` ще живуть у картках рієлтора й гостя зі старою розкладкою.
+   Між рядками 6px, між блоками 14px. */
+.obj-card{position:relative;--rx:50%;--ry:50%}
 .obj-body{padding:var(--pad-card)}
-.obj-row{display:flex;align-items:flex-start;gap:var(--g3)}
-.obj-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--g2)}
-.obj-body .obj-hd{padding:0;display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:start;column-gap:var(--g2)}
-.obj-body .obj-t{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;padding-top:1px}
-.obj-price{display:flex;flex-direction:column;align-items:flex-end;padding-top:1px}
-.obj-price-v{display:flex;align-items:baseline;gap:1px;white-space:nowrap}
+.obj-body .obj-hd{padding:0;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:baseline;column-gap:var(--g2)}
+.obj-dot{width:8px;height:8px;border-radius:var(--r-pill);align-self:center;background:var(--t4)}
+.obj-dot.occupied{background:var(--warn)}.obj-dot.free{background:var(--ok)}.obj-dot.for_sale{background:var(--info)}
+.obj-body .obj-t{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:var(--fs-body)}
+.obj-price{display:flex;align-items:baseline;gap:1px;white-space:nowrap;font:inherit;color:inherit;background:none;border:0;padding:0}
+button.obj-price{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform var(--dur-sm) var(--ease-spr)}
+button.obj-price:active{transform:scale(.94)}
 .obj-body .obj-tot-v{color:var(--ok-fg)}
+.obj-price.u .obj-tot-v{color:var(--cyan-fg)}
 .obj-unit{font-size:var(--fs-cap1);color:var(--t3);font-weight:var(--fw-semi)}
-.obj-body .obj-more{width:44px;height:44px;margin:-12px -12px -12px -6px;position:relative}
-.obj-body .obj-ten-name{align-items:flex-start}
-.obj-body .obj-ten-name svg{margin-top:1px}
-.obj-body .obj-ten-name .obj-ell{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.obj-body .obj-more{width:44px;height:44px;margin:-12px -12px -12px -6px;position:relative;align-self:center}
+.obj-body .obj-s{margin:var(--g1-5) 0 0 var(--g4);gap:var(--g1-5);font-size:var(--fs-cap1);color:var(--t3)}
 .obj-ell{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.obj-body .obj-s{margin-top:0;gap:var(--g1-5)}
 .obj-st{font-weight:var(--fw-semi)}
 .obj-st.free{color:var(--ok-fg)}.obj-st.occupied{color:var(--warn-fg)}.obj-st.for_sale{color:var(--info)}
-.obj-body .obj-met{padding:0;gap:var(--g1-5) var(--g4)}
-.obj-body .obj-mt{font-size:var(--fs-cap1)}
-.obj-lease{margin-top:var(--g4)}
-.obj-lease-bar{height:4px;border-radius:var(--r-pill);background:var(--glass-2);overflow:hidden}
-.obj-lease-bar i{display:block;height:100%;transform-origin:left;border-radius:inherit;background:linear-gradient(90deg,var(--info),var(--accent))}
+.obj-tip{display:flex;justify-content:space-between;gap:var(--g2);margin-top:var(--g2);padding:7px var(--g2-5);border-radius:var(--r-sm);
+  background:var(--glass-off);font-size:var(--fs-cap1);color:var(--t2);transform-origin:top right;animation:objTip .28s var(--ease-spr)}
+.obj-tip b{color:var(--t1);font-weight:var(--fw-semi)}
+@keyframes objTip{from{opacity:0;transform:scale(.92) translateY(-4px)}}
+.obj-lease{margin-top:14px;padding-top:var(--g3);box-shadow:inset 0 .5px 0 rgba(255,255,255,.1)}
+.obj-lease-row{display:flex;align-items:center;justify-content:space-between;gap:var(--g2)}
+.obj-body .obj-ten-name{display:flex;align-items:center;gap:var(--g1-5);min-width:0;font-size:var(--fs-foot);font-weight:var(--fw-semi);color:var(--t1)}
+.obj-body .obj-ten-name .obj-ell{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
+.obj-lease-when{display:flex;align-items:center;gap:5px;flex-shrink:0;font-size:var(--fs-cap1);color:var(--t3);white-space:nowrap;font-variant-numeric:tabular-nums}
+.obj-lease.lvl-soon .obj-lease-when{color:var(--warn-fg)}
+.obj-lease.lvl-over .obj-lease-when{color:var(--err-fg)}
+.obj-lease-bar{height:4px;margin-top:var(--g2);border-radius:var(--r-pill);background:var(--glass-2);overflow:hidden}
+.obj-lease-bar i{display:block;height:100%;transform-origin:left;border-radius:inherit;background:linear-gradient(90deg,var(--info),var(--accent));animation:leaseFill .9s var(--ease-out) .2s backwards}
+@keyframes leaseFill{from{transform:scaleX(0)}}
 .obj-lease.lvl-soon .obj-lease-bar i{background:var(--warn)}
 .obj-lease.lvl-over .obj-lease-bar i{background:var(--err)}
-.obj-lease-d{display:flex;justify-content:space-between;align-items:baseline;gap:var(--g2);margin-top:var(--g2);font-size:var(--fs-cap1);color:var(--t3);font-variant-numeric:tabular-nums;white-space:nowrap}
-.obj-lease-d b,.obj-lease-line b{color:var(--t2);font-weight:var(--fw-semi)}
-.obj-lease.lvl-soon b,.obj-lease-line.lvl-soon b{color:var(--warn-fg)}
-.obj-lease.lvl-over b,.obj-lease-line.lvl-over b{color:var(--err-fg)}
-.obj-lease-line{margin-top:var(--g4);display:flex;align-items:center;gap:var(--g1-5);font-size:var(--fs-cap1);color:var(--t3);flex-wrap:wrap}
+/* Тап: хвиля світла від точки дотику (`--rx/--ry` ставить pointerdown) поверх
+   звичного втиску картки. Лише opacity+transform псевдоелемента. */
+.obj-card::after{content:"";position:absolute;left:var(--rx);top:var(--ry);width:240px;height:240px;margin:-120px 0 0 -120px;border-radius:var(--r-pill);
+  background:radial-gradient(closest-side,rgba(255,255,255,.18),transparent);pointer-events:none;opacity:0;transform:scale(.2)}
+.obj-card.tapping::after{animation:cardRip .55s var(--ease-out)}
+@keyframes cardRip{0%{opacity:1;transform:scale(.2)}100%{opacity:0;transform:scale(1.6)}}
+@media (prefers-reduced-motion:reduce){.obj-card.tapping::after,.obj-lease-bar i,.obj-tip{animation:none}}
 
 /* Дії в рядку доступу (гості, команда). Окремий клас, а не `.obj-act-btn`:
    там 35px — СВІДОМИЙ виняток, бо над кнопками лежить тіло картки, яке

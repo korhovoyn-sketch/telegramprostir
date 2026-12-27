@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, useMemo, useRef, type CSSProperties } from 'react'
+import { useEffect, useState, useMemo, useRef } from 'react'
 import { useAppStore, useAppSlice } from '@/store/appStore'
 import { recordDbView } from '@/lib/viewTracking'
 import RetryState from '@/components/ui/RetryState'
@@ -20,7 +20,7 @@ import ActionSheet from '@/components/ui/ActionSheet'
 import { useLatch } from '@/lib/useLatch'
 import Collapsible from '@/components/ui/Collapsible'
 import LeaseTrack from '@/components/ui/LeaseTrack'
-import { IconCheck, IconPlus, IconDots, IconPhoto, IconChevronUp, IconChevronDown, IconBuilding, IconRuler, IconParking, IconCalendar, IconActivity, IconCurrencyDollar, IconEdit, IconCopy, IconUser, IconUsers, IconFile, IconLayers, IconLayoutGrid, IconChartBar, IconKey, IconFileExport, IconCircleCheck, IconAdjustments, IconTrash, IconChevronRight, IconFolder, IconInbox, IconArchive, IconClock, IconSearch } from '@/components/Icons'
+import { IconCheck, IconPlus, IconDots, IconPhoto, IconChevronUp, IconChevronDown, IconBuilding, IconRuler, IconParking, IconCalendar, IconActivity, IconCurrencyDollar, IconEdit, IconCopy, IconUsers, IconFile, IconLayers, IconLayoutGrid, IconChartBar, IconKey, IconFileExport, IconCircleCheck, IconAdjustments, IconTrash, IconChevronRight, IconFolder, IconInbox, IconArchive, IconClock, IconSearch } from '@/components/Icons'
 import DatabaseStatsPanel from '@/components/ui/DatabaseStatsPanel'
 import FloatingButton from '@/components/ui/FloatingButton'
 import { overridesLandlord, pluralUk, formatPrice, monthlyRent, calcRentUtils, basisArea, areaPair, hasArea, listedArea, floorSortKey, computedRentUnit, rentUnitLabel, objectsWord, DB_TYPE_LABELS, STATUS_COLORS, STATUS_LABELS, matchesQuery } from '@/lib/utils'
@@ -316,6 +316,29 @@ export default function DatabaseObjectsScreen() {
   // порядок, пакетні дії) і далі беруть `filtered` — інакше «Вибрати все»
   // вибирало б тільки видиме, тобто мовчки робило б не те, що каже.
   const [limit, setLimit] = useState(PAGE)
+
+  // Розкладка суми з експлуатаційними — одна на екран, сама ховається.
+  const [priceTip, setPriceTip] = useState<string | null>(null)
+  const priceTipTimer = useRef(0)
+  const togglePriceTip = (id: string) => {
+    clearTimeout(priceTipTimer.current)
+    setPriceTip((cur) => (cur === id ? null : id))
+    priceTipTimer.current = window.setTimeout(() => setPriceTip(null), 3000)
+  }
+  useEffect(() => () => clearTimeout(priceTipTimer.current), [])
+
+  // Хвиля світла від точки дотику. Ставиться на pointerdown, тож видно її
+  // ще до переходу на екран обʼєкта, який стається на click.
+  const tapRipple = (e: React.PointerEvent<HTMLDivElement>) => {
+    const el = e.currentTarget
+    const r = el.getBoundingClientRect()
+    el.style.setProperty('--rx', `${e.clientX - r.left}px`)
+    el.style.setProperty('--ry', `${e.clientY - r.top}px`)
+    el.classList.remove('tapping')
+    void el.offsetWidth
+    el.classList.add('tapping')
+  }
+
   const sentinelRef = useRef<HTMLDivElement>(null)
 
   // Скидання на КОЖНУ зміну вибірки: інакше після пошуку, що звузив список до
@@ -423,6 +446,8 @@ export default function DatabaseObjectsScreen() {
     const isDaily = p.rent_type === 'per_day'
     const dispVal = isDaily ? rent : total
     const dispUnit = computedRentUnit(p.rent_type)
+    const withUtils = !isDaily && rent > 0 && utils > 0
+    const hasTenantBlock = p.status === 'occupied' && !!(p.tenant_name?.trim() || p.lease_start_date || p.lease_end_date)
 
     if (compactView) {
       const title = p.tenant_name?.trim() || p.name
@@ -471,6 +496,7 @@ export default function DatabaseObjectsScreen() {
       <div
         key={p.id}
         className="obj-card glass-s"
+        onPointerDown={!selectMode && !reorderMode ? tapRipple : undefined}
         style={reorderMode ? {
           display: 'flex', alignItems: 'stretch', overflow: 'hidden', cursor: 'default',
         } : selectMode ? {
@@ -567,73 +593,65 @@ export default function DatabaseObjectsScreen() {
           </div>
         ) : (
           <div className="obj-body" style={selectMode ? { flex: 1, minWidth: 0 } : undefined}>
-            <div className="obj-row">
-              <div className="obj-main">
-                <div className="obj-hd">
-                  <div className="obj-t" title={p.name}>{p.name}</div>
-                  {p.status === 'for_sale' && (p.sale_price ?? 0) > 0 ? (
-                    <div className="obj-price">
-                      <div className="obj-price-v"><span className="obj-tot-v">{formatPrice(p.sale_price!, user?.currency)}</span></div>
-                    </div>
-                  ) : dispVal > 0 && (
-                    <div className="obj-price">
-                      <div className="obj-price-v">
-                        <span className="obj-tot-v">{formatPrice(dispVal, user?.currency)}</span>
-                        <span className="obj-unit">{dispUnit}</span>
-                      </div>
-                    </div>
-                  )}
-                  {!selectMode && !reorderMode && (
-                    <button
-                      className="obj-more"
-                      aria-label={tr('Дії з обʼєктом «{0}»', p.name)}
-                      onClick={(e) => { e.stopPropagation(); hapticSelection(); setActionsFor(p) }}
-                    >
-                      <IconDots size={18} />
-                    </button>
-                  )}
-                </div>
-                {p.status === 'occupied' && p.tenant_name?.trim() && (
-                  <div className="obj-ten-name">
-                    <IconUser size={14} color="var(--accent)" />
-                    <span className="obj-ell">{p.tenant_name}</span>
+            <div className="obj-hd">
+              {/* Статус — кольорова крапка біля назви; словом — лише там, де
+                  нижче немає блоку орендаря, що й так каже «зайнято». */}
+              <span className={`obj-dot ${p.status}`} role="img" aria-label={STATUS_LABELS()[p.status]} />
+              <div className="obj-t" title={p.name}>{p.name}</div>
+              {p.status === 'for_sale' && (p.sale_price ?? 0) > 0 ? (
+                <div className="obj-price"><span className="obj-tot-v">{formatPrice(p.sale_price!, user?.currency)}</span></div>
+              ) : dispVal > 0 && (
+                withUtils ? (
+                  // Сума з експлуатаційними — бірюзова, і тап розкладає її. Колір
+                  // замінив підпис «з експлуатаційними»: той займав цілий рядок.
+                  <button
+                    className="obj-price u"
+                    aria-label={tr('Оренда {0}, експлуатаційні {1}', formatPrice(rent, user?.currency), formatPrice(utils, user?.currency))}
+                    aria-expanded={priceTip === p.id}
+                    onClick={(e) => { e.stopPropagation(); hapticSelection(); togglePriceTip(p.id) }}
+                  >
+                    <span className="obj-tot-v">{formatPrice(dispVal, user?.currency)}</span>
+                    <span className="obj-unit">{dispUnit}</span>
+                  </button>
+                ) : (
+                  <div className="obj-price">
+                    <span className="obj-tot-v">{formatPrice(dispVal, user?.currency)}</span>
+                    <span className="obj-unit">{dispUnit}</span>
                   </div>
-                )}
-                <div className="obj-s">
-                  <span className={`obj-st ${p.status}`}>{STATUS_LABELS()[p.status]}</span>
-                  {p.floor && <><span className="obj-s-sep">·</span><IconLayers size={14} color="var(--t3)" /><span>{tr('{0} поверх', p.floor)}</span></>}
-                  {areaPair(p.area_useful, p.area_total) && <>
-                    <span className="obj-s-sep">·</span>
-                    <IconRuler size={14} color="var(--t3)" /><span>{areaPair(p.area_useful, p.area_total)} {tr('м²')}</span>
-                  </>}
-                </div>
-                {(p.has_parking || (p.photos?.length ?? 0) > 0 || ownLandlord) && (
-                  <div className="obj-met">
-                    {/* Орендодавець — ЛИШЕ коли обʼєкт перевизначає базу: спільний
-                        дав би той самий рядок на кожній картці. */}
-                    {ownLandlord && (
-                      <div className="obj-mt" style={{ minWidth: 0 }}>
-                        <IconKey size={14} color="var(--t3)" />
-                        <span className="obj-ell">{ownLandlord}</span>
-                      </div>
-                    )}
-                    {p.has_parking && (
-                      <div className="obj-mt">
-                        <IconParking size={14} color="var(--t3)" />
-                        <span>{p.parking_spaces} {pluralUk(p.parking_spaces, tr('місце'), tr('місця'), tr('місць'))}</span>
-                      </div>
-                    )}
-                    {(p.photos?.length ?? 0) > 0 && (
-                      <div className="obj-mt">
-                        <IconPhoto size={14} />
-                        <span>{p.photos!.length}</span>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
+                )
+              )}
+              {!selectMode && !reorderMode && (
+                <button
+                  className="obj-more"
+                  aria-label={tr('Дії з обʼєктом «{0}»', p.name)}
+                  onClick={(e) => { e.stopPropagation(); hapticSelection(); setActionsFor(p) }}
+                >
+                  <IconDots size={18} />
+                </button>
+              )}
             </div>
-            {p.status === 'occupied' && <LeaseTrack start={p.lease_start_date} end={p.lease_end_date} />}
+            <div className="obj-s">
+              {(p.status !== 'occupied' || !hasTenantBlock) && (
+                <><span className={`obj-st ${p.status}`}>{STATUS_LABELS()[p.status]}</span><span className="obj-s-sep">·</span></>
+              )}
+              {p.floor && <><IconLayers size={14} color="var(--t3)" /><span>{tr('{0} поверх', p.floor)}</span></>}
+              {areaPair(p.area_useful, p.area_total) && <>
+                {p.floor && <span className="obj-s-sep">·</span>}
+                <IconRuler size={14} color="var(--t3)" /><span>{areaPair(p.area_useful, p.area_total)} {tr('м²')}</span>
+              </>}
+              {ownLandlord && <><span className="obj-s-sep">·</span><IconKey size={14} color="var(--t3)" /><span className="obj-ell">{ownLandlord}</span></>}
+              {p.has_parking && <><span className="obj-s-sep">·</span><IconParking size={14} color="var(--t3)" /><span>{p.parking_spaces} {pluralUk(p.parking_spaces, tr('місце'), tr('місця'), tr('місць'))}</span></>}
+              {(p.photos?.length ?? 0) > 0 && <><span className="obj-s-sep">·</span><IconPhoto size={14} color="var(--t3)" /><span>{p.photos!.length}</span></>}
+            </div>
+            {priceTip === p.id && withUtils && (
+              <div className="obj-tip">
+                <span>{tr('Оренда')} <b>{formatPrice(rent, user?.currency)}</b></span>
+                <span>{tr('Експлуатаційні')} <b>{formatPrice(utils, user?.currency)}</b></span>
+              </div>
+            )}
+            {hasTenantBlock && (
+              <LeaseTrack tenant={p.tenant_name?.trim() || null} start={p.lease_start_date} end={p.lease_end_date} />
+            )}
           </div>
         )}
       </div>

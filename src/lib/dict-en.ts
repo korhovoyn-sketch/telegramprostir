@@ -759,6 +759,7 @@ export const EN: Record<string, string> = {
   "Оренд ще не було": "No tenancies yet",
   "Оренда": "Rent",
   "ОРЕНДА": "RENT",
+  "Оренда {0}, експлуатаційні {1}": "Rent {0}, service charges {1}",
   "Оренда / міс": "Rent / mo",
   "Оренда на місяць": "Rent per month",
   "Оренда на місяць ({0})": "Rent per month ({0})",
