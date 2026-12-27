@@ -209,6 +209,7 @@ const FROZEN: Record<string, number> = {
   'role-select': 0,
   'profile-setup': 1,
   'delete-account': 0,
+  'feedback': 0,
 }
 
 /**
