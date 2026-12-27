@@ -1,5 +1,5 @@
 import { test, expect, type Browser, type Page } from '@playwright/test'
-import { ALL_GROUPS, ownerFixtures, atDbObjects, prop } from './helpers/screens'
+import { ALL_GROUPS, OWNER_SCREENS, ownerFixtures, atDbObjects, prop } from './helpers/screens'
 import { jsonRoute } from './helpers/harness'
 import { IOS } from './helpers/devices'
 
@@ -9,7 +9,10 @@ import { IOS } from './helpers/devices'
  * Решта набору знає лише портрет (`devices.spec` — пʼять ширин, усі стоячі).
  * Альбом — окрема гілка верстки: від 680px ширини вмикається колонка читання,
  * а `@media (orientation: landscape) and (max-height: 500px)` прибирає
- * десктопну рамку й садить оболонку на `--tg-vh` без страховки `100svh`.
+ * десктопну рамку. Висоту оболонки мобільного клієнта там задає ЛИШЕ
+ * `--tg-vh`: портретне `max(var(--tg-vh), 100svh)` у WebKit-вебвʼю Telegram
+ * тримало протухлий портретний svh. Chromium svh перераховує, тож
+ * це видно лише через тест «оболонка йде за --tg-vh» нижче.
  *
  * Три класи, кожен уже знайдений заміром (грудень 2026):
  *  1. **поворот без viewportChanged** — Telegram не зобовʼязаний звітувати
@@ -138,6 +141,34 @@ test('бокові врізи в альбомі: «створити», підк�
   await ctx.close()
 })
 
+test('бокові врізи: галерея фото — шапка, стрілки й мініатюри відступають від вирізу', async ({ browser }) => {
+  const ctx = await browser.newContext(ctxOpts(844, 390))
+  const page = await ctx.newPage()
+  await ownerFixtures(page, 'ios')
+  await reportHeight(page, 390)
+  await OWNER_SCREENS.find((s) => s.label === 'photo-gallery')!.go(page)
+  const close = page.getByRole('button', { name: 'Закрити' })
+  const next = page.getByRole('button', { name: 'Наступне фото' })
+  const prev = page.getByRole('button', { name: 'Попереднє фото' })
+  const thumb = page.getByRole('button', { name: /^Фото 1 з/ })
+  // Антивакуум: фікстура дає кілька фото, тож стрілки й мініатюри на екрані.
+  await expect(next).toBeVisible()
+  await expect(thumb).toBeVisible()
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  await page.evaluate(() => (window as any).__tgSafeArea({ left: 47, right: 47 }))
+  await page.waitForTimeout(300)
+  const W = 844
+  const c = (await close.boundingBox())!
+  const n = (await next.boundingBox())!
+  const p = (await prev.boundingBox())!
+  const t = (await thumb.boundingBox())!
+  expect(Math.round(c.x), '«Закрити» під вирізом').toBeGreaterThanOrEqual(47 + 16)
+  expect(Math.round(p.x), 'стрілка «назад» під вирізом').toBeGreaterThanOrEqual(47 + 16)
+  expect(Math.round(W - n.x - n.width), 'стрілка «вперед» під вирізом').toBeGreaterThanOrEqual(47 + 16)
+  expect(Math.round(t.x), 'перша мініатюра під вирізом').toBeGreaterThanOrEqual(47 + 16)
+  await ctx.close()
+})
+
 test('рядок фактів картки: крапка-розділювач лише МІЖ фактами', async ({ page }) => {
   await ownerFixtures(page)
   // Обʼєкти з неповними даними — саме на них умовні «·» висіли зайві.
@@ -159,6 +190,30 @@ test('рядок фактів картки: крапка-розділювач л
   expect(facts[1]).toBe('Вільно')
   expect(facts[2]).toBeNull()
 })
+
+/**
+ * Chromium перераховує `100svh` на повороті, а вебвʼю Telegram на iOS — ні, тож
+ * «хром у вікні» тут проходив би й тоді, коли на телефоні оболонка лишається
+ * портретною. Перевіряємо механізм напряму: в альбомі мобільного клієнта висота
+ * мусить іти за `--tg-vh` навіть тоді, коли той МЕНШИЙ за svh. Якби діяло
+ * `max(--tg-vh, 100svh)`, оболонка лишилась би висотою вікна.
+ */
+for (const [w, h] of [[844, 390], [667, 375]]) {
+  test(`альбом ${w}×${h}, мобільний клієнт: оболонка йде за --tg-vh, а не за 100svh`, async ({ browser }) => {
+    const ctx = await browser.newContext(ctxOpts(w, h))
+    const page = await ctx.newPage()
+    await ownerFixtures(page, 'ios')
+    await reportHeight(page, h)
+    await atDbObjects(page)
+    expect(await page.evaluate(() => document.documentElement.dataset.tgClient)).toBe('mobile')
+    const got = await page.evaluate(() => {
+      document.documentElement.style.setProperty('--tg-vh', '300px')
+      return document.getElementById('app-root')!.getBoundingClientRect().height
+    })
+    expect(Math.round(got)).toBe(300)
+    await ctx.close()
+  })
+}
 
 const SWEEP = [
   { name: 'iPhone 13/14 альбом (844×390)', width: 844, height: 390, groups: ALL_GROUPS },

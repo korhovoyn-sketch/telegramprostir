@@ -113,3 +113,32 @@ test('порожні підбірки: схований FAB недосяжний
   })
   expect(focusable, 'схований FAB досяжний з клавіатури').toBe(false)
 })
+
+/**
+ * Пульсація порожнього стану й спінер завантаження живуть в ОДНОМУ `::after`
+ * однакової специфічності: правило пульсації, оголошене нижче у файлі,
+ * перебивало спінер — під час створення крутилось не те кільце.
+ */
+test('порожні підбірки: під час створення CTA показує спінер, а не пульсацію', async ({ page }) => {
+  await emptyBackend(page, REALTOR)
+  // Створення «висить», щоб застати стан is-loading.
+  await page.route('**/rest/v1/collections**', async (r) => {
+    if (r.request().method() === 'POST') { await new Promise((res) => setTimeout(res, 4000)); return r.abort() }
+    return r.fallback()
+  })
+  await page.goto('/')
+  await expect(page.getByText('Робочі бази')).toBeVisible({ timeout: 20_000 })
+  await page.locator('.tabbar [aria-label="Підбірки"]').click()
+  await expect(page.getByText('Немає підбірок')).toBeVisible({ timeout: 15_000 })
+  const cta = page.locator('.mbtn-flow.cta-pulse')
+  // Антивакуум: до натиску пульсація справді є.
+  expect(await cta.evaluate((b) => getComputedStyle(b, '::after').animationName)).toContain('ctaPulse')
+  await cta.click()
+  await expect(cta).toHaveClass(/is-loading/)
+  const after = await cta.evaluate((b) => {
+    const cs = getComputedStyle(b, '::after')
+    return { name: cs.animationName, w: cs.width }
+  })
+  expect(after.name).toContain('spin')
+  expect(after.w).toBe('20px')
+})

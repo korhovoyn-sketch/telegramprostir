@@ -96,12 +96,15 @@ function SegBar({ part, label, delay }: { part: number; label: string; delay: nu
 }
 
 function StatCard({ tone, label, value, sub, part, delay }: CardData & { delay: number }) {
-  const [on, setOn] = useState(false)
+  // Інлайновий transition CSS-блок reduced-motion не глушить, тож зі зменшеним
+  // рухом плитка стоїть на місці одразу, без затримки й виїзду.
+  const [on, setOn] = useState(() => prefersReducedMotion())
 
   useEffect(() => {
+    if (on) return
     const t = setTimeout(() => setOn(true), delay)
     return () => clearTimeout(t)
-  }, [delay])
+  }, [delay, on])
 
   const pct = Math.round(Math.min(1, Math.max(0, part)) * 100)
   return (
