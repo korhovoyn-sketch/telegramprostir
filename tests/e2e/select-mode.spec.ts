@@ -32,7 +32,8 @@ test('режим вибору: нічого не обрізано по края�
 
   const r = await page.evaluate(() => {
     const vw = window.innerWidth
-    const btn = [...document.querySelectorAll('.hdr-a')].find(b => (b.textContent||'').includes('Скасувати')) as HTMLElement
+    // Текстова дія шапки — `.hdr-pill` (12/2026); доти була `.hdr-a`.
+    const btn = [...document.querySelectorAll('.hdr-pill, .hdr-a')].find(b => (b.textContent||'').includes('Скасувати')) as HTMLElement
     const br = btn.getBoundingClientRect()
     const cards = [...document.querySelectorAll('.obj-card')].map(c => {
       const cr = c.getBoundingClientRect(); return { left: Math.round(cr.left), right: Math.round(cr.right) }
