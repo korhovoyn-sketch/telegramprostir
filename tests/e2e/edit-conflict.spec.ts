@@ -50,7 +50,12 @@ type Patch = { precondition: string | null; body: Record<string, unknown>; appli
  * рядків при ТІЙ САМІЙ мітці.
  */
 function makeServer(opts: { denyAll?: boolean } = {}) {
-  const state = { prop: { ...PROP } as Row, patches: [] as Patch[] }
+  // `bump` — правка колеги, що лягає на сервер РІВНО перед нашим PATCH. Не
+  // одразу після відкриття форми: форма один раз перезаповнюється, коли мережа
+  // підтверджує рядок зі SWR-кешу (і бере його свіжу мітку), а це читання
+  // могло доїхати ПІСЛЯ підміни — тоді форма законно бачила нову версію, і
+  // конфлікту не було (флейк 1 з 6 і на main, 12/2026).
+  const state = { prop: { ...PROP } as Row, patches: [] as Patch[], bump: null as Partial<Row> | null }
   const handler = async (page: Page) => {
     await setupApp(page, { user: USER })
     await page.route('**/rest/v1/databases**', (r) =>
@@ -58,6 +63,7 @@ function makeServer(opts: { denyAll?: boolean } = {}) {
     await page.route('**/rest/v1/properties**', (r) => {
       const rq: Request = r.request()
       if (rq.method() === 'PATCH') {
+        if (state.bump) { state.prop = { ...state.prop, ...state.bump } as Row; state.bump = null }
         const pre = new URL(rq.url()).searchParams.get('updated_at')
         const body = JSON.parse(rq.postData() ?? '{}') as Record<string, unknown>
         const expected = `eq.${state.prop.updated_at}`
@@ -124,7 +130,7 @@ test('колега змінив обʼєкт, поки форма була ві�
   await openEditForm(page)
 
   // Колега зберіг свою правку ПІСЛЯ того, як форма прочитала рядок.
-  state.prop = { ...state.prop, description: 'Правка колеги', updated_at: T2 }
+  state.bump = { description: 'Правка колеги', updated_at: T2 }
 
   await page.getByPlaceholder('Офіс 101').fill('Офіс 101-А')
   await page.getByRole('button', { name: 'Зберегти зміни' }).click()
@@ -153,7 +159,7 @@ test('після конфлікту дія тоста бере ПОТОЧНІ з
   await handler(page)
   await openEditForm(page)
 
-  state.prop = { ...state.prop, updated_at: T2 }
+  state.bump = { updated_at: T2 }
   await page.getByPlaceholder('Офіс 101').fill('Перша назва')
   await page.getByRole('button', { name: 'Зберегти зміни' }).click()
   await expect(page.getByText('Обʼєкт змінили в іншому місці')).toBeVisible({ timeout: 10_000 })
