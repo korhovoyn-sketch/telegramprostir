@@ -622,7 +622,13 @@ WITH checks(ord, item, migration, ok) AS (VALUES
   (90, 'керування посиланням (оновити/відкликати) працює', '084_manage_share_extensions_path.sql',
       COALESCE((SELECT bool_and(array_to_string(p.proconfig, ',') LIKE '%extensions%')
                   FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace AND n.nspname = 'public'
-                 WHERE p.proname = 'manage_share'), false))
+                 WHERE p.proname = 'manage_share'), false)),
+
+  -- 085: роль перемикається в обидва боки (тариф лишається під замком).
+  (91, 'роль можна змінити назад (рієлтор/гість → власник)', '085_role_switch.sql',
+      COALESCE((SELECT p.prosrc NOT LIKE '%role_escalation_blocked%' AND p.prosrc LIKE '%NEW.plan%'
+                  FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace AND n.nspname = 'public'
+                 WHERE p.proname = 'prevent_privilege_escalation'), false))
 )
 SELECT
   CASE WHEN ok THEN '✅ OK     ' ELSE '❌ MISSING' END AS status,

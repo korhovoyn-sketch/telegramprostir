@@ -1948,3 +1948,44 @@ BEGIN
   PERFORM set_config('request.jwt.claims', '', false);
   RAISE NOTICE '  ✓ 083: події пише лише залогінений через RPC, з лімітами; таблиця клієнту не читається; видалення акаунта їх прибирає';
 END $$;
+
+-- ── 085: роль перемикається в обидва боки, тариф — ні ─────────────────────────
+-- Рієлтор і гість могли піти «вниз», але не назад: тригер 031 блокував
+-- realtor→owner і guest→*, тож людина назавжди лишалась без «Моїх баз».
+-- Права від ролі не залежать, тож перемикання доступу не дає — перевіряємо й це:
+-- рієлтор, що став власником, чужу базу як не бачив, так і не бачить.
+DO $$
+DECLARE u  UUID := 'a0000000-0000-0000-0000-000000000851';
+        o  UUID := 'a0000000-0000-0000-0000-000000000852';
+        db UUID := 'd0000000-0000-0000-0000-000000000851';
+        r  TEXT; pl TEXT; n INT;
+BEGIN
+  INSERT INTO users (id,tg_id,first_name,role) VALUES (u,908501,'Перемикач085','realtor'), (o,908502,'Власник085','owner');
+  INSERT INTO databases (id,owner_id,name,type,color) VALUES (db,o,'Чужа085','business_center','blue');
+  INSERT INTO properties (db_id,owner_id,name) VALUES (db,o,'Обʼєкт085');
+
+  PERFORM pg_temp.login('908501@telegram.propspace.app');
+  SET LOCAL ROLE authenticated;
+  UPDATE users SET role = 'owner', plan = 'pro' WHERE id = u;
+  SELECT role, plan INTO r, pl FROM users WHERE id = u;
+  IF r <> 'owner' THEN RAISE EXCEPTION '085: рієлтор не зміг стати власником (роль %)', r; END IF;
+  IF pl <> 'free' THEN RAISE EXCEPTION '085: тариф змінено з клієнта (%)', pl; END IF;
+  SELECT count(*) INTO n FROM properties WHERE db_id = db;
+  IF n <> 0 THEN RAISE EXCEPTION '085: зміна ролі відкрила чужі обʼєкти'; END IF;
+  UPDATE users SET role = 'guest' WHERE id = u;
+  UPDATE users SET role = 'realtor' WHERE id = u;
+  SELECT role INTO r FROM users WHERE id = u;
+  IF r <> 'realtor' THEN RAISE EXCEPTION '085: гість не зміг стати рієлтором (роль %)', r; END IF;
+  BEGIN
+    UPDATE users SET role = 'admin' WHERE id = u;
+    RAISE EXCEPTION '085: прийнято роль поза списком';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  -- Чужий рядок як був недоступний, так і лишився.
+  UPDATE users SET role = 'guest' WHERE id = o;
+  GET DIAGNOSTICS n = ROW_COUNT;
+  IF n <> 0 THEN RAISE EXCEPTION '085: змінено роль ЧУЖОГО користувача'; END IF;
+  RESET ROLE;
+  PERFORM set_config('request.jwt.claims', '', false);
+  RAISE NOTICE '  ✓ 085: роль owner/realtor/guest перемикається в обидва боки; тариф і чужі рядки — ні; доступу зміна ролі не дає';
+END $$;
