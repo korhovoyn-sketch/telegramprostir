@@ -244,6 +244,43 @@ test('створення бази: шлюз порожньої назви, по�
   expect(body.type).toBeTruthy()
 })
 
+// Тип і колір були клікабельними <div>: з клавіатури (Telegram Desktop) до них
+// не дістатись, а без типу кнопка «Створити» лишається неактивною назавжди —
+// тобто базу з компʼютера без миші не створити взагалі.
+test('створення бази: тип і колір обираються з клавіатури, поля лягають у POST як введено', async ({ page }) => {
+  const wire = freshWire()
+  await setup(page, wire)
+  await page.goto('/')
+  await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
+  await page.getByRole('button', { name: /Створити базу|Додати базу/ }).first().click()
+
+  await page.getByLabel('Назва бази').fill('БЦ «Олімп» — корпус Ї')
+  await page.getByLabel('Адреса бази').fill('вул. Хрещатик, 22/1')
+  await page.getByLabel('Орендодавець бази').fill('ФОП Мʼячик О.')
+
+  const types = page.getByRole('radiogroup', { name: 'Тип нерухомості' }).getByRole('radio')
+  await expect(types.first()).toBeVisible()
+  await types.nth(1).focus()
+  await page.keyboard.press('Space')
+  await expect(types.nth(1)).toHaveAttribute('aria-checked', 'true')
+
+  const colors = page.getByRole('radiogroup', { name: 'Колір мітки' }).getByRole('radio')
+  await colors.nth(2).focus()
+  await page.keyboard.press('Enter')
+  await expect(colors.nth(2)).toHaveAttribute('aria-checked', 'true')
+
+  const cta = page.locator('.mbtn').first()
+  await expect(cta).toBeEnabled()
+  await cta.focus()
+  await page.keyboard.press('Enter')
+  await expect.poll(() => wire.posts.length, { timeout: 10_000 }).toBe(1)
+  expect(wire.posts[0]).toMatchObject({
+    name: 'БЦ «Олімп» — корпус Ї', address: 'вул. Хрещатик, 22/1', landlord_name: 'ФОП Мʼячик О.',
+  })
+  expect(wire.posts[0].type).toBeTruthy()
+  expect(wire.posts[0].color).toBeTruthy()
+})
+
 // Знайдено проходом на живій базі: після створення «‹ Бази» в шапці нової
 // бази не робила НІЧОГО. `backThenReplace` знімає зі стека попередній екран —
 // це правильно для «деталь → форма → деталь», а тут попереднім був САМ список

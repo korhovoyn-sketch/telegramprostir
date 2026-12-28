@@ -651,13 +651,15 @@ export default function DatabaseObjectsScreen() {
               { id: 'occupied', label: tr('Зайнято ({0})', counts.occupied) },
               { id: 'for_sale', label: tr('Продаж ({0})', counts.for_sale) },
             ] as const).map((t) => (
-              <div
+              <button
+                type="button"
                 key={t.id}
+                aria-pressed={tab === t.id}
                 className={`seg-b ${tab === t.id ? 'on' : ''}`}
                 onClick={() => { hapticSelection(); setTab(t.id) }}
               >
                 {t.label}
-              </div>
+              </button>
             ))}
           </div>
         )}

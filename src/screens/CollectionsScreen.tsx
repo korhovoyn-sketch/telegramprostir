@@ -58,7 +58,18 @@ function CollectionCard({
   onShare: (e: React.MouseEvent) => void
 }) {
   return (
-    <div className="collection-c glass-s" onClick={onClick} style={{ cursor: 'pointer' }}>
+    // Не <button>: усередині є власна кнопка «Поділитись», а кнопка в кнопці —
+    // невалідна розмітка. Тож роль і клавіші — руками, щоб картка була досяжна
+    // з клавіатури (Telegram Desktop) і названа для читалки.
+    <div
+      className="collection-c glass-s"
+      role="button"
+      tabIndex={0}
+      aria-label={col.name}
+      onClick={onClick}
+      onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onClick() } }}
+      style={{ cursor: 'pointer' }}
+    >
       <div className="collection-h">
         <div style={{ flex: 1, minWidth: 0 }}>
           <div className="collection-n">{col.name}</div>

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useAppSlice } from '@/store/appStore'
 import Header from '@/components/ui/Header'
+import AutoTextarea from '@/components/ui/AutoTextarea'
 import { IconMessage } from '@/components/Icons'
 import { offlineGuard } from '@/lib/offline'
 import { hapticNotify } from '@/lib/telegram'
@@ -54,14 +55,13 @@ export default function FeedbackScreen() {
         </div>
 
         <div className="fg glass-s">
-          <textarea
-            className="fr-textarea"
+          <AutoTextarea
             value={text}
             maxLength={MAX}
-            onChange={(e) => setText(e.target.value)}
+            onChange={setText}
             placeholder={tr('Ваше повідомлення')}
-            aria-label={tr('Ваше повідомлення')}
-            rows={6}
+            ariaLabel={tr('Ваше повідомлення')}
+            minRows={6}
           />
         </div>
 
