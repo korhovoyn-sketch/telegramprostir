@@ -8,15 +8,17 @@ import { useAuth } from '@/hooks/useAuth'
 import { supabase } from '@/lib/supabase'
 import TabBar from '@/components/ui/TabBar'
 import Toggle from '@/components/ui/Toggle'
-import { IconMail, IconPhone, IconLanguage, IconCurrencyDollar, IconLogout, IconTrash, GlassCrown, IconBell, IconBellRing, IconChartLine, IconEye, IconMessage, IconAdjustments } from '@/components/Icons'
+import { IconMail, IconPhone, IconLanguage, IconCurrencyDollar, IconLogout, IconTrash, GlassCrown, IconBell, IconBellRing, IconChartLine, IconEye, IconMessage, IconAdjustments, IconUser } from '@/components/Icons'
 import { hapticSelection } from '@/lib/telegram'
 import { getInitials, scrollFocusedIntoView } from '@/lib/utils'
 import { EMAIL_MAX, PHONE_MAX, isValidEmail, isValidPhone } from '@/lib/contact'
 import { tr, loadLang, persistLang, getLang } from '@/lib/i18n'
+import { homeScreenFor } from '@/lib/roles'
+import type { UserRole } from '@/types'
 
 export default function ProfileScreen() {
-  const { user, databases, setUser, navigate, showToast } = useAppSlice('user', 'databases', 'setUser', 'navigate', 'showToast')
-  const { logout, updateProfile } = useAuth()
+  const { user, databases, setUser, navigate, navigateRoot, showToast } = useAppSlice('user', 'databases', 'setUser', 'navigate', 'navigateRoot', 'showToast')
+  const { logout, updateProfile, switchRole } = useAuth()
 
   const [pushEnabled, setPushEnabled] = useState(user?.notification_push ?? true)
   const [weeklyReport, setWeeklyReport] = useState(user?.notification_weekly ?? true)
@@ -32,6 +34,10 @@ export default function ProfileScreen() {
   const [phoneOptAvailable, setPhoneOptAvailable] = useState(false)
   const [savingLang, setSavingLang] = useState(false)
   const [savingCur, setSavingCur] = useState(false)
+  const [savingRole, setSavingRole] = useState(false)
+  // «Гість» пропонується лише тому, кому справді відкрили обʼєкт: без
+  // гостьового лінка домашній екран гостя порожній за побудовою.
+  const [hasGuestAccess, setHasGuestAccess] = useState(false)
   const emailRef = useRef<HTMLInputElement>(null)
   const phoneRef = useRef<HTMLInputElement>(null)
 
@@ -69,6 +75,30 @@ export default function ProfileScreen() {
     })()
     return () => { alive = false }
   }, [user?.id])
+
+  useEffect(() => {
+    if (!user?.id) return
+    let alive = true
+    void (async () => {
+      const { data, error } = await supabase
+        .from('guest_links').select('id').eq('guest_user_id', user.id).eq('status', 'active').limit(1)
+      if (alive && !error) setHasGuestAccess((data ?? []).length > 0)
+    })()
+    return () => { alive = false }
+  }, [user?.id])
+
+  // Роль вибирає домашній екран і вкладки, а не права (їх дає власність
+  // рядка), тож перемикання вільне в обидва боки (085) і без підтвердження:
+  // нічого не губиться, повернутись можна тим самим рядком.
+  async function handleRoleChange(role: UserRole) {
+    if (!user || user.role === role || savingRole) return
+    if (offlineGuard()) return
+    hapticSelection()
+    setSavingRole(true)
+    const ok = await switchRole(role)
+    setSavingRole(false)
+    if (ok) navigateRoot(homeScreenFor(role))
+  }
 
   async function handlePublicPhoneToggle(v: boolean) {
     if (offlineGuard()) return
@@ -237,6 +267,25 @@ export default function ProfileScreen() {
         {/* Settings */}
         <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconAdjustments size={14} color="var(--violet)" />{tr('Налаштування')}</span></div>
         <div className="fg glass-s" style={{ margin: '0 var(--g3) var(--g4)' }}>
+          <div className="fr">
+            <IconUser size={16} color="var(--t3)" />
+            <span className="fr-l" style={{ marginLeft: 'var(--g1-5)' }}>{tr('Роль')}</span>
+            <div className="fr-seg" role="radiogroup" aria-label={tr('Роль')} style={{ maxWidth: 220, opacity: savingRole ? 0.5 : 1, pointerEvents: savingRole ? 'none' : 'auto' }}>
+              {(['owner', 'realtor', ...(hasGuestAccess || user.role === 'guest' ? ['guest'] as const : [])] as UserRole[]).map(r => (
+                <button
+                  type="button"
+                  key={r}
+                  role="radio"
+                  aria-checked={user.role === r}
+                  className={`fr-seg-b ${user.role === r ? 'on' : ''}`}
+                  disabled={savingRole}
+                  onClick={() => handleRoleChange(r)}
+                >
+                  {r === 'owner' ? tr('Власник') : r === 'realtor' ? tr('Ріелтор') : tr('Гість')}
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="fr">
             <IconLanguage size={16} color="var(--t3)" />
             <span className="fr-l" style={{ marginLeft: 'var(--g1-5)' }}>{tr('Мова')}</span>

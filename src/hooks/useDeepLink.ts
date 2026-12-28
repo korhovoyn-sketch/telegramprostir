@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react'
 import { supabase, USER_COLUMNS } from '@/lib/supabase'
+import { homeScreenFor } from '@/lib/roles'
 import { useAppStore } from '@/store/appStore'
 import { hapticNotify, parseStartParam } from '@/lib/telegram'
 import type { ScreenName, User } from '@/types'
@@ -31,7 +32,7 @@ export function useDeepLink() {
         return
       }
       const role = currentUser.role
-      const homeScreen: ScreenName = role === 'owner' ? 'db-list' : role === 'realtor' ? 'realtor-dashboard' : 'guest-home'
+      const homeScreen: ScreenName = homeScreenFor(role)
 
       function navigateFallback() {
         const { screen } = useAppStore.getState()

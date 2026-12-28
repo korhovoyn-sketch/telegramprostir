@@ -7,7 +7,7 @@ import { humanizeDbError } from '@/lib/utils'
 import { openSessionGate, closeSessionGate } from '@/lib/sessionGate'
 import { isDeepLinkStartParam } from '@/lib/telegram'
 import { useAppStore, useAppSlice } from '@/store/appStore'
-import type { User } from '@/types'
+import type { User, UserRole } from '@/types'
 import { tr, loadLang, persistLang, getLang } from '@/lib/i18n'
 import { clearSessionState } from '@/lib/localState'
 
@@ -482,6 +482,38 @@ export function useAuth() {
     }
   }, [setUser, showToast])
 
+  /**
+   * Перемикання ролі (085). Окремий шлях, а не `updateProfile`: той роль
+   * вирізає свідомо, щоб жоден екран не змінив її побічно разом із профілем.
+   * Тут роль — єдине, що пишеться. Права від неї не залежать (їх дає власність
+   * рядка), тож вона вибирає лише домашній екран і вкладки.
+   */
+  const switchRole = useCallback(async (role: UserRole): Promise<boolean> => {
+    const current = useAppStore.getState().user
+    if (!current?.id) return false
+    if (current.role === role) return true
+    setLoading(true)
+    try {
+      const { data, error } = await supabase
+        .from('users')
+        .update({ role, updated_at: new Date().toISOString() })
+        .eq('id', current.id)
+        .select(USER_COLUMNS)
+        .single()
+      if (error) throw error
+      const next = data as User
+      if (next.role !== role) throw new Error('role_not_changed')
+      setUser(next)
+      persistProfile(next)
+      return true
+    } catch (e) {
+      showToast({ type: 'error', title: tr('Не вдалося змінити роль'), subtitle: humanizeDbError(e) })
+      return false
+    } finally {
+      setLoading(false)
+    }
+  }, [setUser, showToast])
+
   const restoreSession = useCallback(() => {
     if (!_restorePromise) {
       _restoreStartedAt = Date.now()
@@ -497,7 +529,7 @@ export function useAuth() {
     return _restorePromise
   }, [])
 
-  return { loading, loginViaTelegram, logout, deleteAccount, updateProfile, restoreSession, setupAuthListener }
+  return { loading, loginViaTelegram, logout, deleteAccount, updateProfile, switchRole, restoreSession, setupAuthListener }
 }
 
 // Returns the Telegram user ID from initDataUnsafe — does NOT require a valid session.

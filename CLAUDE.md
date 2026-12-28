@@ -335,6 +335,7 @@ CSV; `NaN` відсікається скрізь. Чиста база таких
 - `owner` — creates and manages property databases; sees `db-list` after login.
 - `realtor` — subscribes to owner databases via share token; sees `realtor-dashboard` after login.
 - New users get `role: 'owner'` by default but are sent to `role-select` if `user.role` is falsy.
+- **Роль перемикається в Профілі в обидва боки** (085): Власник / Ріелтор, а «Гість» — лише якщо є активний гостьовий лінк. Після запису — `navigateRoot(homeScreenFor(role))` (`lib/roles.ts`). Перемикання нічого не відкриває й не забирає на сервері. На «Моїх базах» видно все: власні бази, бази команди, а підписки й гостьові обʼєкти — у блоці «Інший доступ». Домашні екрани ріелтора й гостя власних баз не показують, але ті нікуди не діваються — повернення до «Власника» їх відкриває. Гарди — `role-switch.spec.ts`, `verify-rls.sql` (085).
 
 **Імʼя орендаря рієлтору НЕ показується — і на СЕРВЕРІ** (рішення власника 12/2026, міграція
 082): рієлтор продає/здає обʼєкт третім особам, і хто там зараз сидить — не його інформація.
@@ -414,7 +415,7 @@ Before finalising any backend change, mentally run through:
 | A01 | Broken Access Control | RLS on every table; `current_app_user_id()` is the only identity source |
 | A02 | Cryptographic Failures | Passwords via `HMAC(SERVICE_KEY, email)` — never stored plaintext; tokens in Supabase JWT |
 | A03 | Injection | PostgREST parameterised queries — no raw SQL. Zod validates all Edge Function inputs |
-| A04 | Insecure Design | Share tokens server-enforced expiry; `prevent_privilege_escalation` trigger |
+| A04 | Insecure Design | Share tokens server-enforced expiry; `prevent_privilege_escalation` trigger (тариф; роль — не привілей, 085) |
 | A05 | Security Misconfiguration | `SERVICE_ROLE_KEY` Edge Function only; `ANON_KEY` read-only on client |
 | A06 | Vulnerable Components | Pin `@supabase/supabase-js` and Zod versions in imports |
 | A07 | Auth Failures | HMAC-SHA256 `initData` validation; 24h replay window (Telegram reuses initData across restarts); 20 req/min rate limit |
@@ -426,7 +427,7 @@ Before finalising any backend change, mentally run through:
 
 1. **Never expose internal errors to clients.** Edge Function 500 responses must not include stack traces or `detail` fields — log server-side only.
 2. **RLS on every table.** Every `CREATE TABLE` must be followed by `ALTER TABLE … ENABLE ROW LEVEL SECURITY`. Use `current_app_user_id()` (not `auth.uid()`) — the JWT email claim is the identity source.
-3. **No self-escalation.** The `prevent_privilege_escalation` trigger blocks users from modifying their own `plan`/`role`. Never call `updateProfile({ plan, role })` from the client — strip those fields before the query.
+3. **No self-escalation — для ТАРИФУ.** Тригер `prevent_privilege_escalation` повертає `plan` до старого значення на будь-якому клієнтському UPDATE. **Роль — не привілей** (085, рішення власника 12/2026): права дає власність рядка (`owner_id`, `db_members`, `realtor_subscriptions`, `guest_links`), а `users.role` вибирає лише домашній екран і вкладки, тож перемикається вільно в обидва боки — рядком «Роль» у Профілі через `useAuth.switchRole`. `updateProfile` роль і далі вирізає: змінити її можна лише явно, не побічно разом із профілем. Блок 031 (realtor→owner, guest→*) нічого не захищав, зате лишав людину назавжди без «Моїх баз». Нова перевірка доступу, що читає `users.role`, — дефект: роль тепер задає сам користувач.
 4. **initData must be HMAC-validated server-side.** Never trust `initDataUnsafe` alone. The Edge Function validates the full Telegram HMAC-SHA256 signature before issuing any JWT.
 5. **Share tokens expire server-side.** The `db_share_lookup` RLS policy enforces `share_expires_at > now()`. Client-side expiry checks are UX only.
 6. **Storage paths are per-property.** Upload paths are `{propertyId}/{timestamp}_{rand}.{ext}`. Never allow user-controlled path segments.
@@ -501,6 +502,12 @@ Before finalising any backend change, mentally run through:
     authenticated`: це не залежить від стану default privileges. Стенд
     тепер емулює цю поведінку (`pg-shim.sql`), тож без 075 він показує рівно
     той список відкритих функцій, що був у проді.
+13. **pgcrypto на Supabase — у схемі `extensions`, не `public`.** SECURITY
+    DEFINER-функція з `SET search_path = public`, що кличе `gen_random_bytes`/
+    `digest`, на проді падає з «function … does not exist» — так `manage_share`
+    не працювала з 069 по 084 (оновлення й відкликання посилань). Пиши
+    `SET search_path = public, extensions` або `extensions.gen_random_bytes(…)`.
+    Стенд (`pg-shim.sql`) ставить pgcrypto туди ж, тож такі функції падають і там.
 
 ### TypeScript & Type Safety Rules
 
@@ -2237,11 +2244,13 @@ This sandboxed environment has **no outbound network** to Vercel/Supabase previe
 
 ## Міграції — поточний стан
 
-> **Станом на 27.12.2026 застосовано все до 083 включно — ЗАМІРЯНО читанням проду.** Міграцій, що чекають на накат, немає. 079–083 накочено з дозволу власника: сухий прогін із гарантованим відкатом → накат через `execute_sql` → рядки 85–89 `verify_release.sql` ✅ + жива перевірка від імені справжніх користувачів (`get_db_currency`, `get_public_property_preview`, `log_app_event`, представлення рієлтора). Запис — `docs/migrations-history.md` §0zj–§0zn.
+> **Станом на 28.12.2026 застосовано все до 085 включно.** 084 (`manage_share` бачить `extensions`) і 085 (роль перемикається назад) накочено 28.12 після сухого прогону — див. `docs/migrations-history.md` §0zo–§0zp.
+>
+> 27.12.2026: **застосовано все до 083 включно — ЗАМІРЯНО читанням проду.** Міграцій, що чекають на накат, немає. 079–083 накочено з дозволу власника: сухий прогін із гарантованим відкатом → накат через `execute_sql` → рядки 85–89 `verify_release.sql` ✅ + жива перевірка від імені справжніх користувачів (`get_db_currency`, `get_public_property_preview`, `log_app_event`, представлення рієлтора). Запис — `docs/migrations-history.md` §0zj–§0zn.
 >
 > Раніше: 17.12.2026 — усе до 078 включно, заміряно читанням проду (конектор Supabase). 078 накочено з дозволу власника: сухий прогін із `ROLLBACK` → накат файлу через `execute_sql` → рядки 80–84 `verify_release.sql` ✅ (запис — `docs/migrations-history.md` §0zi).
 
-**Як накочувати.** Один файл — `supabase/RELEASE.sql` (048–083; ідемпотентний, атомарний; наприкінці сам показує таблицю `verify_release.sql` — усі пункти мусять бути ✅). Через конектор Supabase — `execute_sql` із вмістом файлу, **не** `apply_migration` (історія міграцій у проді порожня: запис однієї версії зламав би майбутній baseline у `migrate.yml`). Перед накатом — сухий прогін у транзакції з `ROLLBACK`; будь-яка зміна проду — лише з явного дозволу власника.
+**Як накочувати.** Один файл — `supabase/RELEASE.sql` (048–085; ідемпотентний, атомарний; наприкінці сам показує таблицю `verify_release.sql` — усі пункти мусять бути ✅). Через конектор Supabase — `execute_sql` із вмістом файлу, **не** `apply_migration` (історія міграцій у проді порожня: запис однієї версії зламав би майбутній baseline у `migrate.yml`). Перед накатом — сухий прогін у транзакції з `ROLLBACK`; будь-яка зміна проду — лише з явного дозволу власника.
 
 **Порядок деплою** конкретної міграції (чи можна фронт раніше) — у її записі: поки вона не накочена — тут, накочені — у `docs/migrations-history.md`. Клієнт толерує відсутність міграцій з опційними колонками (`OPTIONAL_COLUMNS`, ретраї на 42703/PGRST205), але не будь-якої.
 

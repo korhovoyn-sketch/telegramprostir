@@ -3,7 +3,16 @@
 CREATE SCHEMA IF NOT EXISTS auth;
 CREATE SCHEMA IF NOT EXISTS storage;
 CREATE SCHEMA IF NOT EXISTS extensions;
-CREATE EXTENSION IF NOT EXISTS pgcrypto;
+-- Як на Supabase: pgcrypto живе в схемі `extensions`, а не в `public`, і
+-- видимий лише через search_path сесії ("$user", public, extensions). Доти
+-- стенд ставив його в `public` — і пропустив `manage_share` із
+-- `SET search_path = public`, яка на проді падала на `gen_random_bytes`
+-- з 069 (жовтень–грудень 2026): не працювало ЖОДНЕ керування посиланням бази.
+CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;
+DO $$ BEGIN
+  EXECUTE format('ALTER DATABASE %I SET search_path TO "$user", public, extensions', current_database());
+END $$;
+SET search_path TO "$user", public, extensions;
 
 -- Ролі Supabase.
 DO $$ BEGIN
