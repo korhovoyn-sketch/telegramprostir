@@ -501,6 +501,12 @@ Before finalising any backend change, mentally run through:
     authenticated`: це не залежить від стану default privileges. Стенд
     тепер емулює цю поведінку (`pg-shim.sql`), тож без 075 він показує рівно
     той список відкритих функцій, що був у проді.
+13. **pgcrypto на Supabase — у схемі `extensions`, не `public`.** SECURITY
+    DEFINER-функція з `SET search_path = public`, що кличе `gen_random_bytes`/
+    `digest`, на проді падає з «function … does not exist» — так `manage_share`
+    не працювала з 069 по 084 (оновлення й відкликання посилань). Пиши
+    `SET search_path = public, extensions` або `extensions.gen_random_bytes(…)`.
+    Стенд (`pg-shim.sql`) ставить pgcrypto туди ж, тож такі функції падають і там.
 
 ### TypeScript & Type Safety Rules
 
@@ -2237,11 +2243,13 @@ This sandboxed environment has **no outbound network** to Vercel/Supabase previe
 
 ## Міграції — поточний стан
 
-> **Станом на 27.12.2026 застосовано все до 083 включно — ЗАМІРЯНО читанням проду.** Міграцій, що чекають на накат, немає. 079–083 накочено з дозволу власника: сухий прогін із гарантованим відкатом → накат через `execute_sql` → рядки 85–89 `verify_release.sql` ✅ + жива перевірка від імені справжніх користувачів (`get_db_currency`, `get_public_property_preview`, `log_app_event`, представлення рієлтора). Запис — `docs/migrations-history.md` §0zj–§0zn.
+> **Станом на 28.12.2026 застосовано все до 084 включно.** 084 (`manage_share` бачить `extensions`) накочено 28.12 після сухого прогону — див. `docs/migrations-history.md` §0zo.
+>
+> 27.12.2026: **застосовано все до 083 включно — ЗАМІРЯНО читанням проду.** Міграцій, що чекають на накат, немає. 079–083 накочено з дозволу власника: сухий прогін із гарантованим відкатом → накат через `execute_sql` → рядки 85–89 `verify_release.sql` ✅ + жива перевірка від імені справжніх користувачів (`get_db_currency`, `get_public_property_preview`, `log_app_event`, представлення рієлтора). Запис — `docs/migrations-history.md` §0zj–§0zn.
 >
 > Раніше: 17.12.2026 — усе до 078 включно, заміряно читанням проду (конектор Supabase). 078 накочено з дозволу власника: сухий прогін із `ROLLBACK` → накат файлу через `execute_sql` → рядки 80–84 `verify_release.sql` ✅ (запис — `docs/migrations-history.md` §0zi).
 
-**Як накочувати.** Один файл — `supabase/RELEASE.sql` (048–083; ідемпотентний, атомарний; наприкінці сам показує таблицю `verify_release.sql` — усі пункти мусять бути ✅). Через конектор Supabase — `execute_sql` із вмістом файлу, **не** `apply_migration` (історія міграцій у проді порожня: запис однієї версії зламав би майбутній baseline у `migrate.yml`). Перед накатом — сухий прогін у транзакції з `ROLLBACK`; будь-яка зміна проду — лише з явного дозволу власника.
+**Як накочувати.** Один файл — `supabase/RELEASE.sql` (048–084; ідемпотентний, атомарний; наприкінці сам показує таблицю `verify_release.sql` — усі пункти мусять бути ✅). Через конектор Supabase — `execute_sql` із вмістом файлу, **не** `apply_migration` (історія міграцій у проді порожня: запис однієї версії зламав би майбутній baseline у `migrate.yml`). Перед накатом — сухий прогін у транзакції з `ROLLBACK`; будь-яка зміна проду — лише з явного дозволу власника.
 
 **Порядок деплою** конкретної міграції (чи можна фронт раніше) — у її записі: поки вона не накочена — тут, накочені — у `docs/migrations-history.md`. Клієнт толерує відсутність міграцій з опційними колонками (`OPTIONAL_COLUMNS`, ретраї на 42703/PGRST205), але не будь-якої.
 

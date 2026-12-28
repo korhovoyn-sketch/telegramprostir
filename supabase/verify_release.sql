@@ -616,7 +616,13 @@ WITH checks(ord, item, migration, ok) AS (VALUES
                       FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace AND n.nspname = 'public'
                      WHERE p.proname = 'log_app_event'), false)
       AND COALESCE((SELECT NOT has_table_privilege('authenticated', c.oid, 'SELECT')
-                      FROM pg_class c WHERE c.oid = to_regclass('public.app_events')), false))
+                      FROM pg_class c WHERE c.oid = to_regclass('public.app_events')), false)),
+
+  -- 084: manage_share бачить pgcrypto (схема extensions на Supabase).
+  (90, 'керування посиланням (оновити/відкликати) працює', '084_manage_share_extensions_path.sql',
+      COALESCE((SELECT bool_and(array_to_string(p.proconfig, ',') LIKE '%extensions%')
+                  FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace AND n.nspname = 'public'
+                 WHERE p.proname = 'manage_share'), false))
 )
 SELECT
   CASE WHEN ok THEN '✅ OK     ' ELSE '❌ MISSING' END AS status,

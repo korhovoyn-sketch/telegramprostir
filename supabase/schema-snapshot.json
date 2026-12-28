@@ -661,118 +661,6 @@
         ]
     },
     "functions": {
-        "hmac": [
-            {
-                "args": [
-                ],
-                "required": [
-                ]
-            },
-            {
-                "args": [
-                ],
-                "required": [
-                ]
-            }
-        ],
-        "armor": [
-            {
-                "args": [
-                ],
-                "required": [
-                ]
-            },
-            {
-                "args": [
-                ],
-                "required": [
-                ]
-            }
-        ],
-        "crypt": [
-            {
-                "args": [
-                ],
-                "required": [
-                ]
-            }
-        ],
-        "digest": [
-            {
-                "args": [
-                ],
-                "required": [
-                ]
-            },
-            {
-                "args": [
-                ],
-                "required": [
-                ]
-            }
-        ],
-        "dearmor": [
-            {
-                "args": [
-                ],
-                "required": [
-                ]
-            }
-        ],
-        "decrypt": [
-            {
-                "args": [
-                ],
-                "required": [
-                ]
-            }
-        ],
-        "encrypt": [
-            {
-                "args": [
-                ],
-                "required": [
-                ]
-            }
-        ],
-        "gen_salt": [
-            {
-                "args": [
-                ],
-                "required": [
-                ]
-            },
-            {
-                "args": [
-                ],
-                "required": [
-                ]
-            }
-        ],
-        "decrypt_iv": [
-            {
-                "args": [
-                ],
-                "required": [
-                ]
-            }
-        ],
-        "encrypt_iv": [
-            {
-                "args": [
-                ],
-                "required": [
-                ]
-            }
-        ],
-        "pgp_key_id": [
-            {
-                "args": [
-                ],
-                "required": [
-                ]
-            }
-        ],
         "manage_share": [
             {
                 "args": [
@@ -816,14 +704,6 @@
                 ]
             }
         ],
-        "gen_random_uuid": [
-            {
-                "args": [
-                ],
-                "required": [
-                ]
-            }
-        ],
         "get_db_currency": [
             {
                 "args": [
@@ -852,68 +732,6 @@
                 ]
             }
         ],
-        "pgp_pub_decrypt": [
-            {
-                "args": [
-                ],
-                "required": [
-                ]
-            },
-            {
-                "args": [
-                ],
-                "required": [
-                ]
-            },
-            {
-                "args": [
-                ],
-                "required": [
-                ]
-            }
-        ],
-        "pgp_pub_encrypt": [
-            {
-                "args": [
-                ],
-                "required": [
-                ]
-            },
-            {
-                "args": [
-                ],
-                "required": [
-                ]
-            }
-        ],
-        "pgp_sym_decrypt": [
-            {
-                "args": [
-                ],
-                "required": [
-                ]
-            },
-            {
-                "args": [
-                ],
-                "required": [
-                ]
-            }
-        ],
-        "pgp_sym_encrypt": [
-            {
-                "args": [
-                ],
-                "required": [
-                ]
-            },
-            {
-                "args": [
-                ],
-                "required": [
-                ]
-            }
-        ],
         "claim_guest_link": [
             {
                 "args": [
@@ -921,14 +739,6 @@
                 ],
                 "required": [
                     "p_token"
-                ]
-            }
-        ],
-        "gen_random_bytes": [
-            {
-                "args": [
-                ],
-                "required": [
                 ]
             }
         ],
@@ -985,16 +795,6 @@
                 ],
                 "required": [
                     "p_uid"
-                ]
-            }
-        ],
-        "pgp_armor_headers": [
-            {
-                "args": [
-                    ""
-                ],
-                "required": [
-                    ""
                 ]
             }
         ],
@@ -1146,68 +946,6 @@
             }
         ],
         "mark_overdue_payments": [
-            {
-                "args": [
-                ],
-                "required": [
-                ]
-            }
-        ],
-        "pgp_pub_decrypt_bytea": [
-            {
-                "args": [
-                ],
-                "required": [
-                ]
-            },
-            {
-                "args": [
-                ],
-                "required": [
-                ]
-            },
-            {
-                "args": [
-                ],
-                "required": [
-                ]
-            }
-        ],
-        "pgp_pub_encrypt_bytea": [
-            {
-                "args": [
-                ],
-                "required": [
-                ]
-            },
-            {
-                "args": [
-                ],
-                "required": [
-                ]
-            }
-        ],
-        "pgp_sym_decrypt_bytea": [
-            {
-                "args": [
-                ],
-                "required": [
-                ]
-            },
-            {
-                "args": [
-                ],
-                "required": [
-                ]
-            }
-        ],
-        "pgp_sym_encrypt_bytea": [
-            {
-                "args": [
-                ],
-                "required": [
-                ]
-            },
             {
                 "args": [
                 ],

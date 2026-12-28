@@ -5,7 +5,7 @@
 -- Джерело правди — supabase/migrations/; CI звіряє, що цей файл їм
 -- відповідає (робота `migrations`, крок «RELEASE.sql не розійшовся»).
 --
--- Містить міграції 36 шт., від 48 і далі:
+-- Містить міграції 37 шт., від 48 і далі:
 --   * 048_guest_name.sql
 --   * 049_drop_idor_get_shared_collection.sql
 --   * 050_guest_preview_owner_check.sql
@@ -42,6 +42,7 @@
 --   * 081_public_preview_utilities.sql
 --   * 082_realtor_hides_tenant.sql
 --   * 083_app_events.sql
+--   * 084_manage_share_extensions_path.sql
 --
 -- ЯК НАКОЧУВАТИ: вставити цілком і виконати ОДИН раз.
 --   * усе загорнуте в BEGIN/COMMIT — при будь-якій помилці НІЧОГО не
@@ -52,7 +53,7 @@
 --     повторний запуск безпечний;
 --   * ПЕРЕВІРКА ВБУДОВАНА: після COMMIT файл сам виконує
 --     supabase/verify_release.sql, і редактор показує її таблицю —
---     89 рядків, кожен має бути ✅ OK. Якщо замість таблиці помилка,
+--     90 рядків, кожен має бути ✅ OK. Якщо замість таблиці помилка,
 --     НІЧОГО не застосовано: усуньте причину й запустіть файл ще раз.
 -- ============================================================================
 
@@ -5618,6 +5619,31 @@ GRANT EXECUTE ON FUNCTION log_app_event(TEXT, TEXT, TEXT, JSONB, TEXT) TO authen
 NOTIFY pgrst, 'reload schema';
 
 
+-- ─────────────────────────────────────────────────────────────────────────
+-- 084_manage_share_extensions_path.sql
+-- ─────────────────────────────────────────────────────────────────────────
+-- 084: КЕРУВАННЯ ПОСИЛАННЯМ БАЗИ НЕ ПРАЦЮВАЛО НА ПРОДІ З 069
+--
+-- `manage_share` (069) — SECURITY DEFINER із `SET search_path = public` і
+-- викликом `gen_random_bytes` у тілі. На Supabase pgcrypto живе в схемі
+-- `extensions`, тож функція падала з «function gen_random_bytes(integer) does
+-- not exist» на БУДЬ-ЯКІЙ дії: Postgres розбирає весь UPDATE (з CASE для
+-- rotate/revoke) ще до виконання, тож падали й «строк дії», і «без терміну», і
+-- тихе першогенерування посилання при відкритті шита. Тобто з жовтня 2026 ні
+-- оновити, ні відкликати посилання бази чи обʼєкта власник не міг.
+--
+-- Стенд цього не бачив, бо ставив pgcrypto у `public`. Тепер `pg-shim.sql`
+-- кладе його в `extensions`, як Supabase, і ті самі перевірки 069 відтворюють
+-- падіння без цієї міграції (фальсифіковано).
+--
+-- `extensions` у search_path SECURITY DEFINER-функції безпечний: схема
+-- належить postgres, писати в неї клієнтські ролі не можуть.
+--
+-- Уже накочено на прод 28.12.2026 (сухий прогін → ALTER → перевірка).
+
+ALTER FUNCTION manage_share(TEXT, UUID, TEXT, INTEGER) SET search_path = public, extensions;
+NOTIFY pgrst, 'reload schema';
+
 COMMIT;
 
 -- ─────────────────────────────────────────────────────────────────────────
@@ -6257,7 +6283,13 @@ WITH checks(ord, item, migration, ok) AS (VALUES
                       FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace AND n.nspname = 'public'
                      WHERE p.proname = 'log_app_event'), false)
       AND COALESCE((SELECT NOT has_table_privilege('authenticated', c.oid, 'SELECT')
-                      FROM pg_class c WHERE c.oid = to_regclass('public.app_events')), false))
+                      FROM pg_class c WHERE c.oid = to_regclass('public.app_events')), false)),
+
+  -- 084: manage_share бачить pgcrypto (схема extensions на Supabase).
+  (90, 'керування посиланням (оновити/відкликати) працює', '084_manage_share_extensions_path.sql',
+      COALESCE((SELECT bool_and(array_to_string(p.proconfig, ',') LIKE '%extensions%')
+                  FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace AND n.nspname = 'public'
+                 WHERE p.proname = 'manage_share'), false))
 )
 SELECT
   CASE WHEN ok THEN '✅ OK     ' ELSE '❌ MISSING' END AS status,
