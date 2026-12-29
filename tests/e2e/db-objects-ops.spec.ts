@@ -178,7 +178,7 @@ test('пакетне «Вільно» знімає орендаря і дати 
   await page.waitForTimeout(400)
 
   await page.locator('.obj-card, .row').first().click()
-  await page.getByRole('button', { name: /Вільно/ }).last().click()
+  await page.locator('.batchbar').getByRole('button', { name: /Вільно/ }).click()
   await page.waitForTimeout(900)
 
   const patch = wire.patches.find((p) => p.body.status === 'free')

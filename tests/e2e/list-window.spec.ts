@@ -102,7 +102,8 @@ test('«Вибрати все» бере ВЕСЬ список, а не тіль
   await page.getByRole('button', { name: 'Вибрати все' }).click()
   await expect(page.getByText(new RegExp(`${N}`)).first()).toBeVisible()
 
-  await page.getByRole('button', { name: /Вільно/ }).first().click()
+  // Дія панелі виділення, а не фільтр «Вільно (N)» над списком — той теж кнопка.
+  await page.locator('.batchbar').getByRole('button', { name: /Вільно/ }).click()
   const conf = page.locator('.modal').getByRole('button', { name: /Вільно|Підтвердити|Так/ })
   if (await conf.count()) await conf.last().click()
 

@@ -1363,6 +1363,9 @@ button.obj-price:active{transform:scale(.94)}
 .color-row{display:flex;gap:9px;padding:0 var(--g3) var(--g3);flex-wrap:wrap}
 .color-c{padding:0;width:40px;height:40px;border-radius:50%;border:2px solid transparent;position:relative;cursor:pointer;transition:transform .15s var(--ease)}
 .color-c.sel{border-color:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.2)}
+/* Зона дотику 46px при видимих 40 (inset -5px: ::after міряється від бокса БЕЗ рамки 2px). Зазор між кружечками 9px, тож розширення по 3px за рамку не краде тап у сусіда,
+   а предок нічого не клiпає. Борг став видимим, коли кружечки стали кнопками (до того їх не бачив жоден замір). */
+.color-c::after{content:'';position:absolute;inset:-5px;border-radius:50%}
 @media (hover: hover){.color-c:hover{transform:scale(1.1)}}
 .color-c:active{transform:scale(.92)}
 
