@@ -373,6 +373,29 @@ body{
 .bg-error{--bg-end:#e05a56;background:radial-gradient(80% 55% at 18% 58%,rgba(255,150,70,.32) 0%,transparent 60%),radial-gradient(80% 60% at 88% 65%,rgba(255,45,105,.36) 0%,transparent 62%),linear-gradient(180deg,#0c0305 0%,#200608 26%,#84202a 54%,#d8524e 80%,#e05a56 100%)}
 .bg-empty{--bg-end:#26265a;background:linear-gradient(180deg,#05050f 0%,#08081a 30%,#16163a 62%,#26265a 100%)}
 
+/* ФОН НЕ ПЕРЕМАЛЬОВУЄТЬСЯ ПІД КЛАВІАТУРУ. Градієнти фону — у відсотках від
+   висоти шару, а шар — це екран. Клавіатура, що СТИСКАЄ webview, міняла висоту
+   екрана, і весь фон масштабувався заново: світла пляма знизу стрибала вгору
+   (запис власника, екран «Підтвердити платіж»). Тепер розмір шару — найбільша
+   висота для поточної ширини (`--bg-h` з page.tsx), шар притиснутий до верху, а
+   стиснутий екран просто показує його верхню частину. Зерно лишається плиткою.
+   Розміри перелічено по шару: список коротший за кількість шарів ПОВТОРЮЄТЬСЯ,
+   тож «зерно + решта» одним правилом на всі класи не записати. */
+:root{--bg-size:100% max(100%, var(--bg-h, 100%))}
+.bg-purple{background-size:auto,var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size);background-repeat:repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat}
+.bg-pink{background-size:auto,var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size);background-repeat:repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat}
+.bg-green{background-size:auto,var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size);background-repeat:repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat}
+.bg-blue{background-size:auto,var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size);background-repeat:repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat}
+.bg-cyan{background-size:auto,var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size);background-repeat:repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat}
+.bg-orange{background-size:var(--bg-size),var(--bg-size);background-repeat:no-repeat,no-repeat}
+.bg-violet{background-size:auto,var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size);background-repeat:repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat}
+.bg-teal{background-size:auto,var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size);background-repeat:repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat}
+.bg-welcome{background-size:auto,var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size);background-repeat:repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat}
+.bg-success{background-size:var(--bg-size),var(--bg-size);background-repeat:no-repeat,no-repeat}
+.bg-error{background-size:var(--bg-size),var(--bg-size),var(--bg-size);background-repeat:no-repeat,no-repeat,no-repeat}
+.bg-empty{background-size:var(--bg-size);background-repeat:no-repeat}
+
+
 /* ── GLASS ── */
 .glass{background:var(--glass-2);backdrop-filter:blur(18px) saturate(180%) brightness(1.06);-webkit-backdrop-filter:blur(18px) saturate(180%) brightness(1.06);border:none;box-shadow:var(--shadow-rim)}
 .glass-s{background:var(--glass-card);backdrop-filter:blur(16px) saturate(180%) brightness(.82);-webkit-backdrop-filter:blur(16px) saturate(180%) brightness(.82);border:none;box-shadow:var(--shadow-rim)}
@@ -493,7 +516,11 @@ body{
 .mbtn.disabled:not(.is-loading),.mbtn:disabled:not(.is-loading){background:var(--glass-off);border-color:var(--glass-bd);color:var(--t3);
   box-shadow:var(--shadow-glass-off);opacity:1;cursor:not-allowed;pointer-events:none}
 .mbtn.is-loading{pointer-events:none;color:transparent;position:relative;animation:btnPulse 1.2s ease-in-out infinite}
-.mbtn.is-loading::after{content:'';position:absolute;width:20px;height:20px;border:2.5px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite;top:50%;left:50%;transform:translate(-50%,-50%)}
+.mbtn.is-loading::after{content:'';position:absolute;width:20px;height:20px;border:2.5px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite;inset:0;margin:auto}
+/* Центр — через `inset:0;margin:auto`, НЕ `translate(-50%,-50%)`: анімація `spin`
+   переписує той самий `transform` на `rotate()`, і браузер щообороту плавно
+   переходив від «зсунутий на −50%» до «без зсуву» — спінер їхав з центру на 8px
+   («анімація завантаження на кнопці пливе», запис власника, 12/2026). */
 
 /* ── TYPOGRAPHY — Apple HIG scale ──
    Large Title → Title 1/2/3 → Headline → Body → Callout → Subhead → Footnote → Caption 1/2 */
@@ -648,6 +675,12 @@ button.row{width:100%;font:inherit;color:inherit;text-align:left}
    інвайта: якщо контрол не вміщається ПОРУЧ, він отримує повну ширину. */
 .fr-stack{flex-direction:column;align-items:stretch;gap:var(--g2)}
 .fr-stack>.fr-l{min-width:0}
+/* Рядок із перемикачем: підпис ЗАЙМАЄ залишок і переноситься, перемикач — біля
+   правого краю. З `flex:0 0 auto` підпис брав max-content: «Показувати телефон
+   на публічних сторінках» виштовхував перемикач за край картки (380–426px за
+   будь-якої ширини), а картка його обрізала — тож переповнення контейнерів цього
+   не бачило. Короткі підписи лишали перемикач посеред рядка, щоразу в іншому місці. */
+.fr-l.grow{flex:1 1 auto;min-width:0}
 /* Input value — Callout (16px, prevents iOS zoom) */
 .fr-i{flex:1;background:transparent;border:none;outline:none;font-size:var(--fs-call);color:var(--t1);text-align:right;font-family:inherit;min-width:0;-moz-appearance:textfield;line-height:var(--lh-snug)}
 /* Рядок форми, який САМ є контролом (розгортає список, обирає значення).
@@ -799,8 +832,12 @@ input:not([type=date]):not([type=checkbox]):not([type=radio]):not([type=file]),t
 input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus{
   -webkit-text-fill-color:var(--t1);caret-color:var(--t1);
   transition:background-color 600000s 0s}
-.fr:focus-within{background:linear-gradient(90deg,rgba(34,158,217,.08),transparent)}
-.fr:focus-within .fr-l{color:var(--info-fg)}
+/* Тон рядка й синій підпис на фокусі — ЛИШЕ для миші/клавіатури. На тачі це
+   читалось як «ставлю курсор — змінюється фон / підсвічується поле» (власник,
+   12/2026, «багато де»): каретка і клавіатура вже показують, куди вводиш.
+   Та сама логіка, що й медіа-гейт кільця фокуса нижче. */
+@media (hover: hover) and (pointer: fine){.fr:focus-within{background:linear-gradient(90deg,rgba(34,158,217,.08),transparent)}
+.fr:focus-within .fr-l{color:var(--info-fg)}}
 
 /* ── TOGGLE ── */
 /* Кнопка — зона дотику 44px (Apple HIG); доріжка 46×28 — `.tgl-tr` усередині.
@@ -858,7 +895,7 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 
 /* ── SEARCH ── */
 .search-inline{margin:0 var(--g3) var(--g3);padding:9px var(--g3);border-radius:var(--r-pill);background:var(--glass-2);display:flex;align-items:center;gap:var(--g2);border:none;transition:background .2s}
-.search-inline:focus-within{border-color:rgba(122,179,255,.5) !important;background:rgba(34,158,217,.08) !important}
+@media (hover: hover) and (pointer: fine){.search-inline:focus-within{border-color:rgba(122,179,255,.5) !important;background:rgba(34,158,217,.08) !important}}
 .search-inline input{flex:1;background:transparent;border:none;outline:none;color:var(--t1);font-size:var(--fs-call);font-family:inherit}
 .search-inline input::placeholder{color:var(--t4)}
 
@@ -1557,8 +1594,8 @@ button.notif-i{width:100%;background:none;font:inherit;color:inherit;text-align:
 .fld-u{font-size:var(--fs-cap1);color:var(--t3);flex-shrink:0}
 .fld input::-webkit-outer-spin-button,.fld input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .fld input::placeholder{color:var(--t4)}
-.fld:focus-within{border-color:rgba(122,179,255,.45);background:rgba(34,158,217,.07)}
-.fld:focus-within .fld-l{color:var(--info-fg)}
+@media (hover: hover) and (pointer: fine){.fld:focus-within{border-color:rgba(122,179,255,.45);background:rgba(34,158,217,.07)}
+.fld:focus-within .fld-l{color:var(--info-fg)}}
 .modal-btn{height:var(--btn-h);border-radius:var(--r-md);display:flex;align-items:center;justify-content:center;font-size:var(--fs-sub);font-weight:600;cursor:pointer;gap:7px;border:none;width:100%;transition:opacity .15s,transform var(--dur-xs)}
 .modal-btn:active{transform:scale(.97)}
 /* Неактивна дія — приглушений підпис на нейтральному склі, а не привид: те саме
@@ -2276,7 +2313,7 @@ svg.ico{overflow:visible}
    (`.fr:focus-within` — фон і колір підпису); текстове поле на всю групу
    отримує той самий тон. Плюс тінь була фарбою щокадру, а не композитом. */
 .fr-i:focus,.fr-textarea:focus{outline:none}
-.fr-textarea:focus{background:linear-gradient(90deg,rgba(34,158,217,.08),transparent)}
+@media (hover: hover) and (pointer: fine){.fr-textarea:focus{background:linear-gradient(90deg,rgba(34,158,217,.08),transparent)}}
 
 /* ── Tab content fade-in on switch ── */
 .tab-content-anim{animation:cascadeIn var(--dur-sm) ease backwards}
@@ -2286,8 +2323,8 @@ svg.ico{overflow:visible}
 
 /* ── Progress bar fill animation ── */
 .anim-progress{width:var(--pw,100%);transform-origin:left center;animation:progressFill .6s var(--ease-out) backwards}
-.fg:focus-within{background:rgba(255,255,255,.07) !important}
-.search-inline:focus-within{border-color:rgba(255,255,255,.28) !important;background:var(--glass-3) !important}
+@media (hover: hover) and (pointer: fine){.fg:focus-within{background:rgba(255,255,255,.07) !important}
+.search-inline:focus-within{border-color:rgba(255,255,255,.28) !important;background:var(--glass-3) !important}}
 
 /* ── SPLASH SCREEN — 3D Liquid Glass logo + name ── */
 /* App icon: rounded square with layered gradient + specular overlay in JSX.
@@ -2544,6 +2581,9 @@ svg.ico{overflow:visible}
      27" став би нечитним; без росту застосунок займав би 30% монітора, як і
      займав (430 з 1440). Підлога 430 — щоб на 680-700px нічого не стиснулось. */
   :root {
+    /* Десктопна рамка має свою сталу висоту, а клавіатури тут немає — фон
+       лишається на висоті екрана; найбільша висота вікна різала б низ градієнта. */
+    --bg-size: 100% 100%;
     --frame-w: max(430px, min(1100px, 100vw - 80px));
     --frame-h: min(100vh - 48px, 1000px);
     --frame-r: 44px;
@@ -2611,6 +2651,7 @@ svg.ico{overflow:visible}
    показати один кадр із рамкою. Це той самий клас, що вже описаний для
    `--tg-vh` («старт застосунку осідає САМ, один раз»), і платить за нього
    лише планшет — десктоп дефолт має правильний. */
+html[data-tg-client='mobile'] { --bg-size: 100% max(100%, var(--bg-h, 100%)); }
 html[data-tg-client='mobile'] body {
   display: block;
   align-items: stretch;

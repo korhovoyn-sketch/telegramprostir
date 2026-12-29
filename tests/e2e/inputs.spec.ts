@@ -306,3 +306,48 @@ test('каретка лишається на місці, коли санітай
   expect(await edit('1800', 2, ','), 'кома (→ крапка) викинула курсор у кінець').toEqual({ v: '18.00', s: 3 })
   expect(await edit('18.5', 1, '.'), 'друга крапка мовчки перенесла кому').toEqual({ v: '18.5', s: 1 })
 })
+
+test('тап по полю НЕ міняє фон: ні поля, ні рядка, ні картки, ні підпису', async ({ page }) => {
+  // Власник (12/2026): «багато де — ставлю курсор, і змінюється фон чи
+  // підсвічується поле». Причина — `:focus-within` на рядку (`.fr`), групі
+  // (`.fg`), полі `.fld`, пошуку й описі: тон, рамка, синій підпис. На тачі
+  // каретка й клавіатура вже показують, куди вводиш, тож ці правила тепер за
+  // медіа-гейтом `pointer: fine` (як і кільце фокуса). Обхід — екрани з полями
+  // всіх видів: форма обʼєкта (`.fr`, опис), база, профіль, платіж, відгук.
+  test.setTimeout(240_000)
+  await ownerFixtures(page)
+  const steps = OWNER_SCREENS.filter((s) =>
+    ['property-form-new', 'create-db', 'profile', 'payment-confirm', 'feedback', 'db-objects'].includes(s.label))
+  expect(steps.length, 'зникли кроки з полями — гард нічого не міряє').toBe(6)
+  let fields = 0
+  for (const step of steps) {
+    await step.go(page)
+    await page.waitForTimeout(450)
+    const count = await page.locator('input:not([type=file]):not([type=hidden]), textarea').count()
+    for (let i = 0; i < count; i++) {
+      const f = page.locator('input:not([type=file]):not([type=hidden]), textarea').nth(i)
+      if (!(await f.isVisible()) || !(await f.isEditable())) continue
+      const snap = () => f.evaluate((el) => {
+        const pick = (n: Element | null) => {
+          if (!n) return ''
+          const cs = getComputedStyle(n)
+          return [cs.backgroundColor, cs.backgroundImage, cs.borderColor, cs.boxShadow, cs.color].join('|')
+        }
+        const row = el.closest('.fr, .fld, .search-inline')
+        const label = row?.querySelector('.fr-l, .fld-l') ?? null
+        return { field: pick(el), row: pick(row), group: pick(el.closest('.fg')), label: pick(label) }
+      })
+      // Перехід кольору (`transition`) інакше дав би проміжний кадр.
+      await page.addStyleTag({ content: '*{transition:none!important}' })
+      const before = await snap()
+      await f.tap()
+      await expect(f).toBeFocused()
+      const after = await snap()
+      const name = (await f.getAttribute('aria-label')) ?? `#${i}`
+      expect(after, `${step.label}: тап по «${name}» змінив вигляд`).toEqual(before)
+      await f.blur()
+      fields++
+    }
+  }
+  expect(fields, 'полів не знайшлось — гард вакуумний').toBeGreaterThanOrEqual(15)
+})

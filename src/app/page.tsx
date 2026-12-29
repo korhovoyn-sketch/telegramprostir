@@ -209,6 +209,8 @@ export default function Page() {
     }
     // Ширина вікна в момент останнього звіту Telegram про висоту.
     let tgReportW = window.innerWidth
+    let bgW = window.innerWidth
+    let bgH = 0
     function applyViewportHeight() {
       const stable = tgAny.viewportStableHeight ?? tgAny.viewportHeight ?? 0
       const current = tgAny.viewportHeight ?? stable
@@ -241,6 +243,18 @@ export default function Page() {
         : rotated ? innerH
         : (stable > 0 ? stable : innerH)
       if (vh > 0) document.documentElement.style.setProperty('--tg-vh', `${vh}px`)
+      // Фон екрана — градієнти у відсотках від висоти екрана. Коли клавіатура
+      // СТИСКАЄ webview, вони перемальовувались під нову висоту: світла пляма
+      // знизу стрибала вгору, «фон змінюється, коли вводиш» (запис власника,
+      // 12/2026). Тож фон стоїть на НАЙБІЛЬШІЙ висоті для цієї ширини —
+      // клавіатура ширини не міняє, а поворот скидає мірило.
+      if (vh > 0) {
+        if (window.innerWidth !== bgW) { bgW = window.innerWidth; bgH = 0 }
+        if (vh > bgH) {
+          bgH = vh
+          document.documentElement.style.setProperty('--bg-h', `${bgH}px`)
+        }
+      }
       tgKbH = layoutShrunk ? 0 : reported
       applyKeyboardHeight()
     }

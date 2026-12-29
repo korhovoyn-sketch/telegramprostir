@@ -13,6 +13,9 @@ const CSS_PATH = 'src/app/globals.css'
 // обовʼязково вживається з фолбеком — інакше він нічим не кращий за помилку.
 const RUNTIME_TOKENS = new Set([
   '--keyboard-h', '--tg-vh', '--pw',
+  // Найбільша висота екрана для поточної ширини — на ній стоїть фон `.bg-*`, щоб
+  // клавіатура, що стискає webview, не перемальовувала градієнт. Пише page.tsx.
+  '--bg-h',
   // Врізи від Telegram: env() у його iOS-webview не наповнюється, тож ці два
   // пише page.tsx із safeAreaInset/contentSafeAreaInset (обидва з фолбеком 0px).
   '--tg-safe-top', '--tg-safe-bottom', '--tg-safe-left', '--tg-safe-right',

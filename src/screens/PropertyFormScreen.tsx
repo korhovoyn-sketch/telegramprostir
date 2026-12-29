@@ -825,8 +825,11 @@ export default function PropertyFormScreen() {
                 const row = bulkRows[i] ?? { name: '', areaUseful: '', areaTotal: '' }
                 const setRow = (patch: Partial<typeof row>) =>
                   setBulkRows(prev => prev.map((r, j) => (j === i ? { ...r, ...patch } : r)))
+                // 62px вміщали лише «85»: «1250.75» показувалось як «50.75» —
+                // площа обрізалась ЗЛІВА, і помилку не видно (`_field-fit`).
+                // Площі не стискаються, ужимається назва (у неї є плейсхолдер).
                 const inputStyle: React.CSSProperties = {
-                  width: 62, padding: '7px var(--g2)', textAlign: 'right',
+                  width: 84, flexShrink: 0, padding: '7px var(--g1-5)', textAlign: 'right',
                   fontSize: 'var(--fs-call)', color: 'var(--t1)',
                   background: 'var(--glass-2)', border: '.5px solid var(--glass-bd)',
                   borderRadius: 'var(--r-xs)',
@@ -835,7 +838,7 @@ export default function PropertyFormScreen() {
                   <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 'var(--g2)', padding: '5px var(--g3)' }}>
                     <input
                       aria-label={tr('Назва обʼєкта {0}', i + 1)}
-                      style={{ ...inputStyle, flex: 1, width: 'auto', minWidth: 0, textAlign: 'left' }}
+                      style={{ ...inputStyle, flex: 1, flexShrink: 1, width: 'auto', minWidth: 0, padding: '7px var(--g2)', textAlign: 'left' }}
                       placeholder={auto}
                       maxLength={100}
                       value={row.name}
@@ -998,16 +1001,18 @@ export default function PropertyFormScreen() {
           <>
             <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconCarGarage size={14} color="#fb923c" />{tr('Місце')}</span></div>
             <div className="fg glass-s" style={{ margin: '0 var(--g3) var(--g4)' }}>
-              <div className="fr">
+              {/* `fr-stack`, як у статусу: три варіанти поруч із підписом мали
+                  ~69px кожен — «Просто неба» й «Underground» обрізались (`_fit-all`). */}
+              <div className="fr fr-stack">
                 <span className="fr-l">{tr('Тип')}</span>
-                <div className="fr-seg" style={{ maxWidth: 230 }}>
+                <div className="fr-seg">
                   {PARKING_TYPES().map(({ v, l }) => (
                     <button type="button" key={v} className={`fr-seg-b ${parkingType === v ? 'on' : ''}`} onClick={() => { hapticSelection(); setParkingType(parkingType === v ? '' : v) }}>{l}</button>
                   ))}
                 </div>
               </div>
               <div className="fr">
-                <span className="fr-l" style={{ display: 'flex', alignItems: 'center', gap: 5 }}><IconBolt size={14} color="var(--t3)" />{tr('Зарядка для електромобіля')}</span>
+                <span className="fr-l grow" style={{ display: 'flex', alignItems: 'center', gap: 5 }}><IconBolt size={14} color="var(--t3)" />{tr('Зарядка для електромобіля')}</span>
                 <Toggle value={evCharger} onChange={setEvCharger} label={tr('Зарядка для електромобіля')} />
               </div>
             </div>
@@ -1020,7 +1025,7 @@ export default function PropertyFormScreen() {
             <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconCarGarage size={14} color="#fb923c" />{tr('Паркінг')}</span></div>
             <div className="fg glass-s" style={{ margin: '0 var(--g3) var(--g4)' }}>
               <div className="fr">
-                <span className="fr-l">{tr('Є паркінг')}</span>
+                <span className="fr-l grow">{tr('Є паркінг')}</span>
                 <Toggle value={hasParking} onChange={setHasParking} label={tr('Є паркінг')} />
               </div>
               {hasParking && (
