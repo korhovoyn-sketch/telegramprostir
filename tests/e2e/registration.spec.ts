@@ -73,7 +73,7 @@ test('реєстрація рієлтора: інша роль веде на С�
   await page.goto('/')
 
   await expect(page.getByText(/Хто ти\?/i)).toBeVisible({ timeout: 20_000 })
-  await page.getByText('Ріелтор', { exact: true }).first().click()
+  await page.getByText('Рієлтор', { exact: true }).first().click()
   await page.getByRole('button', { name: /Продовжити/i }).click()
 
   await expect(page.getByText('Контакти', { exact: true })).toBeVisible()

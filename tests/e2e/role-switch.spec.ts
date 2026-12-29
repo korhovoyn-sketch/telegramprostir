@@ -46,7 +46,7 @@ test('власник → рієлтор → назад власник: дома�
   await openProfile(page)
   await expect(roleGroup(page).getByRole('radio', { name: 'Власник' })).toHaveAttribute('aria-checked', 'true')
 
-  await roleGroup(page).getByRole('radio', { name: 'Ріелтор' }).click()
+  await roleGroup(page).getByRole('radio', { name: 'Рієлтор' }).click()
   await expect(page.locator('.tabbar [aria-label="Підбірки"]')).toBeVisible({ timeout: 15_000 })
   await expect(page.getByText('Мої бази')).toHaveCount(0)
   expect(patches.map((p) => p.role)).toEqual(['realtor'])
@@ -84,6 +84,6 @@ test('сервер відмовив — роль і екран лишаютьс�
   await roleGroup(page).getByRole('radio', { name: 'Власник' }).click()
   await expect(page.getByText('Не вдалося змінити роль')).toBeVisible({ timeout: 10_000 })
   expect(patches).toHaveLength(1)
-  await expect(roleGroup(page).getByRole('radio', { name: 'Ріелтор' })).toHaveAttribute('aria-checked', 'true')
+  await expect(roleGroup(page).getByRole('radio', { name: 'Рієлтор' })).toHaveAttribute('aria-checked', 'true')
   await expect(page.getByText('Налаштування')).toBeVisible()
 })

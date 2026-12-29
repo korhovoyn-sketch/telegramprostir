@@ -71,7 +71,7 @@ export default function QRScannerScreen() {
       return
     }
     if (row.error === 'own_db' && row.db_id) {
-      showToast({ type: 'info', title: tr('Це ваша база'), subtitle: tr('QR-код для ріелторів — не для власника') })
+      showToast({ type: 'info', title: tr('Це ваша база'), subtitle: tr('QR-код для рієлторів — не для власника') })
       navigate('db-objects', { dbId: row.db_id })
       return
     }

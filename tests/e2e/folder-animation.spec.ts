@@ -277,7 +277,7 @@ test('під час пошуку заголовок працює, а збере�
   const hd = page.locator('.fold-hd')
   await expect(hd).toHaveAttribute('aria-expanded', 'false')
 
-  await page.getByPlaceholder('Пошук обʼєкту...').fill('Офіс')
+  await page.getByPlaceholder('Пошук обʼєкта...').fill('Офіс')
   await expect(hd, 'пошук розгортає секцію').toHaveAttribute('aria-expanded', 'true')
   await hd.click()
   await expect(hd, 'тап під час пошуку мусить згорнути секцію').toHaveAttribute('aria-expanded', 'false')
@@ -288,10 +288,10 @@ test('під час пошуку заголовок працює, а збере�
   expect(await page.evaluate((k) => localStorage.getItem(k), key), 'тап під час пошуку переписав збережений стан').toBe(JSON.stringify([A]))
 
   // Новий запит — нові знахідки: секції знову відкриті.
-  await page.getByPlaceholder('Пошук обʼєкту...').fill('Офіс 1')
+  await page.getByPlaceholder('Пошук обʼєкта...').fill('Офіс 1')
   await expect(hd).toHaveAttribute('aria-expanded', 'true')
 
-  await page.getByPlaceholder('Пошук обʼєкту...').fill('')
+  await page.getByPlaceholder('Пошук обʼєкта...').fill('')
   await expect(hd, 'після пошуку — збережений вибір').toHaveAttribute('aria-expanded', 'false')
 })
 

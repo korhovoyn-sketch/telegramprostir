@@ -108,9 +108,9 @@ test('owner: objects — sort, search, select & reorder modes', async ({ page })
   await page.getByText('За порядком').click()
 
   // Search filters the list
-  await page.getByPlaceholder("Пошук обʼєкту...").fill('103')
+  await page.getByPlaceholder("Пошук обʼєкта...").fill('103')
   await expect(page.locator('.obj-card')).toHaveCount(1)
-  await page.getByPlaceholder("Пошук обʼєкту...").fill('')
+  await page.getByPlaceholder("Пошук обʼєкта...").fill('')
 
   // Select mode via the action sheet; "Вибрати все"/"Зняти все" toggle
   await page.getByLabel('Меню бази').click()
@@ -252,5 +252,5 @@ test('owner: bulk create sends one INSERT with auto-numbered names', async ({ pa
   await expect.poll(() => postBody, { timeout: 10_000 }).not.toBeNull()
   expect(postBody!.map(b => b.name)).toEqual(['Офіс 201', 'Офіс 202', 'Офіс 203'])
   // Success lands back on the objects list
-  await expect(page.getByPlaceholder("Пошук обʼєкту...")).toBeVisible()
+  await expect(page.getByPlaceholder("Пошук обʼєкта...")).toBeVisible()
 })

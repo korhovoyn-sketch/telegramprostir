@@ -31,7 +31,7 @@ describe('RoleSelectScreen', () => {
     const user = userEvent.setup()
     render(<RoleSelectScreen />)
 
-    await user.click(screen.getByText('Ріелтор'))
+    await user.click(screen.getByText('Рієлтор'))
     await user.click(screen.getByRole('button', { name: /Продовжити/i }))
 
     expect(updateProfile).toHaveBeenCalledWith({ role: 'realtor' }, true)

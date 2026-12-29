@@ -248,7 +248,7 @@ export default function DatabaseListScreen() {
         </div>
 
         {/* Search */}
-        <SearchBar value={search} onChange={setSearch} placeholder={tr('Пошук бази або обʼєкту...')} />
+        <SearchBar value={search} onChange={setSearch} placeholder={tr('Пошук бази або обʼєкта...')} />
 
         {/* Cross-database property search results */}
         {showPropResults && (
@@ -313,7 +313,7 @@ export default function DatabaseListScreen() {
           <div className="empty-state" style={{ paddingTop: 'var(--g8)' }}>
             <div className="empty-ic"><IconSearch size={32} /></div>
             <div className="empty-h">{tr('Нічого не знайдено')}</div>
-            <div className="empty-s">{tr('Немає баз за запитом "{0}"', search)}</div>
+            <div className="empty-s">{tr('Немає баз за запитом «{0}»', search)}</div>
           </div>
         ) : filtered.length === 0 && !showPropResults ? (
           <div className="empty-state" style={{ paddingTop: 'var(--g8)' }}>

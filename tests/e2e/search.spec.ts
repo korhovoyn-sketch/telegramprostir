@@ -78,7 +78,7 @@ test('пошук по назві звужує список, знахідка в�
   await setup(page)
   await openObjects(page)
 
-  await page.getByPlaceholder('Пошук обʼєкту...').fill('мале')
+  await page.getByPlaceholder('Пошук обʼєкта...').fill('мале')
   await page.waitForTimeout(500)
 
   expect(await visibleCards(page)).toEqual(['Офіс 10 поверху ( мале крило )'])
@@ -93,7 +93,7 @@ test('пошук працює у ЗГОРНУТІЙ папці — знахід�
   await page.waitForTimeout(500)
   expect(await visibleCards(page)).toEqual(['Склад цокольний'])
 
-  await page.getByPlaceholder('Пошук обʼєкту...').fill('велике')
+  await page.getByPlaceholder('Пошук обʼєкта...').fill('велике')
   await page.waitForTimeout(600)
 
   expect(await visibleCards(page), 'знахідка в згорнутій папці мусить проявитись').toEqual(['Офіс 11 поверху ( велике крило )'])
@@ -103,7 +103,7 @@ test('пошук по орендарю знаходить обʼєкт', async (
   await setup(page)
   await openObjects(page)
 
-  await page.getByPlaceholder('Пошук обʼєкту...').fill('плотко')
+  await page.getByPlaceholder('Пошук обʼєкта...').fill('плотко')
   await page.waitForTimeout(500)
 
   expect(await visibleCards(page)).toHaveLength(3)
@@ -115,7 +115,7 @@ test('пошук по поверху знаходить обʼєкт', async ({ 
 
   // Поверх «3» має лише «Склад цокольний» — тобто збіг саме по полю floor,
   // у назві цифри немає.
-  await page.getByPlaceholder('Пошук обʼєкту...').fill('3')
+  await page.getByPlaceholder('Пошук обʼєкта...').fill('3')
   await page.waitForTimeout(500)
 
   expect(await visibleCards(page)).toEqual(['Склад цокольний'])
@@ -125,7 +125,7 @@ test('ключова ФРАЗА: слова з різних місць назв�
   await setup(page)
   await openObjects(page)
 
-  const input = page.getByPlaceholder('Пошук обʼєкту...')
+  const input = page.getByPlaceholder('Пошук обʼєкта...')
 
   // Точного підрядка «офіс мале» в назві НЕМА — між словами ще «10 поверху (».
   await input.fill('офіс мале')

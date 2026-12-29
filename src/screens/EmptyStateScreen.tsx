@@ -57,7 +57,7 @@ export default function EmptyStateScreen() {
             <GlassDbIcon type="business_center" color="blue" size={32} />
             <div>
               <div className="feature-t">{tr('1. Назви базу')}</div>
-              <div className="feature-s">{tr('Наприклад "БЦ Олімп" або "ЖК Перемоги"')}</div>
+              <div className="feature-s">{tr('Наприклад «БЦ Олімп» або «ЖК Перемоги»')}</div>
             </div>
           </div>
           <div className="feature">
@@ -71,7 +71,7 @@ export default function EmptyStateScreen() {
             <GlassShare size={32} />
             <div>
               <div className="feature-t">{tr('3. Поділись QR')}</div>
-              <div className="feature-s">{tr('Ріелтори отримають доступ миттєво')}</div>
+              <div className="feature-s">{tr('Рієлтори отримають доступ миттєво')}</div>
             </div>
           </div>
         </div>

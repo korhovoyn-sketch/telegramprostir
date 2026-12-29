@@ -78,7 +78,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             не читає, тобто не бачить і noindex, і може проіндексувати саме URL. */}
         <meta name="robots" content="noindex, nofollow, noarchive" />
         <title>prostir</title>
-        <meta name="description" content={tr('prostir — платформа управління нерухомістю в Telegram. Бази обʼєктів, аналітика переглядів, підбірки для ріелторів.')} />
+        <meta name="description" content={tr('prostir — платформа управління нерухомістю в Telegram. Бази обʼєктів, аналітика переглядів, підбірки для рієлторів.')} />
         <meta property="og:title" content="prostir" />
         <meta property="og:description" content={tr('Платформа управління нерухомістю в Telegram')} />
         <meta property="og:type" content="website" />

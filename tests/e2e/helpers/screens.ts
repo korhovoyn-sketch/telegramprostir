@@ -516,8 +516,8 @@ export const OWNER_SCREENS: ScreenStep[] = [
     label: 'notifications-viewers',
     go: async (page) => {
       await page.route('**/rest/v1/property_views**', (r) => json(r, [
-        { property_id: PROPERTIES[0].id, db_id: null, viewer_id: 'v-realtor', viewer_name: 'Олена Ріелтор', created_at: NOW },
-        { property_id: PROPERTIES[1].id, db_id: null, viewer_id: 'v-realtor', viewer_name: 'Олена Ріелтор', created_at: NOW },
+        { property_id: PROPERTIES[0].id, db_id: null, viewer_id: 'v-realtor', viewer_name: 'Олена Рієлтор', created_at: NOW },
+        { property_id: PROPERTIES[1].id, db_id: null, viewer_id: 'v-realtor', viewer_name: 'Олена Рієлтор', created_at: NOW },
         { property_id: null, db_id: DB_ID, viewer_id: 'v-editor', viewer_name: 'Оля Редактор', created_at: NOW },
       ]))
       await atDbList(page)

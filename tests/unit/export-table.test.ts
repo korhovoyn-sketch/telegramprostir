@@ -67,7 +67,7 @@ describe('колонки таблиці', () => {
       'Usable area (m²)', 'Rentable area (m²)', 'Calculation basis',
       'Rent rate', 'Rate type', 'Service charge rate',
       'Rent per month ($)', 'Service charges per month ($)', 'Total per month ($)', 'Sale price ($)',
-      'Parking', 'Parking spaces', 'Address', 'Service charges', 'Description', 'Photo', 'Added',
+      'Parking', 'Parking spaces', 'Address', 'Utilities', 'Description', 'Photo', 'Added',
     ])
   })
 

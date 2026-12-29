@@ -1,6 +1,6 @@
 import type { jsPDF as JsPdf } from 'jspdf'
 import {
-  calcRentUtils, effectiveLandlord, formatLeaseDate, objectsWord, rentUnitLabel, withSortedPhotos,
+  calcRentUtils, effectiveLandlord, formatLeaseDate, objectsWord, withSortedPhotos,
   DB_TYPE_LABELS, STATUS_LABELS, safeFileName,
 } from '@/lib/utils'
 import { UTILITY_META } from '@/lib/utilityMeta'
@@ -113,8 +113,11 @@ export function makeContext(doc: JsPdf, GState: GStateCtor, o: PdfOptions): PdfC
   // Ставка несе ОДИНИЦЮ, а не речення: підпис поля вже сказав «Ставка
   // оренди», тож «25000 $ / міс (фіксована)» повторював сам себе, а пробіли
   // навколо скісних рвали число й одиницю на три окремі слова.
+  // Той самий вигляд, що й кожна сума документа (`money`): «$18/м²», а не «18 $/м²».
+  // Доти ставка була ЄДИНИМ числом із валютою ПІСЛЯ, а в таблиці — без валюти
+  // взагалі («18/м²», «25 000»): англійською «18 $/m²» ще й неідіоматично.
   const rateOf = (n: number, type: string) =>
-    tr('{0} {1}/{2}', n.toLocaleString(locale()), cur, type === 'per_m2' ? tr('м²') : type === 'per_day' ? tr('добу') : tr('міс'))
+    `${money(n)}/${type === 'per_m2' ? tr('м²') : type === 'per_day' ? tr('добу') : tr('міс')}`
 
   // Fill every new page with dark background via hook
   const fillBg = () => {
@@ -275,7 +278,7 @@ export function drawStats(c: PdfCtx, bandH: number): number {
 
 /** Зведена таблиця обʼєктів на першій сторінці. */
 export function drawSummaryTable(c: PdfCtx, cardY: number): void {
-  const { doc, rows, isFlatUtils, BG, CARD, BORDER, TXPRI, ACC, ACD, STATUS_STYLE, money } = c
+  const { doc, rows, isFlatUtils, BG, CARD, BORDER, TXPRI, ACC, ACD, STATUS_STYLE, money, rateOf } = c
   // ── Summary table ─────────────────────────────────────────────────────
   const tableY = cardY + 24
 
@@ -287,7 +290,7 @@ export function drawSummaryTable(c: PdfCtx, cardY: number): void {
       STATUS_LABELS()[p.status] ?? p.status,
       p.area_useful ? `${p.area_useful}` : '—',
       p.area_total  ? `${p.area_total}`  : '—',
-      p.rent_rate   ? `${p.rent_rate.toLocaleString(locale())}${p.rent_type === 'fixed' ? '' : rentUnitLabel(p.rent_type)}` : '—',
+      p.rent_rate   ? rateOf(p.rent_rate, p.rent_type) : '—',
       utils ? money(utils) : '—',
       // total — з calcRentUtils, УЖЕ нормалізований до місяця (per_day
       // множиться на 30 всередині) — рахувати rent+utils тут САМОСТІЙНО
@@ -395,7 +398,10 @@ export function drawDetailPage(c: PdfCtx, p: Property, idx: number, shots: Loade
   doc.setFont('Roboto', 'normal')
   doc.setFontSize(7.5)
   doc.setTextColor(...TXMUT)
-  doc.text(new Date(p.updated_at).toLocaleDateString(locale()), W - M - 4, y + 8, { align: 'right' })
+  // Без підпису дата нічого не означала (оновлено? створено? договір?), а
+  // англійською `toLocaleDateString` давав «9/1/2025» — неоднозначно і в іншому
+  // форматі, ніж дати договору нижче. Тепер той самий `formatLeaseDate`.
+  doc.text(tr('Оновлено {0}', formatLeaseDate(p.updated_at)), W - M - 4, y + 8, { align: 'right' })
 
   y += 28
 
@@ -463,7 +469,9 @@ export function drawDetailPage(c: PdfCtx, p: Property, idx: number, shots: Loade
   const yL1 = drawField(tr('Корисна площа'), areaVal(p.area_useful), CL, y, CW, basisMark('useful'))
   const yR1 = drawField(tr('Розрахункова площа'), areaVal(p.area_total), CR, y, CW, basisMark('total'))
   y = Math.max(yL1, yR1) + ROW
-  const yL2 = drawField(tr('Поверх'), p.floor ? tr('{0} поверх', p.floor) : '—', CL, y, CW)
+  // Підпис уже каже «Поверх»: «5 поверх» повторював його, англійською виходило
+  // «FLOOR · floor 5», а значення на кшталт «МП» давали «МП поверх».
+  const yL2 = drawField(tr('Поверх'), p.floor || '—', CL, y, CW)
   const yR2 = p.address ? drawField(tr('Адреса'), p.address, CR, y, CW) : y
   y = Math.max(yL2, yR2)
   // Орендодавець — властивість ПРОСТОРУ, а не орендних відносин, тож рядок
@@ -533,13 +541,19 @@ export function drawDetailPage(c: PdfCtx, p: Property, idx: number, shots: Loade
     if (p.utilities_rate || utils) {
       y += ROW
       const yL4 = drawField(tr('Ставка експлуатаційних'),
-        p.utilities_rate ? rateOf(p.utilities_rate, 'per_m2') : '—', CL, y, CW)
+        // Паркінг тримає експлуатаційні ПЛАСКОЮ сумою (`isFlat`), тож «/м²» там
+        // брехав би про одиницю: $30 на місце читалось як $30 за метр.
+        p.utilities_rate ? rateOf(p.utilities_rate, isFlatUtils ? 'fixed' : 'per_m2') : '—', CL, y, CW)
       const yR4 = drawField(tr('Експлуатаційні на місяць'), utils ? money(utils) : '—', CR, y, CW)
       y = Math.max(yL4, yR4)
   }
   y += 5
 
-  // Total highlight box
+  // Підсумок — ЛИШЕ коли є що підсумовувати. Без експлуатаційних «Разом
+  // (оренда + експлуатаційні)» повторював «Оренда на місяць» рядком вище тією
+  // самою сумою, а підпис обіцяв доданок, якого немає (правило екрана обʼєкта:
+  // кожна цифра один раз).
+  if (utils) {
   doc.setFillColor(...ACD)
   doc.setGState(new GState({ opacity: 0.22 }))
   doc.roundedRect(M, y, W - M * 2, 16, 3, 3, 'F')
@@ -559,12 +573,18 @@ export function drawDetailPage(c: PdfCtx, p: Property, idx: number, shots: Loade
   doc.setTextColor(...ACC)
   doc.text(total ? money(total) : '—', W - M - 4, y + 11, { align: 'right' })
   y += 22
+  } else {
+    // Без підсумку відступ до наступної секції дає не блок, а звичайний SEC —
+    // інакше «ПАРКІНГ» прилипав до рядка оренди.
+    y += SEC - 5
+  }
   }
 
   // ── ПАРКІНГ ───────────────────────────────────────────────────────
   drawSection(tr('ПАРКІНГ'), y)
   y += 5
-  const yL5 = drawField(tr('Наявність'),      p.has_parking ? tr('Так') : tr('Немає'), CL, y, CW)
+  // «Так/Ні», як у таблицях експорту: «Так/Немає» англійською ставало «Yes/None».
+  const yL5 = drawField(tr('Наявність'),      p.has_parking ? tr('Так') : tr('Ні'), CL, y, CW)
   const yR5 = p.has_parking
     ? drawField(tr('Кількість місць'), String(p.parking_spaces || 0),    CR, y, CW)
     : y

@@ -377,7 +377,7 @@ test('рієлтор: підписка за посиланням і підбір
   await shot(page, 'realtor-after-connect')
   console.log('REALTOR AFTER:', await text(page, 500))
   if (await page.getByText(/Хто ти\?/).count()) {
-    await page.getByText('Ріелтор', { exact: true }).first().click()
+    await page.getByText('Рієлтор', { exact: true }).first().click()
     await page.getByRole('button', { name: /Продовжити/i }).click()
     await page.waitForTimeout(1500)
     if (await page.getByRole('button', { name: /Почати роботу/i }).count()) await page.getByRole('button', { name: /Почати роботу/i }).click()

@@ -435,7 +435,7 @@ export default function DatabaseObjectsScreen() {
       <RetryState
         icon={<IconArchive size={32} />}
         title={tr('Базу не знайдено')}
-        subtitle={tr('Можливо, її видалили, або в тебе більше немає до неї доступу.')}
+        subtitle={tr('Можливо, її видалили або у вас більше немає до неї доступу.')}
         onRetry={() => { setDbFetchDone(false); setDbRetryKey(k => k + 1) }}
       />
     </div>
@@ -666,7 +666,7 @@ export default function DatabaseObjectsScreen() {
 
         {/* Search — hidden while reordering */}
         {!reorderMode && (
-          <SearchBar value={search} onChange={setSearch} placeholder={tr('Пошук обʼєкту...')} />
+          <SearchBar value={search} onChange={setSearch} placeholder={tr('Пошук обʼєкта...')} />
         )}
 
         {/* Sort + view toggle — one row: chips scroll left, toggle pinned right */}
@@ -720,7 +720,7 @@ export default function DatabaseObjectsScreen() {
         {/* Mode hints */}
         {reorderMode && (
           <div style={{ padding: 'var(--g2) var(--g4)', fontSize: 'var(--fs-cap1)', color: 'var(--t3)', textAlign: 'center' }}>
-            {tr('Натисніть ↑ або ↓ щоб змінити позицію обʼєкта')}
+            {tr('Натисніть ↑ або ↓, щоб змінити позицію обʼєкта')}
           </div>
         )}
         {selectMode && (
@@ -764,7 +764,7 @@ export default function DatabaseObjectsScreen() {
           <div className="empty-state" style={{ paddingTop: 'var(--g6)' }}>
             <div className="empty-ic"><IconSearch size={32} /></div>
             <div className="empty-h">{tr('Нічого не знайдено')}</div>
-            <div className="empty-s">{tr('Немає результатів для "{0}"', search)}</div>
+            <div className="empty-s">{tr('Немає результатів для «{0}»', search)}</div>
             <button
               style={{ marginTop: 'var(--g4)', padding: 'var(--g2) var(--g5)', borderRadius: 'var(--r-pill)', background: 'var(--glass-2)', border: 'var(--bd)', color: 'var(--t2)', fontSize: 'var(--fs-foot)', cursor: 'pointer' }}
               onClick={() => setSearch('')}

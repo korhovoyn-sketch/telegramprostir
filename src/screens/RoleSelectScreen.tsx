@@ -94,7 +94,7 @@ export default function RoleSelectScreen() {
             )}
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--g1-5)' }}>
-            {[tr('Створюй бази і обʼєкти'), tr('Ділись QR з ріелторами'), tr('Переглядай аналітику')].map((f) => (
+            {[tr('Створюй бази і обʼєкти'), tr('Ділись QR з рієлторами'), tr('Переглядай аналітику')].map((f) => (
               <div key={f} style={{ display: 'flex', alignItems: 'center', gap: 'var(--g2)', fontSize: 'var(--fs-foot)', color: 'var(--t2)' }}>
                 <IconCheck size={14} color="var(--ok)" />
                 {f}
@@ -132,7 +132,7 @@ export default function RoleSelectScreen() {
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontSize: 'var(--fs-head)', fontWeight: 'var(--fw-bold)', color: 'var(--t1)', letterSpacing: '-.01em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {tr('Ріелтор')}
+                {tr('Рієлтор')}
               </div>
               <div style={{ fontSize: 'var(--fs-cap1)', color: 'var(--t3)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {tr('Я працюю з клієнтами')}

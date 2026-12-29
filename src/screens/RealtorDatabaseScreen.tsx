@@ -132,7 +132,7 @@ export default function RealtorDatabaseScreen() {
           </div>
         </div>
       ) : error ? (
-        <RetryState title={tr('Помилка завантаження')} subtitle={tr('Перевір підключення і спробуй ще раз')} onRetry={load} />
+        <RetryState title={tr('Помилка завантаження')} subtitle={tr('Перевірте підключення і спробуйте ще раз')} onRetry={load} />
       ) : (
         <div className="loader-wrap"><div className="loader" /></div>
       )}
@@ -185,7 +185,7 @@ export default function RealtorDatabaseScreen() {
           ))}
         </div>
 
-        <SearchBar value={search} onChange={setSearch} placeholder={tr('Пошук обʼєкту...')} />
+        <SearchBar value={search} onChange={setSearch} placeholder={tr('Пошук обʼєкта...')} />
 
         {loading ? (
           <SkeletonLoader rowHeight={200} />
