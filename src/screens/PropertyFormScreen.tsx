@@ -825,8 +825,11 @@ export default function PropertyFormScreen() {
                 const row = bulkRows[i] ?? { name: '', areaUseful: '', areaTotal: '' }
                 const setRow = (patch: Partial<typeof row>) =>
                   setBulkRows(prev => prev.map((r, j) => (j === i ? { ...r, ...patch } : r)))
+                // 62px вміщали лише «85»: «1250.75» показувалось як «50.75» —
+                // площа обрізалась ЗЛІВА, і помилку не видно (`_field-fit`).
+                // Площі не стискаються, ужимається назва (у неї є плейсхолдер).
                 const inputStyle: React.CSSProperties = {
-                  width: 62, padding: '7px var(--g2)', textAlign: 'right',
+                  width: 84, flexShrink: 0, padding: '7px var(--g1-5)', textAlign: 'right',
                   fontSize: 'var(--fs-call)', color: 'var(--t1)',
                   background: 'var(--glass-2)', border: '.5px solid var(--glass-bd)',
                   borderRadius: 'var(--r-xs)',
@@ -835,7 +838,7 @@ export default function PropertyFormScreen() {
                   <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 'var(--g2)', padding: '5px var(--g3)' }}>
                     <input
                       aria-label={tr('Назва обʼєкта {0}', i + 1)}
-                      style={{ ...inputStyle, flex: 1, width: 'auto', minWidth: 0, textAlign: 'left' }}
+                      style={{ ...inputStyle, flex: 1, flexShrink: 1, width: 'auto', minWidth: 0, padding: '7px var(--g2)', textAlign: 'left' }}
                       placeholder={auto}
                       maxLength={100}
                       value={row.name}

@@ -1,5 +1,5 @@
 import { test, expect, type Browser, type Page } from '@playwright/test'
-import { ALL_GROUPS } from './helpers/screens'
+import { ALL_GROUPS, ownerFixtures, atDbObjects } from './helpers/screens'
 import { smallTargets, TAP_DEBT, settleToasts } from './helpers/contrast'
 import { DEVICES, deviceContext, IPAD } from './helpers/devices'
 
@@ -138,6 +138,61 @@ const labelSpill = (page: Page) => page.evaluate((): Spill[] => {
   return out
 })
 
+/**
+ * ПОЛЕ ВВОДУ: чи ВИДНО те, що в ньому написано.
+ *
+ * Ширина поля — не про верстку, а про те, чи бачить людина свої цифри.
+ * У формі масового створення поле площі було 62px: «1250.75» показувалось як
+ * «50.75» — текст обрізався ЗЛІВА (поле вирівняне праворуч), і помилка в
+ * площі лишалась непомітною. Жоден гард цього не бачив: переповнення поля
+ * клiпає саме поле, тож на `scrollWidth` контейнерів воно не впливає.
+ *
+ * Тому для кожного видимого поля: (1) реалістичне ДОВГЕ значення свого типу
+ * (`decimal` — «9999.99», чотири цифри й копійки; `numeric` — «1250000»;
+ * з урахуванням `maxLength`)
+ * мусить влазити — `scrollWidth ≤ clientWidth`; значення ставиться напряму
+ * в DOM і одразу повертається, React про це не дізнається; (2) плейсхолдер
+ * мусить влазити — інакше підказку обрізано; (3) шрифт ≥16px (iOS зумить).
+ *
+ * ПАСТКА ЗАМІРУ, вже наступана: `clientWidth` інпута в Chromium — це вже
+ * бокс БЕЗ падінгів (поле редагування — внутрішній елемент). Зонд, що
+ * віднімав падінги вдруге, «знайшов» обрізаний плейсхолдер у сканері QR,
+ * якого там немає (167 з 173px на 360). Ширину вмісту беремо з `offsetWidth`.
+ */
+const fieldFit = (page: Page) => page.evaluate((): string[] => {
+  const out: string[] = []
+  const ctx = document.createElement('canvas').getContext('2d')!
+  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
+  document.querySelectorAll('input, textarea').forEach((node) => {
+    const el = node as HTMLInputElement
+    if (['hidden', 'file', 'checkbox', 'radio', 'date', 'range'].includes(el.type)) return
+    const r = el.getBoundingClientRect()
+    if (r.width < 4 || r.height < 4) return
+    const cs = getComputedStyle(el)
+    if (cs.visibility === 'hidden' || cs.display === 'none') return
+    const name = el.getAttribute('aria-label') || el.placeholder || el.name || el.tagName
+    if (parseFloat(cs.fontSize) < 16) out.push(`«${name}»: шрифт ${cs.fontSize} (iOS зумить)`)
+    const inner = el.offsetWidth - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth)
+      - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
+    if (el.tagName === 'INPUT' && el.placeholder && !el.value) {
+      ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`
+      const w = ctx.measureText(el.placeholder).width
+      if (w > inner + 1) out.push(`«${name}»: плейсхолдер «${el.placeholder}» ${Math.round(w)}px у ${Math.round(inner)}px`)
+    }
+    const mode = el.getAttribute('inputmode')
+    if (el.tagName !== 'INPUT' || (mode !== 'decimal' && mode !== 'numeric')) return
+    let sample = mode === 'decimal' ? '9999.99' : '1250000'
+    if (el.maxLength > 0) sample = sample.slice(0, el.maxLength)
+    const prev = el.value
+    setter.call(el, sample)
+    if (el.scrollWidth > el.clientWidth + 1) {
+      out.push(`«${name}»: «${sample}» не влазить — ${el.scrollWidth}px у ${el.clientWidth}px`)
+    }
+    setter.call(el, prev)
+  })
+  return out
+})
+
 for (const dev of DEVICES) {
   test(`${dev.name}: верстка тримається на всіх екранах`, async ({ browser }: { browser: Browser }) => {
     test.setTimeout(600_000)
@@ -183,6 +238,7 @@ for (const dev of DEVICES) {
             problems.push(
               `${s.label}: підпис «${sp.label}» ${sp.text}px не влазить у кнопку .${sp.cls} (${sp.box}px)`)
           }
+          for (const f of await fieldFit(page)) problems.push(`${s.label}: поле ${f}`)
           // Тост зʼявляється асинхронно і виїжджає зі `scale(.95)` — пауза
           // вище його не покриває (див. settleToasts).
           await settleToasts(page)
@@ -204,6 +260,29 @@ for (const dev of DEVICES) {
     expect([...new Set(problems)], `${dev.name} (${dev.width}×${dev.height})`).toEqual([])
   })
 }
+
+/**
+ * Масове створення — РЕЖИМ форми, якого обхід не відкриває: рядки зʼявляються
+ * лише після «+» у «Кількість». Саме там поле площі обрізало «1250.75» до
+ * «50.75». Найвужча ширина, бо там рядку найтісніше.
+ */
+test(`${DEVICES[0].name}: рядки масового створення показують площу цілком`, async ({ browser }: { browser: Browser }) => {
+  const ctx = await browser.newContext(deviceContext(DEVICES[0]))
+  const page = await ctx.newPage()
+  try {
+    await ownerFixtures(page, DEVICES[0].platform)
+    await atDbObjects(page)
+    await page.getByLabel('Додати обʼєкт').click()
+    await page.getByLabel('Назва обʼєкта', { exact: true }).fill('Офіс 1')
+    await page.getByLabel('Більше обʼєктів').click()
+    await expect(page.getByLabel('Корисна площа обʼєкта 2')).toBeVisible()
+    // Антивакуум: перевірка нижче мусить справді бачити поля площі рядків.
+    expect(await page.locator('input[aria-label^="Корисна площа обʼєкта"]').count()).toBe(2)
+    expect(await fieldFit(page)).toEqual([])
+  } finally {
+    await ctx.close()
+  }
+})
 
 /**
  * ПЛАНШЕТ ЗАПОВНЮЄ ЕКРАН, А ДЕСКТОП — НІ.
