@@ -1325,10 +1325,10 @@ button.obj-price:active{transform:scale(.94)}
 .ps-file-s{font-size:var(--fs-cap2);color:var(--t3);margin-top:2px}
 .ps-ib{position:relative;width:32px;height:32px;border-radius:50%;background:var(--glass-2);border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--t2);flex-shrink:0;transition:transform var(--dur-sm) var(--ease-out)}
 .ps-ib:active{transform:scale(.92);transition-duration:var(--dur-xs)}
-/* Кружок лишається 32px, зона дотику — 44 (Apple HIG). Сусідні кнопки рядка файлу
-   розсунуто на 4px, щоб розширені зони (по 6px) не перекривались і тап по «оку»
+/* Кружок лишається 32px, зона дотику — 46 (44 Apple HIG + запас: на раннері 412px 6px давали 43). Сусідні кнопки рядка файлу
+   розсунуто на 4px (разом із gap 10 = 14), щоб розширені зони (по 7px) не перекривались і тап по «оку»
    не влучав у «видалити». */
-.ps-ib::after{content:'';position:absolute;inset:-6px;border-radius:50%}
+.ps-ib::after{content:'';position:absolute;inset:-7px;border-radius:50%}
 .ps-ib+.ps-ib{margin-left:var(--g1)}
 .ps-ib:disabled{color:var(--t4);cursor:default}
 .ps-empty-files{display:flex;flex-direction:column;align-items:stretch;gap:var(--g1-5);border-radius:var(--r-lg)}

@@ -1178,7 +1178,7 @@ export const EN: Record<string, string> = {
   "Файл(и) завантажено": "File(s) uploaded",
   "Файли": "Files",
   "Файли ще не додані": "No files added yet",
-  "Фікс. сума": "Fixed amount",
+  "Фікс. сума": "Flat rate",
   "фіксована {0}/міс": "fixed {0}/mo",
   "Фіксована оплата": "Fixed payment",
   "Фіолетовий": "Purple",
