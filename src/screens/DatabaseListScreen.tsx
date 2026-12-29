@@ -146,7 +146,9 @@ export default function DatabaseListScreen() {
   // Люди з доступом — лише по базах, якими користувач ВОЛОДІЄ: членство в
   // чужій базі не дає права бачити її команду й гостей.
   const ownedDbs = useMemo(() => databases.filter(d => d.owner_id === user?.id).map(d => ({ id: d.id, name: d.name })), [databases, user?.id])
-  const access = ownedDbs.length > 0 ? <AccessPeople dbs={ownedDbs} ownerId={user?.id} /> : null
+  // null — відповіді ще немає; число — скільки людей має доступ.
+  const [peopleCount, setPeopleCount] = useState<number | null>(null)
+  const access = ownedDbs.length > 0 ? <AccessPeople dbs={ownedDbs} ownerId={user?.id} onCount={setPeopleCount} /> : null
 
   // ФОРМА зведення, запамʼятована з минулого входу. На холодному старті (кешу
   // немає або він старший за добу) даних ще нема, і картка малювалась без
@@ -157,16 +159,19 @@ export default function DatabaseListScreen() {
   const shapeKey = user?.id ? `ps_dl_shape:${user.id}` : null
   const [shape] = useState(() => {
     const raw = shapeKey ? lsGet(shapeKey) : null
-    return { income: raw?.includes('i') ?? false, utils: raw?.includes('u') ?? false, access: raw?.includes('a') ?? false }
+    return { income: raw?.includes('i') ?? false, utils: raw?.includes('u') ?? false, people: raw?.includes('p') ?? false }
   })
   useEffect(() => {
     if (!shapeKey || pending) return
-    lsSet(shapeKey, `${totals.income > 0 ? 'i' : ''}${totals.utils > 0 ? 'u' : ''}${ownedDbs.length > 0 ? 'a' : ''}-`)
-  }, [shapeKey, pending, totals.income, totals.utils, ownedDbs.length])
-  // Місце під аватарки людей із доступом резервується ДО їхнього запиту:
-  // блок вищий за колонку суми (64 проти 49px) і, зʼявляючись, штовхав униз
-  // факти, пошук і весь список на 15px — і на теплому старті теж.
-  const reserveAccess = ownedDbs.length > 0 || (pending && shape.access)
+    const people = peopleCount === null ? shape.people : peopleCount > 0
+    lsSet(shapeKey, `${totals.income > 0 ? 'i' : ''}${totals.utils > 0 ? 'u' : ''}${people ? 'p' : ''}-`)
+  }, [shapeKey, pending, totals.income, totals.utils, peopleCount, shape.people])
+  // Місце під аватарки людей із доступом резервується ДО їхнього запиту, але
+  // лише якщо вони є (або були минулого разу): блок вищий за колонку суми (64
+  // проти 49px) і, зʼявляючись, штовхав факти, пошук і список на 15px — і на
+  // теплому старті теж. Резерв «про всяк випадок» лишав би 15px порожнечі під
+  // сумою в кожного власника без команди й гостей.
+  const reserveAccess = peopleCount === null ? shape.people : peopleCount > 0
   const greet = greeting()
   const showPropResults = search.length >= 3
 
