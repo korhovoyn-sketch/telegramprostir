@@ -247,11 +247,14 @@ for (const dev of SWEEP) {
   })
 }
 
-test('поворот посеред введення: значення цілі, а поле з кареткою лишається в кадрі', async ({ browser }) => {
+// Телефон перетинає поріг колонки читання (680): 390 → 844. Планшет — ні (744 ↔ 1133),
+// але форма теж перебудовується, і поле так само втікало б.
+for (const dev of [{ name: 'телефон', w: 390, h: 844 }, { name: 'планшет', w: 744, h: 1133 }]) {
+test(`${dev.name}: поворот посеред введення — значення цілі, а поле з кареткою лишається в кадрі`, async ({ browser }) => {
   // Прокрутка `.body` лишалась тим самим числом пікселів, а форма
   // перебудовувалась під нову ширину: ставка оренди, в яку людина друкувала,
   // опинялась на y=454 у вікні висотою 390 (заміряно кадром).
-  const ctx = await browser.newContext(ctxOpts(390, 844))
+  const ctx = await browser.newContext(ctxOpts(dev.w, dev.h))
   const page = await ctx.newPage()
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
@@ -267,7 +270,7 @@ test('поворот посеред введення: значення цілі,
   await rate.focus()
   await expect(rate).toBeInViewport({ ratio: 1 })
 
-  for (const [w, h] of [[844, 390], [390, 844], [844, 390]]) {
+  for (const [w, h] of [[dev.h, dev.w], [dev.w, dev.h], [dev.h, dev.w]]) {
     await page.setViewportSize({ width: w, height: h })
     await page.waitForTimeout(500)
     // Геометрією, а не toBeInViewport: той на старому коді проходив, хоч кадр
@@ -282,5 +285,34 @@ test('поворот посеред введення: значення цілі,
     await expect(rate).toHaveValue('33')
   }
   expect(errors).toEqual([])
+  await ctx.close()
+})
+}
+
+
+test('поворот посеред завантаження фото: черга не скидається і доходить до кінця', async ({ browser }) => {
+  const ctx = await browser.newContext(ctxOpts(390, 844))
+  const page = await ctx.newPage()
+  let inserts = 0
+  await ownerFixtures(page, 'ios')
+  await page.route('**/storage/v1/object/photos/**', async (r) => {
+    await new Promise((res) => setTimeout(res, 900))
+    return jsonRoute(r, { Key: 'photos/x' })
+  })
+  await page.route('**/rest/v1/property_photos**', (r) => {
+    if (r.request().method() === 'POST') { inserts++; return jsonRoute(r, [{ id: `p${inserts}` }], 201) }
+    return jsonRoute(r, [])
+  })
+  await atDbObjects(page)
+  await page.locator('.obj-card .obj-t').first().click()
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64')
+  await page.locator('input[type="file"][accept="image/*"]').setInputFiles(
+    [0, 1, 2].map((i) => ({ name: `p${i}.png`, mimeType: 'image/png', buffer: png })))
+  await expect(page.getByText('Завантаження...')).toBeVisible({ timeout: 10_000 })
+  await page.setViewportSize({ width: 844, height: 390 })
+  await page.waitForTimeout(400)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(page.getByText('Завантажено!')).toBeVisible({ timeout: 15_000 })
+  expect(inserts, 'кожне фото рівно раз — поворот не перезапустив чергу').toBe(3)
   await ctx.close()
 })
