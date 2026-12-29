@@ -181,12 +181,12 @@ export default function ExportScreen() {
         </div>
         <div className="fg glass-s" style={{ margin: '0 var(--g3) var(--g4)' }}>
           <div className="fr">
-            <span className="fr-l">{tr('Тільки вільні обʼєкти')}</span>
+            <span className="fr-l grow">{tr('Тільки вільні обʼєкти')}</span>
             <Toggle value={onlyFree} onChange={setOnlyFree} label={tr('Тільки вільні обʼєкти')} />
           </div>
           {format === 'pdf' && (
             <div className="fr">
-              <span className="fr-l">{tr('Контакти власника')}</span>
+              <span className="fr-l grow">{tr('Контакти власника')}</span>
               <Toggle value={contacts} onChange={setContacts} label={tr('Контакти власника')} />
             </div>
           )}

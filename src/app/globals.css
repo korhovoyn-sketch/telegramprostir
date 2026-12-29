@@ -648,6 +648,12 @@ button.row{width:100%;font:inherit;color:inherit;text-align:left}
    інвайта: якщо контрол не вміщається ПОРУЧ, він отримує повну ширину. */
 .fr-stack{flex-direction:column;align-items:stretch;gap:var(--g2)}
 .fr-stack>.fr-l{min-width:0}
+/* Рядок із перемикачем: підпис ЗАЙМАЄ залишок і переноситься, перемикач — біля
+   правого краю. З `flex:0 0 auto` підпис брав max-content: «Показувати телефон
+   на публічних сторінках» виштовхував перемикач за край картки (380–426px за
+   будь-якої ширини), а картка його обрізала — тож переповнення контейнерів цього
+   не бачило. Короткі підписи лишали перемикач посеред рядка, щоразу в іншому місці. */
+.fr-l.grow{flex:1 1 auto;min-width:0}
 /* Input value — Callout (16px, prevents iOS zoom) */
 .fr-i{flex:1;background:transparent;border:none;outline:none;font-size:var(--fs-call);color:var(--t1);text-align:right;font-family:inherit;min-width:0;-moz-appearance:textfield;line-height:var(--lh-snug)}
 /* Рядок форми, який САМ є контролом (розгортає список, обирає значення).

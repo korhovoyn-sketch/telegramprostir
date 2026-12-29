@@ -1001,16 +1001,18 @@ export default function PropertyFormScreen() {
           <>
             <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconCarGarage size={14} color="#fb923c" />{tr('Місце')}</span></div>
             <div className="fg glass-s" style={{ margin: '0 var(--g3) var(--g4)' }}>
-              <div className="fr">
+              {/* `fr-stack`, як у статусу: три варіанти поруч із підписом мали
+                  ~69px кожен — «Просто неба» й «Underground» обрізались (`_fit-all`). */}
+              <div className="fr fr-stack">
                 <span className="fr-l">{tr('Тип')}</span>
-                <div className="fr-seg" style={{ maxWidth: 230 }}>
+                <div className="fr-seg">
                   {PARKING_TYPES().map(({ v, l }) => (
                     <button type="button" key={v} className={`fr-seg-b ${parkingType === v ? 'on' : ''}`} onClick={() => { hapticSelection(); setParkingType(parkingType === v ? '' : v) }}>{l}</button>
                   ))}
                 </div>
               </div>
               <div className="fr">
-                <span className="fr-l" style={{ display: 'flex', alignItems: 'center', gap: 5 }}><IconBolt size={14} color="var(--t3)" />{tr('Зарядка для електромобіля')}</span>
+                <span className="fr-l grow" style={{ display: 'flex', alignItems: 'center', gap: 5 }}><IconBolt size={14} color="var(--t3)" />{tr('Зарядка для електромобіля')}</span>
                 <Toggle value={evCharger} onChange={setEvCharger} label={tr('Зарядка для електромобіля')} />
               </div>
             </div>
@@ -1023,7 +1025,7 @@ export default function PropertyFormScreen() {
             <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconCarGarage size={14} color="#fb923c" />{tr('Паркінг')}</span></div>
             <div className="fg glass-s" style={{ margin: '0 var(--g3) var(--g4)' }}>
               <div className="fr">
-                <span className="fr-l">{tr('Є паркінг')}</span>
+                <span className="fr-l grow">{tr('Є паркінг')}</span>
                 <Toggle value={hasParking} onChange={setHasParking} label={tr('Є паркінг')} />
               </div>
               {hasParking && (

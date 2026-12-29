@@ -1,6 +1,8 @@
 import { test, expect, type Browser, type Page } from '@playwright/test'
 import { ALL_GROUPS, ownerFixtures, atDbObjects } from './helpers/screens'
 import { smallTargets, TAP_DEBT, settleToasts } from './helpers/contrast'
+import { EXTRA_GROUPS } from './helpers/extraStates'
+import { controlFit } from './helpers/controlFit'
 import { DEVICES, deviceContext, IPAD } from './helpers/devices'
 
 /**
@@ -193,6 +195,19 @@ const fieldFit = (page: Page) => page.evaluate((): string[] => {
   return out
 })
 
+/**
+ * Обхід + стани, яких він не відкриває (`EXTRA_GROUPS`): профілі ріелтора й
+ * гостя, профіль із гостьовим доступом, режими форми, паркінг. Саме там жили
+ * перемикач приватності за краєм екрана і обрізаний сегмент типу паркінгу.
+ *
+ * `controlFit` — п'ятий інваріант: КОЖЕН контрол цілком на екрані, не
+ * обрізаний контейнером і без обрізаного тексту. Він потрібен окремо від
+ * `horizontalOverflow`: картка з `overflow:hidden` сама клiпає те, що з неї
+ * вилазить, тож перемикач, виштовхнутий за край, контейнерної перевірки не
+ * зачіпав — і проходив непоміченим на всіх п'яти ширинах.
+ */
+const WALK = [...ALL_GROUPS, ...EXTRA_GROUPS]
+
 for (const dev of DEVICES) {
   test(`${dev.name}: верстка тримається на всіх екранах`, async ({ browser }: { browser: Browser }) => {
     test.setTimeout(600_000)
@@ -200,7 +215,7 @@ for (const dev of DEVICES) {
     const visited: string[] = []
     let branchChecked = false
 
-    for (const group of ALL_GROUPS) {
+    for (const group of WALK) {
       // Роль = власний контекст: `page.route` реєструється на сторінку, і
       // повторний `setupApp` мовчки лишив би фікстури попередньої ролі.
       const ctx = await browser.newContext(deviceContext(dev))
@@ -239,6 +254,7 @@ for (const dev of DEVICES) {
               `${s.label}: підпис «${sp.label}» ${sp.text}px не влазить у кнопку .${sp.cls} (${sp.box}px)`)
           }
           for (const f of await fieldFit(page)) problems.push(`${s.label}: поле ${f}`)
+          for (const f of (await controlFit(page)).problems) problems.push(`${s.label}: ${f}`)
           // Тост зʼявляється асинхронно і виїжджає зі `scale(.95)` — пауза
           // вище його не покриває (див. settleToasts).
           await settleToasts(page)
@@ -255,7 +271,7 @@ for (const dev of DEVICES) {
     }
 
     // Антивакуумність: «проблем не знайдено» мусить означати «обійшли все».
-    const expected = ALL_GROUPS.reduce((n, g) => n + g.screens.length, 0)
+    const expected = WALK.reduce((n, g) => n + g.screens.length, 0)
     expect(visited.length, `обхід обірвався: ${visited.length} із ${expected} екранів`).toBe(expected)
     expect([...new Set(problems)], `${dev.name} (${dev.width}×${dev.height})`).toEqual([])
   })
