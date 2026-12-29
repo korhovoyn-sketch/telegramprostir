@@ -226,13 +226,16 @@ export default function DatabaseObjectsScreen() {
   const isMember = useMemberAccess(screenParams.dbId, db?.owner_id)
   const isOwner = (!!db && db.owner_id === user?.id) || isMember
 
+  // `resyncTick` — звʼязок повернувся: список, що стояв офлайн, тихо (SWR)
+  // доганяє сервер, а не чекає, доки людина вийде й зайде знову.
+  const resyncTick = useAppStore((s) => s.resyncTick)
   useEffect(() => {
     if (screenParams.dbId) loadProperties(screenParams.dbId)
-  }, [screenParams.dbId, loadProperties])
+  }, [screenParams.dbId, loadProperties, resyncTick])
 
   useEffect(() => {
     if (screenParams.dbId) loadFolders(screenParams.dbId)
-  }, [screenParams.dbId, loadFolders])
+  }, [screenParams.dbId, loadFolders, resyncTick])
 
   // Той самий слід для РЕДАКТОРА команди: він заходить сюди, а не на екран
   // рієлтора. Власні відкриття `recordDbView` відсіює сам (див. модуль).

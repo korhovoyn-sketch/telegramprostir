@@ -875,6 +875,9 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 .toast.err{background:rgba(255,59,48,.18);border-color:rgba(255,59,48,.4)}
 .toast.err .toast-ic{background:#FF3B30}
 .toast.err .toast-t{color:#ffacac}
+.toast.info{background:var(--info-bg)}
+.toast.info .toast-ic{background:var(--blue-deep)}
+.toast.info .toast-t{color:var(--info-fg)}
 .toast-ic{width:28px;height:28px;border-radius:50%;background:#34C759;display:flex;align-items:center;justify-content:center;color:#fff;font-size:var(--fs-sub);flex-shrink:0}
 .toast-mn{flex:1}
 .toast-t{font-size:var(--fs-note);font-weight:600;color:#a4f0c1;line-height:1.2}

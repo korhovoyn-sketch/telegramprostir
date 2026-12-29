@@ -32,6 +32,16 @@ function walk(dir: string, out: string[] = []): string[] {
 const files = walk('src')
 
 describe('система іконок', () => {
+  it('контур кожної іконки — валідні дані SVG-шляху', () => {
+    // `IconWifiOff` мав «m3.what 2a12…» — парсер SVG зупиняється на першому
+    // зайвому символі, тож решта контуру мовчки не малювалась (верхня дуга
+    // офлайн-плашки). Ні tsc, ні рендер-гард цього не бачать: шлях непорожній.
+    const src = readFileSync('src/components/Icons.tsx', 'utf8')
+    const ds = [...src.matchAll(/\sd="([^"]*)"/g)].map((m) => m[1])
+    expect(ds.length, 'антивакуум: шляхів у бібліотеці мало').toBeGreaterThan(50)
+    const bad = ds.filter((d) => !/^[MmLlHhVvCcSsQqTtAaZz0-9.,\s-]+$/.test(d))
+    expect(bad).toEqual([])
+  })
   it('розмір іконки — лише зі шкали', () => {
     const bad: string[] = []
     for (const file of files) {

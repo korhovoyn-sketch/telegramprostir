@@ -27,6 +27,8 @@ interface AppState {
   notifications: Notification[]
   unreadCount: number
   isOnline: boolean
+  /** Росте, коли звʼязок ПОВЕРНУВСЯ: списки, відкриті офлайн, тихо оновлюються. */
+  resyncTick: number
   lastDbId: string | null
 
   navigate: (screen: ScreenName, params?: ScreenParams) => void
@@ -80,6 +82,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   notifications: [],
   unreadCount: 0,
   isOnline: true,
+  resyncTick: 0,
   lastDbId: null,
 
   navigate: (screen, params = {}) => {
@@ -168,7 +171,10 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({ toast: null })
   },
 
-  setOnline: (online) => set({ isOnline: online }),
+  setOnline: (online) => set((st) => ({
+    isOnline: online,
+    resyncTick: online && !st.isOnline ? st.resyncTick + 1 : st.resyncTick,
+  })),
 
   setDatabases: (databases) => set({ databases }),
   // Скидання даних акаунта на виході. `setUser(null)` лишав у памʼяті бази,
