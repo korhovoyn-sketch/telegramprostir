@@ -3,6 +3,7 @@
 import { useAppStore } from '@/store/appStore'
 import { IconChevronLeft } from '@/components/Icons'
 import { tr } from '@/lib/i18n'
+import { guardedLeave } from '@/lib/leaveGuard'
 
 interface HeaderProps {
   title?: string
@@ -17,8 +18,7 @@ export default function Header({ title, subtitle, backLabel = tr('Назад'), 
   const back = useAppStore((s) => s.back)
 
   function handleBack() {
-    if (onBack) onBack()
-    else back()
+    guardedLeave(onBack ?? back)
   }
 
   return (

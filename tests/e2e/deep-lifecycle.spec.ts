@@ -146,7 +146,9 @@ test('payment lifecycle: schedule → due item → mark paid → stats → unpay
   await expect(saveBtn).toBeDisabled()
   await amountInput.fill('1500')
   await expect(saveBtn).toBeEnabled()
+  // Сума змінена й не збережена — «Назад» питає (leave-guard), відповідаємо «Вийти».
   await page.getByRole('button', { name: 'Назад' }).click()
+  await page.locator('.modal', { hasText: 'Вийти без збереження?' }).getByRole('button', { name: 'Вийти', exact: true }).click()
   await expect(page.getByText(/Календар платежів|Платежі — /)).toBeVisible({ timeout: 15_000 })
 
   // 4. Рядок стає «Сплачено», стата «Отримано» показує суму

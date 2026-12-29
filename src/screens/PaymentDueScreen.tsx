@@ -19,6 +19,7 @@ import { tr } from '@/lib/i18n'
 import { useClosingConfirmation } from '@/hooks/useTelegram'
 import { IconBuilding } from '@/components/Icons'
 import { useOwnerCurrency } from '@/hooks/useOwnerCurrency'
+import { useLeaveGuard } from '@/lib/leaveGuard'
 
 const DueResult = z.object({
   record_id: z.guid().nullable().optional(),
@@ -62,6 +63,7 @@ export default function PaymentDueScreen() {
   const [amount, setAmount] = useState('')
   const [prefilled, setPrefilled] = useState(false)
   const [saving, setSaving] = useState(false)
+  useLeaveGuard({ amount })
 
   const load = useCallback(async () => {
     if (!propertyId || !dueDate) return

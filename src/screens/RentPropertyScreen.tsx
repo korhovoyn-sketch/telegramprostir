@@ -14,6 +14,7 @@ import { scrollFocusedIntoView, calcRentUtils, currencySymbol, rentUnitLabel, fo
 import { tr } from '@/lib/i18n'
 import { useClosingConfirmation } from '@/hooks/useTelegram'
 import { useOwnerCurrency } from '@/hooks/useOwnerCurrency'
+import { useLeaveGuard } from '@/lib/leaveGuard'
 
 /**
  * Повноекранна форма «Здати в оренду» — заміна останнього `<Modal>` із полями
@@ -48,6 +49,7 @@ export default function RentPropertyScreen() {
   const [leaseEnd, setLeaseEnd] = useState('')
   const [saving, setSaving] = useState(false)
   const [prefilled, setPrefilled] = useState(false)
+  useLeaveGuard({ tenantName, rentRate, utilitiesRate, leaseStart, leaseEnd })
 
   // Ставки успадковуються від обʼєкта — але лише ОДИН раз, інакше кожен
   // перерендер затирав би те, що користувач уже набрав.

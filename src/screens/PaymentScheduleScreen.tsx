@@ -13,6 +13,7 @@ import { IconCalendar, IconBellRing, IconBuilding } from '@/components/Icons'
 import type { RentPayment } from '@/types'
 import { tr } from '@/lib/i18n'
 import { useClosingConfirmation } from '@/hooks/useTelegram'
+import { useLeaveGuard } from '@/lib/leaveGuard'
 
 /**
  * Повноекранна форма розкладу платежів — заміна колишньої `<Modal>` у
@@ -40,6 +41,7 @@ export default function PaymentScheduleScreen() {
   const [dueDay, setDueDay] = useState('5')
   const [notifyDays, setNotifyDays] = useState('3')
   const [saving, setSaving] = useState(false)
+  useLeaveGuard({ dueDay, notifyDays })
 
   const loadSchedule = useCallback(async () => {
     if (!propertyId) return

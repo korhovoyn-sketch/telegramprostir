@@ -22,6 +22,7 @@ import type { PropertyStatus, RentType, ParkingType, AreaBasis } from '@/types'
 import { tr, locale } from '@/lib/i18n'
 import { lsRemove } from '@/lib/localState'
 import { useClosingConfirmation } from '@/hooks/useTelegram'
+import { useLeaveGuard } from '@/lib/leaveGuard'
 import { useOwnerCurrency } from '@/hooks/useOwnerCurrency'
 
 const PARKING_TYPES = (): { v: ParkingType; l: string }[] => ([
@@ -130,6 +131,12 @@ export default function PropertyFormScreen() {
   // same floor rarely share a footprint — this lets each row differ without
   // N separate form visits.
   const [bulkRows, setBulkRows] = useState<{ name: string; areaUseful: string; areaTotal: string }[]>([])
+  // Створення тримає чернетку (див. нижче), тож вихід звідти нічого не губить.
+  useLeaveGuard({
+    name, floor, status, areaUseful, areaTotal, areaBasis, rentType, rentRate, utilitiesRate,
+    hasParking, parkingSpaces, parkingType, evCharger, description, salePrice, tenantName,
+    landlordName, leaseStartDate, leaseEndDate, address, utilities, folderId,
+  }, isEdit || !!duplicateId)
 
   useEffect(() => {
     setBulkRows(prev => {

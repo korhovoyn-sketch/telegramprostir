@@ -60,6 +60,11 @@ There is **no Next.js router**. Navigation is a simple state machine in `src/sto
 To navigate: `useAppStore().navigate('db-list', { dbId: '...' })`.  
 To read params: `useAppStore().screenParams.dbId`.
 
+**Ледачий екран — через `whenOnline(() => import(...))`** (`lib/chunkRetry.ts`). Без мережі чанк не приходить, а
+ErrorBoundary брав це за «застарілий білд» і перезавантажував сторінку — офлайн це сторінка помилки браузера
+замість застосунку (кадр: ERR_INTERNET_DISCONNECTED). Тепер завантаження чекає на `online`; ErrorBoundary без
+мережі теж не перезавантажує. Гард — `offline-lazy.spec.ts`.
+
 ### Screen pattern
 
 Every file in `src/screens/` is a self-contained screen component. Screens pull their own data (Supabase hooks) and call `navigate()` / `back()` directly. There are no layout wrappers — each screen renders its full UI including header and bottom bar.
@@ -124,6 +129,11 @@ Chromium-гілку тримає `liquid-lens.spec.ts`.
 ### Supabase client & type safety
 
 `src/lib/supabase.ts` exports a lazy `supabase` proxy. It initialises `createClient` only once on first property access, avoiding SSR issues. Always import from `@/lib/supabase`, never construct a client inline.
+
+**Запит PostgREST має межу 30 с** (`REST_TIMEOUT_MS`, власний `fetch` клієнта). Сигнал, що пропав посеред запиту,
+лишав TCP висіти хвилину й довше — кнопка крутилась, форма стояла заблокованою. Сховище й auth межі не мають
+свідомо (фото на повільному звʼязку законно вантажиться довше). `humanizeDbError` читає `TimeoutError` як помилку
+звʼязку. Гард — `network-drop.spec.ts`.
 
 **Типи запитів — як це влаштовано насправді.** Клієнт створено БЕЗ `<Database>`: рядки приходять нетипізованими, а їхню форму задано руками в `src/types/index.ts` (звідси касти `as unknown as Property[]`). `src/types/supabase.ts` — **застаріла підмножина** (10 із 20 таблиць, 3 із 14 RPC, жодної колонки з міграцій 063–078) і ніде в `src` не імпортується; не покладайся на нього й не «регенеруй» навмання. Повна типізація недосяжна: списки колонок збираються з констант і шаблонів із `OPTIONAL_COLUMNS`, а парсер типів supabase-js такого не розбирає (`ParserError`). Узгодженість клієнта зі схемою тримає не компілятор, а гард — див. «Клієнт ↔ схема» нижче.
 
@@ -1242,6 +1252,12 @@ min-height) і забрали з `::after`-правила; лишились та
 
 ## Form & input rules (вистраждано на iOS)
 
+- **«Назад» посеред форми питає, якщо є зміни — `useLeaveGuard(values, enabled)`** (`lib/leaveGuard.ts`).
+  `useClosingConfirmation` тримає лише закриття Mini App, а шапка й нативна BackButton знімали форму мовчки разом
+  із введеним. Обидві йдуть через `guardedLeave`; програмний `back()` після збереження — повз (інакше збережена
+  форма питала б). «Змінено» = відмінність від значень на момент ПЕРШОЇ дії людини: префіл з кешу і свіжий рядок —
+  не зміни. Створення обʼєкта гарду не має — там чернетка. Нова форма = рядок `useLeaveGuard` + кейс у
+  `leave-guard.spec.ts`.
 - **Багаторядкове поле — `AutoTextarea`, не голий `<textarea>`.** Фіксовані 4 рядки на сторінці,
   що сама прокручується, давали вкладений скрол (довгий опис гортали в коробці 96px), а `maxLength`
   обрізав вставлений текст МОВЧКИ. Поле росте з текстом до стелі `.auto-ta` (40vh — далі
@@ -2344,6 +2360,13 @@ This sandboxed environment has **no outbound network** to Vercel/Supabase previe
 4. **Пошук класу знайденого бага** — після кожного фікса грепни той самий патерн скрізь: один інстанс класу майже ніколи не єдиний.
 
 **Класи багів, які тут уже ловили** (перевіряй нові входження):
+- **Мутація з екземпляра хука, де немає списку, не оновлювала SWR-кеш.** Пікери (`folder-picker`, `db-picker`)
+  переносили обʼєкти, а список, куди вони повертають, малював спершу кеш: тост «1 обʼєкт без папки» — і картка в
+  старій папці, доки не доїде запит. Такі мутації правлять кеш самі (`patchListSnapshot` у `useProperties`).
+  Гард — `folder-moves.spec.ts`.
+- **Один прапорець `loading` на завантаження і запис.** Тихе оновлення списку, що доїхало посеред збереження,
+  гасило спінер кнопки — другий тап слав другий insert. Запис має свій `saving`; назовні — `loading || saving`.
+  Гард — `network-drop.spec.ts` («другого insert немає»).
 - **Мутація в mount-ефекті без гарда** — StrictMode у dev проганяє ефекти двічі → дабл-INSERT/аплоуд. Гард: `startedRef` (ref переживає double-invoke). Легальні альтернативи: серверний дедуп (`record_public_view` 1/хв), виклик із event handler (не з ефекту).
 - **Інлайн-копії спискових констант** — список deep-link-префіксів жив 4 копіями і розійшовся (team_ був пропущений скрізь). Єдине джерело: `isDeepLinkStartParam()` у `lib/telegram.ts`. Відомий залишок боргу: диспетчер `useDeepLink` і no-session гілка Splash (slice-офсети) досі тримають власні копії — кандидат на `parseStartParam()`.
 - **Екран бере дані ТІЛЬКИ зі стору** — стор наповнює інший екран, тож прямий вхід (deep link) на холодному старті = вічний спінер. Self-contained правило: екран, що вміє бути точкою входу, довантажує свій рядок сам (одиночний select за id — RLS вирішує видимість для будь-якої ролі; `loadDatabases` фільтрує по owner+membership і чужі бази не поверне).

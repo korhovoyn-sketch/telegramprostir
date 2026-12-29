@@ -9,6 +9,8 @@ import { useDeepLink } from '@/hooks/useDeepLink'
 import { useGlobalDropGuard } from '@/hooks/useFileDrop'
 import { useNotifications } from '@/hooks/useNotifications'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
+import { whenOnline } from '@/lib/chunkRetry'
+import { guardedLeave } from '@/lib/leaveGuard'
 import { logDailyOpen } from '@/lib/appEvents'
 import { IconWifiOff } from '@/components/Icons'
 import SplashScreen from '@/screens/SplashScreen'
@@ -25,44 +27,44 @@ const screenFallback = (
   </div>
 )
 
-const WelcomeScreen = dynamic(() => import('@/screens/WelcomeScreen'), { loading: () => screenFallback })
-const RoleSelectScreen = dynamic(() => import('@/screens/RoleSelectScreen'), { loading: () => screenFallback })
-const ProfileSetupScreen = dynamic(() => import('@/screens/ProfileSetupScreen'), { loading: () => screenFallback })
-const EmptyStateScreen = dynamic(() => import('@/screens/EmptyStateScreen'), { loading: () => screenFallback })
-const DatabaseListScreen = dynamic(() => import('@/screens/DatabaseListScreen'), { loading: () => screenFallback })
-const CreateDatabaseScreen = dynamic(() => import('@/screens/CreateDatabaseScreen'), { loading: () => screenFallback })
-const DatabaseObjectsScreen = dynamic(() => import('@/screens/DatabaseObjectsScreen'), { loading: () => screenFallback })
-const PropertyFormScreen = dynamic(() => import('@/screens/PropertyFormScreen'), { loading: () => screenFallback })
-const PropertyDetailScreen = dynamic(() => import('@/screens/PropertyDetailScreen'), { loading: () => screenFallback })
-const SharingAnalyticsScreen = dynamic(() => import('@/screens/SharingAnalyticsScreen'), { loading: () => screenFallback })
-const ExportScreen = dynamic(() => import('@/screens/ExportScreen'), { loading: () => screenFallback })
-const ImportObjectsScreen = dynamic(() => import('@/screens/ImportObjectsScreen'), { loading: () => screenFallback })
-const RealtorDashboardScreen = dynamic(() => import('@/screens/RealtorDashboardScreen'), { loading: () => screenFallback })
-const RealtorDatabaseScreen = dynamic(() => import('@/screens/RealtorDatabaseScreen'), { loading: () => screenFallback })
-const CollectionsScreen = dynamic(() => import('@/screens/CollectionsScreen'), { loading: () => screenFallback })
-const ProfileScreen = dynamic(() => import('@/screens/ProfileScreen'), { loading: () => screenFallback })
-const NotificationsScreen = dynamic(() => import('@/screens/NotificationsScreen'), { loading: () => screenFallback })
-const PhotoUploadScreen = dynamic(() => import('@/screens/PhotoUploadScreen'), { loading: () => screenFallback })
-const PhotoGalleryScreen = dynamic(() => import('@/screens/PhotoGalleryScreen'), { loading: () => screenFallback })
-const QRScannerScreen = dynamic(() => import('@/screens/QRScannerScreen'), { loading: () => screenFallback })
-const GuestDatabaseScreen = dynamic(() => import('@/screens/GuestDatabaseScreen'), { loading: () => screenFallback })
-const GuestHomeScreen = dynamic(() => import('@/screens/GuestHomeScreen'), { loading: () => screenFallback })
-const ManageGuestsScreen = dynamic(() => import('@/screens/ManageGuestsScreen'), { loading: () => screenFallback })
-const TeamScreen = dynamic(() => import('@/screens/TeamScreen'), { loading: () => screenFallback })
-const SharedCollectionScreen = dynamic(() => import('@/screens/SharedCollectionScreen'), { loading: () => screenFallback })
-const PaymentCalendarScreen = dynamic(() => import('@/screens/PaymentCalendarScreen'), { loading: () => screenFallback })
-const PaymentScheduleScreen = dynamic(() => import('@/screens/PaymentScheduleScreen'), { loading: () => screenFallback })
-const PaymentConfirmScreen = dynamic(() => import('@/screens/PaymentConfirmScreen'), { loading: () => screenFallback })
-const PaymentDueScreen = dynamic(() => import('@/screens/PaymentDueScreen'), { loading: () => screenFallback })
-const CreateInviteScreen = dynamic(() => import('@/screens/CreateInviteScreen'), { loading: () => screenFallback })
-const FolderManageScreen = dynamic(() => import('@/screens/FolderManageScreen'), { loading: () => screenFallback })
-const DbPickerScreen = dynamic(() => import('@/screens/DbPickerScreen'), { loading: () => screenFallback })
-const FolderPickerScreen = dynamic(() => import('@/screens/FolderPickerScreen'), { loading: () => screenFallback })
-const RentPropertyScreen = dynamic(() => import('@/screens/RentPropertyScreen'), { loading: () => screenFallback })
-const TenancyArchiveScreen = dynamic(() => import('@/screens/TenancyArchiveScreen'), { loading: () => screenFallback })
-const DbActivityScreen = dynamic(() => import('@/screens/DbActivityScreen'), { loading: () => screenFallback })
-const DeleteAccountScreen = dynamic(() => import('@/screens/DeleteAccountScreen'), { loading: () => screenFallback })
-const FeedbackScreen = dynamic(() => import('@/screens/FeedbackScreen'), { loading: () => screenFallback })
+const WelcomeScreen = dynamic(() => whenOnline(() => import('@/screens/WelcomeScreen')), { loading: () => screenFallback })
+const RoleSelectScreen = dynamic(() => whenOnline(() => import('@/screens/RoleSelectScreen')), { loading: () => screenFallback })
+const ProfileSetupScreen = dynamic(() => whenOnline(() => import('@/screens/ProfileSetupScreen')), { loading: () => screenFallback })
+const EmptyStateScreen = dynamic(() => whenOnline(() => import('@/screens/EmptyStateScreen')), { loading: () => screenFallback })
+const DatabaseListScreen = dynamic(() => whenOnline(() => import('@/screens/DatabaseListScreen')), { loading: () => screenFallback })
+const CreateDatabaseScreen = dynamic(() => whenOnline(() => import('@/screens/CreateDatabaseScreen')), { loading: () => screenFallback })
+const DatabaseObjectsScreen = dynamic(() => whenOnline(() => import('@/screens/DatabaseObjectsScreen')), { loading: () => screenFallback })
+const PropertyFormScreen = dynamic(() => whenOnline(() => import('@/screens/PropertyFormScreen')), { loading: () => screenFallback })
+const PropertyDetailScreen = dynamic(() => whenOnline(() => import('@/screens/PropertyDetailScreen')), { loading: () => screenFallback })
+const SharingAnalyticsScreen = dynamic(() => whenOnline(() => import('@/screens/SharingAnalyticsScreen')), { loading: () => screenFallback })
+const ExportScreen = dynamic(() => whenOnline(() => import('@/screens/ExportScreen')), { loading: () => screenFallback })
+const ImportObjectsScreen = dynamic(() => whenOnline(() => import('@/screens/ImportObjectsScreen')), { loading: () => screenFallback })
+const RealtorDashboardScreen = dynamic(() => whenOnline(() => import('@/screens/RealtorDashboardScreen')), { loading: () => screenFallback })
+const RealtorDatabaseScreen = dynamic(() => whenOnline(() => import('@/screens/RealtorDatabaseScreen')), { loading: () => screenFallback })
+const CollectionsScreen = dynamic(() => whenOnline(() => import('@/screens/CollectionsScreen')), { loading: () => screenFallback })
+const ProfileScreen = dynamic(() => whenOnline(() => import('@/screens/ProfileScreen')), { loading: () => screenFallback })
+const NotificationsScreen = dynamic(() => whenOnline(() => import('@/screens/NotificationsScreen')), { loading: () => screenFallback })
+const PhotoUploadScreen = dynamic(() => whenOnline(() => import('@/screens/PhotoUploadScreen')), { loading: () => screenFallback })
+const PhotoGalleryScreen = dynamic(() => whenOnline(() => import('@/screens/PhotoGalleryScreen')), { loading: () => screenFallback })
+const QRScannerScreen = dynamic(() => whenOnline(() => import('@/screens/QRScannerScreen')), { loading: () => screenFallback })
+const GuestDatabaseScreen = dynamic(() => whenOnline(() => import('@/screens/GuestDatabaseScreen')), { loading: () => screenFallback })
+const GuestHomeScreen = dynamic(() => whenOnline(() => import('@/screens/GuestHomeScreen')), { loading: () => screenFallback })
+const ManageGuestsScreen = dynamic(() => whenOnline(() => import('@/screens/ManageGuestsScreen')), { loading: () => screenFallback })
+const TeamScreen = dynamic(() => whenOnline(() => import('@/screens/TeamScreen')), { loading: () => screenFallback })
+const SharedCollectionScreen = dynamic(() => whenOnline(() => import('@/screens/SharedCollectionScreen')), { loading: () => screenFallback })
+const PaymentCalendarScreen = dynamic(() => whenOnline(() => import('@/screens/PaymentCalendarScreen')), { loading: () => screenFallback })
+const PaymentScheduleScreen = dynamic(() => whenOnline(() => import('@/screens/PaymentScheduleScreen')), { loading: () => screenFallback })
+const PaymentConfirmScreen = dynamic(() => whenOnline(() => import('@/screens/PaymentConfirmScreen')), { loading: () => screenFallback })
+const PaymentDueScreen = dynamic(() => whenOnline(() => import('@/screens/PaymentDueScreen')), { loading: () => screenFallback })
+const CreateInviteScreen = dynamic(() => whenOnline(() => import('@/screens/CreateInviteScreen')), { loading: () => screenFallback })
+const FolderManageScreen = dynamic(() => whenOnline(() => import('@/screens/FolderManageScreen')), { loading: () => screenFallback })
+const DbPickerScreen = dynamic(() => whenOnline(() => import('@/screens/DbPickerScreen')), { loading: () => screenFallback })
+const FolderPickerScreen = dynamic(() => whenOnline(() => import('@/screens/FolderPickerScreen')), { loading: () => screenFallback })
+const RentPropertyScreen = dynamic(() => whenOnline(() => import('@/screens/RentPropertyScreen')), { loading: () => screenFallback })
+const TenancyArchiveScreen = dynamic(() => whenOnline(() => import('@/screens/TenancyArchiveScreen')), { loading: () => screenFallback })
+const DbActivityScreen = dynamic(() => whenOnline(() => import('@/screens/DbActivityScreen')), { loading: () => screenFallback })
+const DeleteAccountScreen = dynamic(() => whenOnline(() => import('@/screens/DeleteAccountScreen')), { loading: () => screenFallback })
+const FeedbackScreen = dynamic(() => whenOnline(() => import('@/screens/FeedbackScreen')), { loading: () => screenFallback })
 
 /**
  * Екран — ЧИСТА функція від `screen`, і це не стиль, а межа ре-рендерів.
@@ -412,12 +414,33 @@ export default function Page() {
     }
   }, [])
 
+  // ПОВОРОТ посеред введення: прокрутка `.body` лишається тим самим числом
+  // пікселів, а вміст перебудовується під нову ширину — і поле, в яке людина
+  // друкує, опинялось за краєм (заміряно: ставка оренди на y=454 у вікні 390).
+  // `scrollFocusedIntoView` спрацьовує лише на фокус, тож на поворот — окремо.
+  // Ширина, а не висота: висоту міняє й клавіатура. Гард — `orientation.spec.ts`.
+  useEffect(() => {
+    let lastW = window.innerWidth
+    let t: ReturnType<typeof setTimeout> | undefined
+    const onResize = () => {
+      if (window.innerWidth === lastW) return
+      lastW = window.innerWidth
+      const el = document.activeElement as HTMLElement | null
+      if (!el || !['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName)) return
+      clearTimeout(t)
+      t = setTimeout(() => el.scrollIntoView({ behavior: 'instant' as ScrollBehavior, block: 'center' }), 150)
+    }
+    window.addEventListener('resize', onResize)
+    return () => { window.removeEventListener('resize', onResize); clearTimeout(t) }
+  }, [])
+
   // BackButton: register handler once (back is a stable Zustand function)
   useEffect(() => {
     const tg = window.Telegram?.WebApp
     if (!tg) return
-    tg.BackButton.onClick(back)
-    return () => tg.BackButton.offClick(back)
+    const onBack = () => guardedLeave(back)
+    tg.BackButton.onClick(onBack)
+    return () => tg.BackButton.offClick(onBack)
   }, [back])
 
   /**

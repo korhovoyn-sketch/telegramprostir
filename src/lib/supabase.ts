@@ -16,6 +16,7 @@ function createSupabaseClient(): SBClient {
     throw new Error(`[prostir] Missing environment variable: ${missing}. Set it in Vercel project settings.`)
   }
   const client = createClient(url, key, {
+    global: { fetch: timedFetch },
     auth: {
       autoRefreshToken: true,
       persistSession: true,
@@ -37,6 +38,27 @@ function createSupabaseClient(): SBClient {
   }) as typeof client.auth.getSession
 
   return client
+}
+
+// Запит до бази без відповіді — це не рідкість, а звичайна втрата сигналу:
+// TCP-зʼєднання «висить», і браузер чекає хвилину й довше (WKWebView — 60 с,
+// Android WebView буває й більше). Увесь цей час кнопка крутить спінер, а форма
+// заблокована, хоч тост «Зʼєднання втрачено» вже давно показано. Межа повертає
+// звичайну помилку зʼєднання з усім введеним на місці. Лише PostgREST: файли й
+// фото у сховище на повільному звʼязку законно вантажаться довше, а вхід
+// (auth, edge) має власні таймаути. Гард — `network-drop.spec.ts`.
+export const REST_TIMEOUT_MS = 30_000
+
+function timedFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const href = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+  const AS = typeof AbortSignal !== 'undefined' ? AbortSignal as typeof AbortSignal & {
+    timeout?: (ms: number) => AbortSignal
+    any?: (signals: AbortSignal[]) => AbortSignal
+  } : undefined
+  if (!href.includes('/rest/v1/') || !AS?.timeout) return fetch(input, init)
+  const limit = AS.timeout(REST_TIMEOUT_MS)
+  const signal = init?.signal ? (AS.any ? AS.any([init.signal, limit]) : init.signal) : limit
+  return fetch(input, { ...init, signal })
 }
 
 let _supabase: SBClient | undefined
