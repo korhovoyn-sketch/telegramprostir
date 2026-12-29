@@ -45,7 +45,7 @@ fs.writeFileSync(outPath, `/**
  *   орендар → tenant         орендодавець → landlord
  *   договір → lease          експлуатаційні → service charges
  *   корисна площа → usable area   розрахункова площа → rentable area
- *   ріелтор → agent          здати в оренду → rent out
+ *   рієлтор → agent          здати в оренду → rent out
  *   оновити посилання → reset link
  *
  * «Вільно» — саме \`Vacant\`, а не \`Free\`: англійською \`free\` читається

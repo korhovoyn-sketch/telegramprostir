@@ -16,9 +16,10 @@ import { makeDb, makeProp, makeProps } from './helpers/exportFixtures'
  * обробника кліку в екрані — перевірити його можна було лише відкривши файл
  * очима.
  *
- * Текст у готовому PDF закодований гліфами субсету шрифту і назад не
- * витягується, тож «що надруковано» читається з викликів `doc.text` — шпигун
- * ставиться ДО малювання.
+ * «Що надруковано» читається з викликів `doc.text` — шпигун ставиться ДО
+ * малювання. (Готовий PDF текст віддає теж: Roboto вбудовано з таблицею
+ * ToUnicode, `pdftotext` видобуває кирилицю, «лапки», ʼ і м² без втрат — але
+ * poppler є не на кожному раннері, а шпигун працює всюди.)
  */
 
 applyPlugin(jsPDF)
@@ -40,15 +41,16 @@ const baseOpts = (over: Partial<PdfOptions> = {}): PdfOptions => ({
   ...over,
 })
 
-interface Rendered { texts: string[]; pages: number; images: unknown[][]; doc: jsPDF }
+interface Rendered { texts: string[]; fonts: string[]; pages: number; images: unknown[][]; doc: jsPDF }
 
 function render(o: PdfOptions, shots: LoadedPhoto[][] = []): Rendered {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' })
   registerFonts(doc, REG, BOLD)
   const texts: string[] = []
+  const fonts: string[] = []
   const realText = doc.text.bind(doc)
   vi.spyOn(doc, 'text').mockImplementation(((t: unknown, ...rest: unknown[]) => {
-    for (const s of Array.isArray(t) ? t : [t]) texts.push(String(s))
+    for (const s of Array.isArray(t) ? t : [t]) { texts.push(String(s)); fonts.push(doc.getFont().fontName) }
     return (realText as (...a: unknown[]) => unknown)(t, ...rest)
   }) as typeof doc.text)
   // addImage не валідуємо: фікстура — не справжній JPEG, а нас цікавить, ЩО і
@@ -56,7 +58,7 @@ function render(o: PdfOptions, shots: LoadedPhoto[][] = []): Rendered {
   const images: unknown[][] = []
   vi.spyOn(doc, 'addImage').mockImplementation(((...a: unknown[]) => { images.push(a); return doc }) as unknown as typeof doc.addImage)
   renderPdf(doc, GState, o, shots)
-  return { texts, pages: doc.getNumberOfPages(), images, doc }
+  return { texts, fonts, pages: doc.getNumberOfPages(), images, doc }
 }
 
 const printed = (r: Rendered) => r.texts.join('\n')
@@ -159,8 +161,11 @@ describe('PDF: гроші', () => {
     const p = makeProp(1, { status: 'occupied', rent_type: 'per_day', rent_rate: 150, area_total: 15 })
     const text = printed(render(baseOpts({ properties: [p] })))
     expect(text).toContain(money('$', 4500))
-    // і плитка, і «Разом на місяць» — 4 500; жодної «150 / міс».
-    expect(text).not.toContain(money('$', 150))
+    // Добова ставка законно стоїть зі СВОЄЮ одиницею («$150/добу»), а будь-де
+    // інде $150 означав би, що доба потрапила в місячну суму (плитку, «Разом»).
+    const daily = `${money('$', 150)}/добу`
+    expect(text).toContain(daily)
+    expect(text.split(daily).join('')).not.toContain(money('$', 150))
   })
 
   it('обʼєкт на продаж: ціна є, секції «ОРЕНДА» з прочерками немає', () => {
@@ -356,3 +361,89 @@ describe('generatePDF: наскрізно', () => {
     } finally { unstub() }
   })
 })
+
+describe('PDF: кодування, формат і мова (обидві)', () => {
+  it('КОЖЕН рядок набрано вбудованим Roboto — стандартні шрифти jsPDF кирилиці й ₴ не мають', async () => {
+    // Helvetica/Times у jsPDF — WinAnsi без вбудовування: кирилиця, «ʼ», «₴» там
+    // стають сміттям. Документ має їх у переліку шрифтів (так робить jsPDF), але
+    // жоден рядок не мусить ними друкуватись.
+    for (const lang of ['uk', 'en'] as const) {
+      await loadLang(lang)
+      const r = render(baseOpts({ cur: '₴', showContacts: true }))
+      expect(r.texts.length).toBeGreaterThan(40)
+      expect([...new Set(r.fonts)], lang).toEqual(['Roboto'])
+      const raw = new TextDecoder('latin1').decode(r.doc.output('arraybuffer'))
+      expect(raw, 'шрифт без ToUnicode — текст не копіюється й не шукається').toContain('/ToUnicode')
+    }
+  })
+
+  it('ставка всюди з валютою й одиницею, однаково в таблиці й на картці', async () => {
+    for (const lang of ['uk', 'en'] as const) {
+      await loadLang(lang)
+      const per = makeProp(1, { rent_type: 'per_m2', rent_rate: 18, area_total: 100, status: 'occupied' })
+      const fix = makeProp(2, { rent_type: 'fixed', rent_rate: 25000, status: 'free' })
+      const text = printed(render(baseOpts({ properties: [per, fix] })))
+      const m2 = lang === 'en' ? 'm²' : 'м²'
+      const mo = lang === 'en' ? 'mo' : 'міс'
+      // Таблиця і картка — той самий рядок, двічі.
+      expect(text.split(`${money('$', 18)}/${m2}`).length - 1, lang).toBeGreaterThanOrEqual(2)
+      expect(text.split(`${money('$', 25000)}/${mo}`).length - 1, lang).toBeGreaterThanOrEqual(2)
+      expect(text, 'старий вигляд «18 $/м²»').not.toContain(`18 $/${m2}`)
+    }
+  })
+
+  it('без експлуатаційних немає «Разом (оренда + експлуатаційні)» — сума вже стоїть як «Оренда на місяць»', async () => {
+    const fix = makeProp(1, { rent_type: 'fixed', rent_rate: 25000, utilities_rate: null, status: 'free' })
+    const withU = makeProp(2, { rent_type: 'per_m2', rent_rate: 18, area_total: 100, utilities_rate: 2.5, status: 'occupied' })
+    const a = printed(render(baseOpts({ properties: [fix] })))
+    const b = printed(render(baseOpts({ properties: [withU] })))
+    expect(a).not.toContain('Разом на місяць (оренда + експлуатаційні)')
+    expect(a).toMatch(/оренда на місяць/i)
+    expect(b).toContain('Разом на місяць (оренда + експлуатаційні)')
+    expect(b).toContain(money('$', 2050)) // 100 × 18 + 100 × 2.5
+  })
+
+  it('дата на картці підписана й у форматі дат договору; англійською не «9/1/2025»', async () => {
+    const p = makeProp(1, { status: 'occupied', lease_start_date: '2025-01-01', lease_end_date: '2026-06-30' })
+    const uk = printed(render(baseOpts({ properties: [p] })))
+    await loadLang('en')
+    const en = printed(render(baseOpts({ properties: [p] })))
+    expect(uk).toMatch(/Оновлено \d{2}\.\d{2}\.\d{4}/)
+    expect(en).toMatch(/Updated \d{4}-\d{2}-\d{2}/)
+    expect(en).toContain('2025-01-01 – 2026-06-30')
+    expect(en).not.toMatch(/\b\d{1,2}\/\d{1,2}\/\d{4}\b/)
+  })
+
+  it('поверх — значенням, без повтору підпису; паркінг — «Так/Ні»', async () => {
+    const p = makeProp(1, { floor: 'МП', has_parking: false })
+    const uk = printed(render(baseOpts({ properties: [p] })))
+    expect(uk).not.toContain('МП поверх')
+    expect(uk).toContain('МП')
+    expect(uk).toContain('Ні')
+    await loadLang('en')
+    const en = printed(render(baseOpts({ properties: [makeProp(1, { floor: '5', has_parking: false })] })))
+    expect(en).not.toMatch(/floor 5/i)
+    expect(en).toContain('No')
+    expect(en).not.toContain('None')
+  })
+
+  it('паркінг: ставка експлуатаційних — пласка сума, без «/м²»', () => {
+    const p = makeProp(1, { rent_type: 'fixed', rent_rate: 1000, utilities_rate: 30, status: 'occupied' })
+    const park = printed(render(baseOpts({ db: makeDb({ type: 'parking' }), properties: [p] })))
+    expect(park).not.toContain(`${money('$', 30)}/м²`)
+    expect(park).toContain(`${money('$', 30)}/міс`)
+  })
+
+  it('англійський документ — без жодного неперекладеного підпису', async () => {
+    await loadLang('en')
+    // Дані латиницею, тож кирилиця в тексті = неперекладений інтерфейс.
+    const props = makeProps().map((p, i) => ({
+      ...p, name: `Unit ${i + 1}`, address: 'Main St', description: 'Nice', tenant_name: p.tenant_name ? 'Acme LLC' : null,
+    }))
+    const text = printed(render(baseOpts({
+      db: makeDb({ name: 'Rubin BC', address: 'Main St' }), properties: props, showContacts: true, ownerName: 'Mykola K.',
+    })))
+    expect(text.match(/[\u0400-\u04FF]+/g) ?? []).toEqual([])
+  })
+})
+

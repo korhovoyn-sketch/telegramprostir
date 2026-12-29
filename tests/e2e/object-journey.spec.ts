@@ -83,7 +83,7 @@ test('зайнятий офіс: КОЖНЕ поле форми лягає в з
   })
 
   // 2. Той самий рядок — на екрані обʼєкта, без втрат.
-  await expect(page.getByPlaceholder('Пошук обʼєкту...')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByPlaceholder('Пошук обʼєкта...')).toBeVisible({ timeout: 15_000 })
   await page.locator('.obj-card', { hasText: 'Офіс 777' }).locator('.obj-t').click()
   const card = page.locator('.ps-card')
   await expect(card).toBeVisible({ timeout: 15_000 })
@@ -121,7 +121,7 @@ test('продаж: ціна лягає в запис, а орендар і до
     tenant_name: null, lease_start_date: null, lease_end_date: null,
   })
 
-  await expect(page.getByPlaceholder('Пошук обʼєкту...')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByPlaceholder('Пошук обʼєкта...')).toBeVisible({ timeout: 15_000 })
   await page.locator('.obj-card', { hasText: 'Офіс 888' }).locator('.obj-t').click()
   await expect(page.locator('.ps-price')).toHaveText(new RegExp(`\\$250${N}000`), { timeout: 15_000 })
   await expect(page.locator('.ps-card')).not.toContainText('Залишок від зайнятого')
@@ -195,7 +195,7 @@ test('опис: абзаци й довге посилання доходять �
   await expect.poll(() => sent.length, { timeout: 15_000 }).toBe(1)
   expect(sent[0].description, 'пробіли на краях обрізано, переноси всередині — ні').toBe(text)
 
-  await expect(page.getByPlaceholder('Пошук обʼєкту...')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByPlaceholder('Пошук обʼєкта...')).toBeVisible({ timeout: 15_000 })
   await page.locator('.obj-card', { hasText: 'Офіс 888' }).locator('.obj-t').click()
   const d = page.locator('.descr-t')
   await expect(d).toBeVisible({ timeout: 15_000 })

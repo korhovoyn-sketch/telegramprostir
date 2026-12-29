@@ -1,10 +1,11 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { IconX, IconDownload, IconExternalLink, IconFile, IconAlertTriangle } from '@/components/Icons'
 import { Photo } from '@/components/ui/Photo'
 import { tr } from '@/lib/i18n'
+import { downloadViaTelegram } from '@/lib/telegram'
 
 interface FilePreviewModalProps {
   url: string
@@ -28,6 +29,15 @@ export default function FilePreviewModal({ url, mime, name, onClose }: FilePrevi
     }
   }, [])
 
+  // Фокус — у діалог (на «Закрити») і назад на опенер: інакше Tab і читалка
+  // лишались на екрані ПІД переглядачем, тобто на кнопках, яких не видно.
+  const closeRef = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null
+    closeRef.current?.focus({ preventScroll: true })
+    return () => { opener?.focus?.({ preventScroll: true }) }
+  }, [])
+
   useEffect(() => {
     function onKey(e: KeyboardEvent) { if (e.key === 'Escape') onClose() }
     document.addEventListener('keydown', onKey)
@@ -48,28 +58,7 @@ export default function FilePreviewModal({ url, mime, name, onClose }: FilePrevi
   }
 
   function handleDownload() {
-    try {
-      const tg = window.Telegram?.WebApp
-      const tgExt = tg as unknown as {
-        isVersionAtLeast?: (v: string) => boolean
-        // downloadFile added in Bot API 8.0 (not 7.10 as older drafts suggested)
-        downloadFile?: (p: { url: string; file_name: string }, callback?: (success: boolean) => void) => void
-      }
-      if (tgExt.isVersionAtLeast?.('8.0') && tgExt.downloadFile) {
-        tgExt.downloadFile({ url, file_name: name }, (success) => {
-          if (!success) {
-            // User cancelled or download failed — fall back to openLink
-            tg?.openLink?.(url)
-          }
-        })
-      } else if (tg?.openLink) {
-        tg.openLink(url)
-      } else {
-        window.open(url, '_blank', 'noopener')
-      }
-    } catch {
-      window.open(url, '_blank', 'noopener')
-    }
+    downloadViaTelegram(url, name)
   }
 
   // Button style reused for top-bar icon buttons — 44×44 minimum touch target (Apple HIG)
@@ -99,14 +88,17 @@ export default function FilePreviewModal({ url, mime, name, onClose }: FilePrevi
         animation: 'fpmSlideUp .22s cubic-bezier(.16,1,.3,1) both',
       }}
       onClick={e => e.stopPropagation()}
+      role="dialog"
+      aria-modal="true"
+      aria-label={name}
     >
       {/* Top bar */}
       <div style={{
         display: 'flex', alignItems: 'center', gap: 'var(--g2-5)', flexShrink: 0,
-        padding: 'calc(12px + env(safe-area-inset-top, 0px)) 12px 12px',
+        padding: 'calc(var(--g3) + var(--safe-top)) var(--g3) var(--g3)',
         background: 'linear-gradient(to bottom, rgba(0,0,0,.9), transparent)',
       }}>
-        <button onClick={onClose} aria-label={tr('Закрити')} style={iconBtnStyle}>
+        <button ref={closeRef} onClick={onClose} aria-label={tr('Закрити')} style={iconBtnStyle}>
           <IconX size={20} />
         </button>
         <div style={{
@@ -152,7 +144,7 @@ export default function FilePreviewModal({ url, mime, name, onClose }: FilePrevi
           onClick={onClose}
           style={{
             flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center',
-            padding: '24px 24px calc(24px + env(safe-area-inset-bottom, 0px))',
+            padding: 'var(--g6) var(--g6) calc(var(--g6) + var(--safe-bottom))',
             cursor: 'default',
           }}
         >
@@ -163,13 +155,13 @@ export default function FilePreviewModal({ url, mime, name, onClose }: FilePrevi
               background: 'var(--glass-2)',
               backdropFilter: 'blur(20px)',
               WebkitBackdropFilter: 'blur(20px)',
-              borderRadius: 20, padding: '28px var(--g6)',
+              borderRadius: 'var(--r-lg)', padding: '28px var(--g6)',
               border: '.5px solid rgba(255,255,255,.15)',
               display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'var(--g4)',
             }}
           >
             <div style={{
-              width: 64, height: 64, borderRadius: 16,
+              width: 64, height: 64, borderRadius: 'var(--r-md)',
               background: isPdf ? 'var(--file-pdf-bg)' : 'var(--info-bg)',
               border: `.5px solid ${isPdf ? 'var(--file-pdf-bd)' : 'var(--info-bd)'}`,
               display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -193,7 +185,7 @@ export default function FilePreviewModal({ url, mime, name, onClose }: FilePrevi
                 onClick={handleOpen}
                 style={{
                   display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 'var(--g2)',
-                  width: '100%', padding: '14px var(--g5)', borderRadius: 14,
+                  width: '100%', padding: '14px var(--g5)', borderRadius: 'var(--r-pill)',
                   background: 'linear-gradient(135deg,rgba(122,179,255,.25),rgba(167,139,250,.25))',
                   border: '.5px solid rgba(122,179,255,.4)',
                   color: 'var(--info)', fontSize: 'var(--fs-sub)', fontWeight: 'var(--fw-semi)', cursor: 'pointer',
@@ -207,7 +199,7 @@ export default function FilePreviewModal({ url, mime, name, onClose }: FilePrevi
                 onClick={handleDownload}
                 style={{
                   display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 'var(--g2)',
-                  width: '100%', padding: '13px var(--g5)', borderRadius: 14,
+                  width: '100%', padding: '13px var(--g5)', borderRadius: 'var(--r-pill)',
                   background: 'var(--glass-0)',
                   border: '.5px solid rgba(255,255,255,.18)',
                   color: 'var(--t2)', fontSize: 'var(--fs-note)', fontWeight: 'var(--fw-med)', cursor: 'pointer',

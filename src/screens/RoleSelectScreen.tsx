@@ -6,6 +6,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { IconBuildingSkyscraper, IconUser, IconCheck } from '@/components/Icons'
 import type { UserRole } from '@/types'
 import { tr } from '@/lib/i18n'
+import { onActivateKey } from '@/lib/pressable'
 
 export default function RoleSelectScreen() {
   const [role, setRole] = useState<UserRole | null>(null)
@@ -50,7 +51,10 @@ export default function RoleSelectScreen() {
         </div>
       </div>
 
-      <div className="col-read" style={{ padding: '16px var(--g3) 0' }}>
+      {/* Радіогрупа: ПЕРШИЙ екран нового користувача, і з компʼютера без миші
+          (Telegram Desktop) роль доти не вибиралась узагалі — картки були
+          клікабельними <div> без ролі й фокуса. */}
+      <div className="col-read" role="radiogroup" aria-label={tr('Роль')} style={{ padding: '16px var(--g3) 0' }}>
         {/* Owner card */}
         <div
           className={`glass${role === 'owner' ? '-d' : '-s'}`}
@@ -64,7 +68,11 @@ export default function RoleSelectScreen() {
             boxShadow: role === 'owner' ? '0 0 0 2px rgba(34,158,217,.18) inset' : undefined,
             transition: 'background .18s var(--ease), border-color .18s var(--ease), box-shadow .18s var(--ease)',
           }}
+          role="radio"
+          aria-checked={role === 'owner'}
+          tabIndex={0}
           onClick={() => setRole('owner')}
+          onKeyDown={onActivateKey(() => setRole('owner'))}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 'var(--g4)' }}>
             <div style={{
@@ -94,7 +102,7 @@ export default function RoleSelectScreen() {
             )}
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--g1-5)' }}>
-            {[tr('Створюй бази і обʼєкти'), tr('Ділись QR з ріелторами'), tr('Переглядай аналітику')].map((f) => (
+            {[tr('Створюй бази і обʼєкти'), tr('Ділись QR з рієлторами'), tr('Переглядай аналітику')].map((f) => (
               <div key={f} style={{ display: 'flex', alignItems: 'center', gap: 'var(--g2)', fontSize: 'var(--fs-foot)', color: 'var(--t2)' }}>
                 <IconCheck size={14} color="var(--ok)" />
                 {f}
@@ -115,7 +123,11 @@ export default function RoleSelectScreen() {
             boxShadow: role === 'realtor' ? '0 0 0 2px rgba(255,80,180,.14) inset' : undefined,
             transition: 'background .18s var(--ease), border-color .18s var(--ease), box-shadow .18s var(--ease)',
           }}
+          role="radio"
+          aria-checked={role === 'realtor'}
+          tabIndex={0}
           onClick={() => setRole('realtor')}
+          onKeyDown={onActivateKey(() => setRole('realtor'))}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 'var(--g4)' }}>
             <div style={{
@@ -132,7 +144,7 @@ export default function RoleSelectScreen() {
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontSize: 'var(--fs-head)', fontWeight: 'var(--fw-bold)', color: 'var(--t1)', letterSpacing: '-.01em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {tr('Ріелтор')}
+                {tr('Рієлтор')}
               </div>
               <div style={{ fontSize: 'var(--fs-cap1)', color: 'var(--t3)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {tr('Я працюю з клієнтами')}

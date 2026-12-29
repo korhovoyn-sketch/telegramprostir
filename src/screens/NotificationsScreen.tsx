@@ -16,6 +16,11 @@ import { offlineGuard } from '@/lib/offline'
 import { formatDate, daysSince, pluralUk, objectsWord, formatLeaseDate, formatPrice } from '@/lib/utils'
 import type { Notification } from '@/types'
 import { tr } from '@/lib/i18n'
+import { onActivateKey } from '@/lib/pressable'
+
+const notifOpensProperty = (n: { type: string; data?: unknown }) =>
+  (n.type === 'rent_reminder' || n.type === 'lease_reminder' || n.type === 'view' || n.type === 'favorite')
+  && !!(n.data as Record<string, string> | null)?.property_id
 
 // Вкладки описують ЛИШЕ те, що застосунок реально вміє створювати.
 //
@@ -164,7 +169,7 @@ export default function NotificationsScreen() {
 
       <div className="body">
         {/* Tabs */}
-        <div className="notif-tabs">
+        <div className="notif-tabs" role="tablist">
           {([
             { id: 'all', label: tr('Всі{0}', unreadCount > 0 ? ` (${unreadCount})` : '') },
             { id: 'lease', label: tr('Договори{0}', leaseAlerts.length > 0 ? ` (${leaseAlerts.length})` : '') },
@@ -173,7 +178,11 @@ export default function NotificationsScreen() {
             <div
               key={t.id}
               className={`notif-tab ${tab === t.id ? 'on' : ''}`}
+              role="tab"
+              aria-selected={tab === t.id}
+              tabIndex={0}
               onClick={() => { hapticSelection(); setTab(t.id) }}
+              onKeyDown={onActivateKey(() => setTab(t.id))}
             >
               {t.label}
             </div>
@@ -310,7 +319,9 @@ export default function NotificationsScreen() {
                   <div
                     key={n.id}
                     className={`notif-i ${!n.is_read ? 'unread' : ''}`}
-                    style={{ cursor: (n.type === 'rent_reminder' || n.type === 'lease_reminder' || n.type === 'view' || n.type === 'favorite') && (n.data as Record<string, string> | null)?.property_id ? 'pointer' : undefined }}
+                    // Дія — лише коли сповіщення веде до обʼєкта; тоді воно й фокус
+                    // (кнопка видалення всередині не дає зробити його <button>).
+                    {...(notifOpensProperty(n) ? { role: 'button', tabIndex: 0, onKeyDown: onActivateKey(() => handleNotifTap(n)) } : {})}
                     onClick={() => handleNotifTap(n)}
                   >
                     <div className="notif-ic glass-s">

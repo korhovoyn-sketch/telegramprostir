@@ -49,6 +49,7 @@ export default function QRScannerScreen() {
   const [scanning, setScanning] = useState(false)
   const [manualToken, setManualToken] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const canSubmit = !submitting && manualToken.trim().length > 0
 
   async function subscribeByToken(token: string) {
     if (!user) return
@@ -71,7 +72,7 @@ export default function QRScannerScreen() {
       return
     }
     if (row.error === 'own_db' && row.db_id) {
-      showToast({ type: 'info', title: tr('Це ваша база'), subtitle: tr('QR-код для ріелторів — не для власника') })
+      showToast({ type: 'info', title: tr('Це ваша база'), subtitle: tr('QR-код для рієлторів — не для власника') })
       navigate('db-objects', { dbId: row.db_id })
       return
     }
@@ -130,7 +131,10 @@ export default function QRScannerScreen() {
   }
 
   return (
-    <div className="scr" style={{ background: '#000' }}>
+    // Фон рієлторського флоу, як у дашборда, звідки сюди приходять. Був суцільний
+    // #000 — єдиний екран поза картою фонів (камера тут не вбудована: сканує
+    // нативний попап Telegram, тож «видошукача» під чорне тло немає).
+    <div className="scr bg-cyan">
       <Header title={tr('Сканер QR')} backLabel={tr('Назад')} />
 
       <div className="col-read" onFocusCapture={scrollFocusedIntoView} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '0 var(--g8)', gap: 'var(--g6)' }}>
@@ -190,7 +194,7 @@ export default function QRScannerScreen() {
 
         {/* Manual input — accepts URL, db_ prefix, or raw token */}
         <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 'var(--g2-5)' }}>
-          <div style={{ color: 'var(--t3)', fontSize: 'var(--fs-cap1)', textAlign: 'center' }}>{tr('або вставте посилання / токен')}</div>
+          <div style={{ color: 'var(--t2)', fontSize: 'var(--fs-cap1)', textAlign: 'center' }}>{tr('або вставте посилання / токен')}</div>
           <div style={{ display: 'flex', gap: 'var(--g2)' }}>
             <input
               aria-label={tr('Код запрошення')}
@@ -227,17 +231,20 @@ export default function QRScannerScreen() {
             />
             <button
               onClick={handleManualSubmit}
-              disabled={submitting || !manualToken.trim()}
+              disabled={!canSubmit}
               style={{
                 height: 44,
                 paddingInline: 'var(--g4)',
-                borderRadius: 12,
-                background: submitting ? 'rgba(167,139,250,.3)' : 'rgba(167,139,250,.85)',
+                borderRadius: 'var(--r-sm)',
+                // Неактивна (порожнє поле) мусить ВИГЛЯДАТИ неактивною — кольором,
+                // не opacity. Доти порожнє поле вимикало кнопку, а заливка й
+                // «рука» лишались ті самі: тап не робив нічого без жодного натяку.
+                background: canSubmit ? 'rgba(167,139,250,.85)' : 'var(--glass-off)',
                 border: 'none',
-                color: 'var(--t1)',
+                color: canSubmit ? 'var(--t1)' : 'var(--t4)',
                 fontWeight: 'var(--fw-semi)',
                 fontSize: 'var(--fs-note)',
-                cursor: submitting ? 'default' : 'pointer',
+                cursor: canSubmit ? 'pointer' : 'default',
                 whiteSpace: 'nowrap',
               }}
             >

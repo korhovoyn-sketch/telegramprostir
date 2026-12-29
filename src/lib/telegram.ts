@@ -178,3 +178,30 @@ export function openTelegramShare(url: string, text?: string): void {
 export function sharePublicUrl(type: 'prop' | 'db' | 'col', token: string, text?: string): void {
   openTelegramShare(buildPublicUrl(type, token), text)
 }
+
+interface TgDownload {
+  isVersionAtLeast?: (v: string) => boolean
+  downloadFile?: (p: { url: string; file_name: string }, cb?: (ok: boolean) => void) => void
+  openLink?: (url: string) => void
+}
+
+/** Завантажити файл: нативно (Bot API 8.0+), інакше відкрити посилання.
+ *  Єдине місце для цього: галерея перевіряла версію 7.10, а `downloadFile`
+ *  зʼявився лише у 8.0 — на клієнтах 7.10–7.x `downloadFile?.()` мовчки не
+ *  робив нічого. Тому вирішує НАЯВНІСТЬ методу, а не лише номер версії; відмову
+ *  чи збій нативного завантаження доганяє `openLink`. */
+export function downloadViaTelegram(url: string, fileName: string): void {
+  const tg = (typeof window !== 'undefined' ? window.Telegram?.WebApp : undefined) as TgDownload | undefined
+  const openFallback = () => {
+    if (tg?.openLink) tg.openLink(url)
+    // noopener: без нього нова вкладка отримує window.opener (reverse tabnabbing)
+    else window.open(url, '_blank', 'noopener')
+  }
+  try {
+    if (typeof tg?.downloadFile === 'function' && tg.isVersionAtLeast?.('8.0')) {
+      tg.downloadFile({ url, file_name: fileName }, (ok) => { if (!ok) openFallback() })
+      return
+    }
+  } catch { /* старий клієнт кидає на невідомому методі — нижче запасний шлях */ }
+  openFallback()
+}

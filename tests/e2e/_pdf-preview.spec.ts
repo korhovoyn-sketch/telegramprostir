@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { setupApp, DEFAULT_USER, jsonRoute, skipCoachmarks } from './helpers/harness'
+import { EN } from '../../src/lib/dict-en'
 import fs from 'node:fs'
 import path from 'node:path'
 
@@ -76,6 +77,36 @@ const PROPS = [
 ]
 
 /**
+ * АНГЛІЙСЬКИЙ РЕЖИМ (`PDF_LANG=en`): інтерфейс англійською, і ДАНІ теж
+ * англійські — тоді будь-яка кирилиця в документі означає НЕПЕРЕКЛАДЕНИЙ
+ * інтерфейс, а не назву обʼєкта. Файли отримують префікс `en-`.
+ */
+const LANG_EN = process.env.PDF_LANG === 'en'
+const DATA_EN: Record<string, string> = {
+  'БЦ Рубін': 'Rubin Business Center', 'вул. Хрещатик, 1, Київ': '1 Khreshchatyk St, Kyiv',
+  'Офіс 101, 5 поверх': 'Office 101, floor 5', 'Приміщення 2': 'Unit 2', 'Торгове приміщення 3': 'Retail unit 3',
+  'Світлий кутовий офіс із панорамними вікнами на дві сторони. Свіжий ремонт, окремий вхід, кухня-зона на 8 осіб.':
+    'Bright corner office with panoramic windows on two sides. Fresh renovation, separate entrance, kitchen for 8.',
+  'вул. Хрещатик, 1, 5 поверх': '1 Khreshchatyk St, floor 5', 'ТОВ «Ромашка»': 'Romashka LLC',
+  'Окрема будівля з власним двором і вітриною на першу лінію.': 'Standalone building with its own yard and a street-front window.',
+  'просп. Перемоги, 40': '40 Peremohy Ave', 'Микола': 'Mykola',
+}
+const localize = <T,>(v: T): T => {
+  if (!LANG_EN) return v
+  if (typeof v === 'string') return (DATA_EN[v] ?? v) as T
+  if (Array.isArray(v)) return v.map(localize) as T
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, localize(x)])) as T
+  return v
+}
+const DB_L = localize(DB)
+const PROPS_L = localize(PROPS)
+const USER_L = { ...localize(USER), language_code: LANG_EN ? 'en' : 'uk' }
+/** Підпис інтерфейсу тією мовою, якою зараз іде прогін. */
+const T = (uk: string) => (LANG_EN ? (EN as Record<string, string>)[uk] ?? uk : uk)
+const TR = (re: RegExp, uk: string) => (LANG_EN ? new RegExp(T(uk)) : re)
+const PREFIX = LANG_EN ? 'en-' : ''
+
+/**
  * Справжній PNG-прямокутник замість фото.
  *
  * SVG тут НЕ годиться, і це не дрібниця: jsPDF векторів не декодує взагалі —
@@ -121,13 +152,14 @@ function zlibDeflate(buf: Buffer): Buffer {
 }
 
 async function setup(page: Page) {
-  await setupApp(page, { user: USER })
+  await setupApp(page, { user: USER_L })
   await skipCoachmarks(page)
+  if (LANG_EN) await page.addInitScript(() => localStorage.setItem('ps_lang', 'en'))
   await page.route('**/rest/v1/databases**', (r) =>
-    jsonRoute(r, (r.request().headers()['accept'] ?? '').includes('object') ? DB : [DB]))
-  await page.route('**/rest/v1/properties**', (r) => jsonRoute(r, PROPS))
+    jsonRoute(r, (r.request().headers()['accept'] ?? '').includes('object') ? DB_L : [DB_L]))
+  await page.route('**/rest/v1/properties**', (r) => jsonRoute(r, PROPS_L))
   await page.route('**/rest/v1/users**', (r) =>
-    jsonRoute(r, (r.request().headers()['accept'] ?? '').includes('object') ? USER : [USER]))
+    jsonRoute(r, (r.request().headers()['accept'] ?? '').includes('object') ? USER_L : [USER_L]))
   for (const t of ['db_members', 'rent_payments', 'rent_payment_records', 'property_views',
                    'property_folders', 'guest_links', 'notifications', 'property_files']) {
     await page.route(`**/rest/v1/${t}**`, (r) => jsonRoute(r, []))
@@ -175,22 +207,22 @@ for (const v of VARIANTS) for (const theme of v.themes) {
     // Дата на обкладинці PDF — `new Date()`; заморожений час робить документ відтворюваним.
     await page.clock.setFixedTime(new Date('2026-12-02T10:00:00Z'))
     await page.goto('/')
-    await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
-    await page.getByText('БЦ Рубін').first().click()
-    await expect(page.getByText(/Всі \(/)).toBeVisible({ timeout: 15_000 })
-    await page.getByLabel('Меню бази').click()
+    await expect(page.getByText(T('Мої бази'))).toBeVisible({ timeout: 20_000 })
+    await page.getByText(DB_L.name).first().click()
+    await expect(page.getByText(LANG_EN ? /All \(/ : /Всі \(/)).toBeVisible({ timeout: 15_000 })
+    await page.getByLabel(T('Меню бази')).click()
     await page.waitForTimeout(420)
-    await page.getByText('Експорт', { exact: true }).click()
-    await page.getByText(theme, { exact: true }).click()
-    if (v.onlyFree) await page.locator('.fr', { hasText: 'Тільки вільні обʼєкти' }).getByRole('switch').click()
-    if (!v.contacts) await page.locator('.fr', { hasText: 'Контакти власника' }).getByRole('switch').click()
-    await page.getByRole('button', { name: /Завантажити PDF/ }).click()
-    await expect(page.getByText(/PDF збережено/)).toBeVisible({ timeout: 40_000 })
+    await page.getByText(T('Експорт'), { exact: true }).click()
+    await page.getByText(T(theme), { exact: true }).click()
+    if (v.onlyFree) await page.locator('.fr', { hasText: T('Тільки вільні обʼєкти') }).getByRole('switch').click()
+    if (!v.contacts) await page.locator('.fr', { hasText: T('Контакти власника') }).getByRole('switch').click()
+    await page.getByRole('button', { name: TR(/Завантажити PDF/, 'Завантажити PDF') }).click()
+    await expect(page.getByText(TR(/PDF збережено/, 'PDF збережено'))).toBeVisible({ timeout: 40_000 })
 
     const b64 = await page.evaluate(() => (window as unknown as { __pdf?: string }).__pdf)
     expect(b64, 'PDF не дійшов до share').toBeTruthy()
     fs.mkdirSync(OUT, { recursive: true })
-    const file = path.join(OUT, `${theme}${v.suffix}.pdf`)
+    const file = path.join(OUT, `${PREFIX}${theme}${v.suffix}.pdf`)
     fs.writeFileSync(file, Buffer.from(b64!, 'base64'))
     console.log(`PDF: ${file} (${(fs.statSync(file).size / 1024).toFixed(0)} КБ)`)
 
@@ -255,19 +287,19 @@ for (const f of [
     await setup(page)
     await page.clock.setFixedTime(new Date('2026-12-02T10:00:00Z'))
     await page.goto('/')
-    await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
-    await page.getByText('БЦ Рубін').first().click()
-    await expect(page.getByText(/Всі \(/)).toBeVisible({ timeout: 15_000 })
-    await page.getByLabel('Меню бази').click()
+    await expect(page.getByText(T('Мої бази'))).toBeVisible({ timeout: 20_000 })
+    await page.getByText(DB_L.name).first().click()
+    await expect(page.getByText(LANG_EN ? /All \(/ : /Всі \(/)).toBeVisible({ timeout: 15_000 })
+    await page.getByLabel(T('Меню бази')).click()
     await page.waitForTimeout(420)
-    await page.getByText('Експорт', { exact: true }).click()
-    await page.getByText(f.label, { exact: true }).click()
-    await page.getByRole('button', { name: f.button }).click()
-    await expect(page.getByText(f.toast)).toBeVisible({ timeout: 40_000 })
+    await page.getByText(T('Експорт'), { exact: true }).click()
+    await page.getByText(T(f.label), { exact: true }).click()
+    await page.getByRole('button', { name: LANG_EN ? new RegExp(T(f.button.source)) : f.button }).click()
+    await expect(page.getByText(LANG_EN ? new RegExp(T(f.toast.source)) : f.toast)).toBeVisible({ timeout: 40_000 })
     const b64 = await page.evaluate(() => (window as unknown as { __pdf?: string }).__pdf)
     expect(b64, 'файл не дійшов до share').toBeTruthy()
     fs.mkdirSync(OUT, { recursive: true })
-    const file = path.join(OUT, `export.${f.ext}`)
+    const file = path.join(OUT, `${PREFIX}export.${f.ext}`)
     fs.writeFileSync(file, Buffer.from(b64!, 'base64'))
     console.log(`${f.name}: ${file} (${fs.statSync(file).size} Б)`)
   })

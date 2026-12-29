@@ -210,6 +210,12 @@ const FROZEN: Record<string, number> = {
   'profile-setup': 1,
   'delete-account': 0,
   'feedback': 0,
+  // Кроки 12/2026 (екрани, яких до того не міряв ніхто). Значення — заміряні,
+  // ПЕРЕВІРИТИ НА CI: контраст залежить від збірки Chromium.
+  'property-files': 0,
+  'file-preview': 0,
+  'error-boundary': 0,
+  'owner-empty-state': 0,
 }
 
 /**
@@ -220,6 +226,8 @@ const FROZEN: Record<string, number> = {
  */
 const MIN_ROWS_DEFAULT = 6
 const MIN_ROWS: Record<string, number> = {
+  // Екран збою: заголовок, пояснення, кнопка — більше тексту там немає.
+  'error-boundary': 3,
   // Хедер + підзаголовок + підпис поля + кнопка = 5. Плейсхолдер текстовим
   // вузлом не є, тож більше тут і не буде: екран — одне поле й одна дія.
   'create-invite': 5,

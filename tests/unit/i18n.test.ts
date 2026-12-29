@@ -59,7 +59,7 @@ describe('двомовність', () => {
     const forbidden: [RegExp, string][] = [
       [/\bobjects?\b/i, 'обʼєкт — це unit, не object'],
       [/\bbillable\b/i, 'розрахункова площа — rentable, не billable'],
-      [/\brealtors?\b/i, 'ріелтор — agent'],
+      [/\brealtors?\b/i, 'рієлтор — agent'],
       [/\brefresh (the )?link\b/i, 'ротація посилання — reset, не refresh (refresh — це оновити сторінку)'],
       [/\blet out\b|\bunit let\b|\bno let units\b|\bcould not let\b/i, 'здати в оренду — rent out'],
     ]

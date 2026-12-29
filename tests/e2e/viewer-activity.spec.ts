@@ -17,9 +17,9 @@ const DB_ID = '10000000-0000-0000-0000-000000000001'
 
 const VIEWS = [
   // Рієлтор: дві РІЗНІ картки + одне відкриття бази.
-  { property_id: 'p1', db_id: null, viewer_id: 'v-realtor', viewer_name: 'Олена Ріелтор', created_at: NOW },
-  { property_id: 'p2', db_id: null, viewer_id: 'v-realtor', viewer_name: 'Олена Ріелтор', created_at: NOW },
-  { property_id: null, db_id: DB_ID, viewer_id: 'v-realtor', viewer_name: 'Олена Ріелтор', created_at: NOW },
+  { property_id: 'p1', db_id: null, viewer_id: 'v-realtor', viewer_name: 'Олена Рієлтор', created_at: NOW },
+  { property_id: 'p2', db_id: null, viewer_id: 'v-realtor', viewer_name: 'Олена Рієлтор', created_at: NOW },
+  { property_id: null, db_id: DB_ID, viewer_id: 'v-realtor', viewer_name: 'Олена Рієлтор', created_at: NOW },
   // Редактор команди — друга категорія, яку просив власник.
   { property_id: 'p1', db_id: null, viewer_id: 'v-editor', viewer_name: 'Оля Редактор', created_at: NOW },
   // ВЛАСНИК сам: не має зʼявитись у списку жодним рядком.
@@ -53,14 +53,14 @@ test('глядачі згруповані по людині, власні пер
   // Рівно двоє: рієлтор і редактор. Пʼять рядків даних від них — один рядок UI
   // на людину, інакше блок був би стрічкою подій.
   await expect(rows).toHaveCount(2)
-  await expect(page.getByText('Олена Ріелтор')).toBeVisible()
+  await expect(page.getByText('Олена Рієлтор')).toBeVisible()
   await expect(page.getByText('Оля Редактор')).toBeVisible()
 
   // АНТИВАКУУМ: власник у списку не зʼявляється, хоч його рядок у даних Є.
   await expect(page.getByText('Микола', { exact: true })).toHaveCount(0)
 
   // Дві різні картки + одне відкриття бази — не «3 обʼєкти».
-  await expect(page.locator('.notif-i', { hasText: 'Олена Ріелтор' }).locator('.notif-s'))
+  await expect(page.locator('.notif-i', { hasText: 'Олена Рієлтор' }).locator('.notif-s'))
     .toHaveText(/2 обʼєкти · 1 відкриття бази/)
 })
 

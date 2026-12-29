@@ -37,7 +37,7 @@ type NewProperty = Omit<Property, 'id' | 'owner_id' | 'created_at' | 'updated_at
 type Field =
   | 'name' | 'floor' | 'status' | 'tenant_name' | 'landlord_name'
   | 'area_useful' | 'area_total' | 'area_basis' | 'rent_rate' | 'rent_type'
-  | 'utilities_rate' | 'sale_price' | 'address' | 'description'
+  | 'utilities_rate' | 'sale_price' | 'address' | 'description' | 'utilities'
   | 'lease_start_date' | 'lease_end_date' | 'parking_spaces'
 // Межі імпорту — той самий клас дисципліни, що MAX_PHOTOS=20 і MAX_FILES=10.
 const MAX_ROWS = 500
@@ -61,7 +61,7 @@ const FIELDS = (): { id: Field; label: string; aliases: string[] }[] => ([
   { id: 'tenant_name',    label: tr('Орендар'),               aliases: ['орендар', 'tenant', 'арендатор'] },
   { id: 'landlord_name',  label: tr('Орендодавець'),          aliases: ['орендодавець', 'landlord'] },
   { id: 'area_useful',    label: tr('Площа корисна'),         aliases: ['площа корисна (м²)', 'площа корисна', 'корисна площа', 'корисна', 'usable area (m²)', 'usable area', 'usable'] },
-  { id: 'area_total',     label: tr('Площа розрахункова'),    aliases: ['площа розрахункова (м²)', 'площа розрахункова', 'розрахункова площа', 'загальна площа', 'розрахункова', 'billable area (m²)', 'billable area', 'billable'] },
+  { id: 'area_total',     label: tr('Площа розрахункова'),    aliases: ['площа розрахункова (м²)', 'площа розрахункова', 'розрахункова площа', 'загальна площа', 'розрахункова', 'rentable area (m²)', 'rentable area', 'rentable', 'billable area (m²)', 'billable area', 'billable'] },
   { id: 'area_basis',     label: tr('База розрахунку'),       aliases: ['база розрахунку', 'база', 'calculation basis', 'basis'] },
   { id: 'rent_rate',      label: tr('Ставка оренди'),         aliases: ['ставка оренди', 'ставка', 'оренда', 'rent rate', 'rent'] },
   { id: 'rent_type',      label: tr('Тип ставки'),            aliases: ['тип ставки', 'тип оренди', 'rate type'] },
@@ -72,6 +72,10 @@ const FIELDS = (): { id: Field; label: string; aliases: string[] }[] => ([
   { id: 'parking_spaces', label: tr('Місць паркінгу'),        aliases: ['місць паркінгу', 'паркомісць', 'parking spaces', 'spaces'] },
   { id: 'address',        label: tr('Адреса'),                aliases: ['адреса', 'address'] },
   { id: 'description',    label: tr('Опис'),                  aliases: ['опис', 'description', 'примітка'] },
+  // Список послуг. «service charges» — заголовок цієї колонки в англійських
+  // експортах ДО перейменування на «Utilities»: ставка експлуатаційних стоїть у
+  // файлі раніше («Service charge rate») і забирає свій аліас першою.
+  { id: 'utilities',      label: tr('Експлуатаційні послуги'), aliases: ['експлуатаційні послуги', 'послуги', 'utilities', 'service charges'] },
 ])
 
 /**
@@ -85,9 +89,30 @@ const FIELDS = (): { id: Field; label: string; aliases: string[] }[] => ([
  *
  * Значення розпізнаються рівно ті, які пише `propertyRow` (`lib/export/table.ts`).
  */
-const BASIS_ALIAS: Record<string, 'useful' | 'total'> = {
+export const BASIS_ALIAS: Record<string, 'useful' | 'total'> = {
   'корисна': 'useful', 'useful': 'useful', 'usable': 'useful',
   'розрахункова': 'total', 'загальна': 'total', 'total': 'total', 'billable': 'total',
+  // Те, що пише англійський експорт ЗАРАЗ (словник перейшов з «billable» на
+  // «rentable», а аліаси лишились старі — базу рятував лише фолбек `?? 'total'`).
+  'rentable': 'total',
+}
+
+/**
+ * Підпис послуги → id. Експорт пише ПІДПИСИ мовою інтерфейсу, тож файл з
+ * англійського застосунку несе «Water supply», з українського —
+ * «Водопостачання». Доти колонку імпорт ігнорував (`utilities: null`), тобто
+ * круговий рейс мовчки стирав список послуг кожного обʼєкта.
+ */
+const UTILITY_ALIAS: Record<string, string> = {
+  'електропостачання': 'electricity', 'electricity': 'electricity',
+  'водопостачання': 'water', 'water supply': 'water', 'water': 'water',
+  'теплопостачання': 'heating', 'heating': 'heating',
+  'газопостачання': 'gas', 'gas supply': 'gas', 'gas': 'gas',
+  'резервне живлення': 'backup', 'backup power': 'backup', 'backup': 'backup',
+}
+export const parseUtilities = (v: string): string[] | null => {
+  const ids = [...new Set(v.split(/[,;]/).map((x) => UTILITY_ALIAS[x.trim().toLowerCase()]).filter(Boolean))]
+  return ids.length ? ids : null
 }
 
 function parseRentType(raw: string, dbType?: string): 'per_m2' | 'fixed' | 'per_day' {
@@ -103,7 +128,7 @@ function parseRentType(raw: string, dbType?: string): 'per_m2' | 'fixed' | 'per_
   return dbType === 'parking' ? 'fixed' : 'per_m2'
 }
 
-const STATUS_ALIAS: Record<string, PropertyStatus> = {
+export const STATUS_ALIAS: Record<string, PropertyStatus> = {
   'вільно': 'free', 'вільний': 'free', 'free': 'free', 'вакантно': 'free',
   'зайнято': 'occupied', 'зайнятий': 'occupied', 'occupied': 'occupied', 'орендовано': 'occupied',
   'продаж': 'for_sale', 'на продаж': 'for_sale', 'for_sale': 'for_sale', 'продається': 'for_sale',
@@ -129,7 +154,7 @@ const STATUS_ALIAS: Record<string, PropertyStatus> = {
  * місяць ($)» і «Разом на місяць ($)» так і лишаються незіставленими — вони
  * ПОРАХОВАНІ, і зіставляти їх нема з чим.
  */
-function autoMap(headers: string[]): (Field | null)[] {
+export function autoMap(headers: string[]): (Field | null)[] {
   const norm = (v: string) => v.toLowerCase().replace(/\s+/g, ' ').trim()
   const bare = (v: string) => norm(v.replace(/\s*\([^()]*\)\s*$/, ''))
   const used = new Set<Field>()
@@ -263,7 +288,7 @@ export default function ImportObjectsScreen() {
         has_parking: num(val('parking_spaces')) != null && num(val('parking_spaces'))! > 0,
         parking_spaces: Math.round(num(val('parking_spaces')) ?? 0),
         folder_id: null,
-        utilities: null,
+        utilities: parseUtilities(val('utilities')),
         // Дати договору — лише в зайнятого, з тієї ж причини, що й орендар.
         lease_start_date: status === 'occupied' ? (parseDate(val('lease_start_date'))) : null,
         lease_end_date: status === 'occupied' ? (parseDate(val('lease_end_date'))) : null,

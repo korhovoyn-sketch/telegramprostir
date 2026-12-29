@@ -590,8 +590,14 @@ body{
 /* ── LIST ROW ── */
 .list{display:flex;flex-direction:column;gap:var(--g2-5);padding:0 var(--g3)}
 .row{border-radius:var(--r-md);padding:var(--pad-card);display:flex;align-items:center;gap:11px;min-height:var(--row-h);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform var(--dur-xs) ease,filter var(--dur-xs) ease,opacity var(--dur-xs) ease,background var(--dur-sm)}
-@media (hover: hover){.row:hover{background:var(--glass-2)}}
-.row:active{transform:scale(.985)}
+/* Курсор, підсвітка й натиск — ЛИШЕ на рядку, що справді дія (кнопка, посилання,
+   role). Клас `.row` носять і статичні рядки (превʼю підбірки й обʼєкта, превʼю
+   бази в редагуванні): на компʼютері там була «рука», а на телефоні рядок
+   «натискався» анімацією — і нічого не робив. Те саме для `.obj-card`,
+   `.notif-i`, `.view-i`. */
+.row:not(button):not(a):not([role]){cursor:default}
+@media (hover: hover){.row:is(button,a,[role]):hover{background:var(--glass-2)}}
+.row:is(button,a,[role]):active{transform:scale(.985)}
 .row-ic{width:40px;height:40px;border-radius:var(--r-sm);display:flex;align-items:center;justify-content:center;font-size:var(--fs-lead);flex-shrink:0;border:var(--bd);color:#fff}
 .row-mn{flex:1;min-width:0}
 /* Рядок-КНОПКА (клікабельний рядок мусить бути <button>, як .sheet-row).
@@ -809,7 +815,10 @@ input:focus,textarea:focus{outline:none}
 .photo-t,.cmark-bubble,.row-ic,.info-ic,.file-ic,.notif-ic,.tmpl-ph,.util-tag,.info-act,.owner-act,.shared-owner-act,
 .obj-hero-a,.profile-edit,.hdr-av,.owner-av,.profile-av,.view-av,.sort-chip,.range-chip,.tap-v,.toast{border-color:transparent!important}
 
-button:focus-visible,[role="button"]:focus-visible,a:focus-visible,
+/* Неактивна кнопка — не дія, тож і не «рука» (гард `keyboard-reach`). */
+button:disabled{cursor:default}
+button:focus-visible,[role="button"]:focus-visible,[role="radio"]:focus-visible,[role="tab"]:focus-visible,
+[role="checkbox"]:focus-visible,a:focus-visible,
 select:focus-visible,summary:focus-visible{
   outline:2px solid var(--tg-blue-light);outline-offset:2px}
 .seg-b:focus-visible,.fr-seg-b:focus-visible,.notif-tab:focus-visible,
@@ -915,7 +924,8 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
    видимим крізь картку, і це видно на кадрі: верхня картка синя, нижня вже
    бірюзова. */
 .obj-card{background:rgba(6,5,14,.52);border-radius:var(--r-md);overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent;contain:layout paint;transition:transform var(--dur-xs) ease,filter var(--dur-xs) ease,opacity var(--dur-xs) ease}
-.obj-card:active{transform:scale(.985)}
+.obj-card:not(button):not([role]){cursor:default}
+.obj-card:is(button,[role]):active{transform:scale(.985)}
 .obj-hd{padding:13px var(--pad-card) var(--g3);display:flex;justify-content:space-between;align-items:flex-start;gap:var(--g2)}
 /* Card title — Subhead Semibold (same tier as row-t for visual consistency) */
 .obj-t{font-size:var(--fs-sub);font-weight:var(--fw-semi);color:var(--t1);line-height:var(--lh-snug);letter-spacing:-.01em}
@@ -1323,13 +1333,18 @@ button.obj-price:active{transform:scale(.94)}
 .ps-file{display:flex;align-items:center;gap:var(--g2-5);padding:var(--g2-5) var(--g3)}
 .ps-file-n{font-size:var(--fs-foot);font-weight:var(--fw-semi);color:var(--t1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ps-file-s{font-size:var(--fs-cap2);color:var(--t3);margin-top:2px}
-.ps-ib{width:32px;height:32px;border-radius:50%;background:var(--glass-2);border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--t2);flex-shrink:0;transition:transform var(--dur-sm) var(--ease-out)}
+.ps-ib{position:relative;width:32px;height:32px;border-radius:50%;background:var(--glass-2);border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--t2);flex-shrink:0;transition:transform var(--dur-sm) var(--ease-out)}
 .ps-ib:active{transform:scale(.92);transition-duration:var(--dur-xs)}
+/* Кружок лишається 32px, зона дотику — 46 (44 Apple HIG + запас: на раннері 412px 6px давали 43). Сусідні кнопки рядка файлу
+   розсунуто на 4px (разом із gap 10 = 14), щоб розширені зони (по 7px) не перекривались і тап по «оку»
+   не влучав у «видалити». */
+.ps-ib::after{content:'';position:absolute;inset:-7px;border-radius:50%}
+.ps-ib+.ps-ib{margin-left:var(--g1)}
 .ps-ib:disabled{color:var(--t4);cursor:default}
 .ps-empty-files{display:flex;flex-direction:column;align-items:stretch;gap:var(--g1-5);border-radius:var(--r-lg)}
 .ps-empty-files p{margin:0 var(--g1);font-size:var(--fs-cap1);color:var(--t3);line-height:1.4}
 .ps-act-wide{width:100%}
-.ps-link{display:inline-flex;align-items:center;gap:var(--g1);min-height:44px;padding:0 var(--g1);background:none;border:none;color:var(--info);font-family:inherit;font-size:var(--fs-cap1);font-weight:var(--fw-semi);letter-spacing:0;text-transform:none;cursor:pointer}
+.ps-link{display:inline-flex;align-items:center;gap:var(--g1);min-height:44px;padding:0 var(--g1);background:none;border:none;color:var(--info-fg);font-family:inherit;font-size:var(--fs-cap1);font-weight:var(--fw-semi);letter-spacing:0;text-transform:none;cursor:pointer}
 .ps-link:active{transform:scale(.96)}
 .ps-count{font-size:var(--fs-cap2);font-weight:var(--fw-semi);color:var(--t3);background:var(--glass-2);border-radius:var(--r-pill);padding:1px var(--g1-5)}
 .photo-t.ps-tile{border:none;border-radius:var(--r-lg);box-shadow:var(--shadow-float)}
@@ -1447,7 +1462,7 @@ button.obj-price:active{transform:scale(.94)}
 
 /* ── VIEW LIST ── */
 .view-l{margin:0 var(--g3) var(--g3);border-radius:var(--r-md);overflow:hidden}
-.view-i{display:flex;align-items:center;gap:11px;padding:11px var(--pad-card);border-bottom:.5px solid rgba(255,255,255,.08);cursor:pointer}
+.view-i{display:flex;align-items:center;gap:11px;padding:11px var(--pad-card);border-bottom:.5px solid rgba(255,255,255,.08)}
 .view-i:last-child{border:none}
 .view-av{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:var(--fs-note);flex-shrink:0;border:var(--bd);color:#fff}
 .view-mn{flex:1;min-width:0}
@@ -1503,7 +1518,8 @@ button.obj-price:active{transform:scale(.94)}
 .notif-tab.on{background:var(--glass-3);color:var(--t1);box-shadow:var(--shadow-seg-on)}
 /* Date group header — Caption 2 Semibold */
 .notif-l{margin:0 var(--g3) var(--g3);border-radius:var(--r-md);overflow:hidden}
-.notif-i{display:flex;align-items:flex-start;gap:11px;padding:var(--g3) var(--pad-card);border-bottom:.5px solid rgba(255,255,255,.08);position:relative;cursor:pointer;transition:background var(--dur-sm)}
+.notif-i{display:flex;align-items:flex-start;gap:11px;padding:var(--g3) var(--pad-card);border-bottom:.5px solid rgba(255,255,255,.08);position:relative;transition:background var(--dur-sm)}
+.notif-i:is(button,[role]){cursor:pointer}
 .notif-i:last-child{border:none}
 /* Рядок закріпленого блоку — СПРАВЖНЯ <button>: клікабельний <div> недосяжний з
    клавіатури і не оголошується читалкою. Скидаємо UA-стилі кнопки, щоб рядок
@@ -2279,8 +2295,8 @@ svg.ico{overflow:visible}
 .type-card:active{transform:scale(.97)}
 .format-card:active{transform:scale(.97)}
 .hdr-a:active{transform:scale(.92);opacity:0.7}
-.row:active{transform:scale(.99);opacity:0.85;background:var(--glass-3) !important}
-.obj-card:active{transform:scale(.985)}
+.row:is(button,a,[role]):active{transform:scale(.99);opacity:0.85;background:var(--glass-3) !important}
+.obj-card:is(button,[role]):active{transform:scale(.985)}
 .tab:active{transform:scale(.92);opacity:0.75}
 .hdr-back:active{transform:scale(.92)}
 .share-i:active{transform:scale(.93)}
@@ -2293,8 +2309,7 @@ svg.ico{overflow:visible}
 .pro-card:active{transform:scale(.978)}
 .profile-c:active{transform:scale(.982)}
 .tmpl:active{transform:scale(.92)}
-.view-i:active{background:var(--glass-2)}
-.notif-i:active{background:var(--glass-2) !important}
+.notif-i:is(button,[role]):active{background:var(--glass-2) !important}
 
 /* ── Segment selected pop ── */
 .seg-b.on{animation:segPop .22s var(--ease-spr) backwards}
@@ -2349,12 +2364,14 @@ svg.ico{overflow:visible}
    The root has pointer-events:none; each interactive child opts back in.
    This lets clicks reach the spotlighted element beneath the overlay. */
 .cmark-root{position:fixed;inset:0;z-index:var(--z-coach);pointer-events:none}
-.cmark-panel{position:absolute;background:rgba(0,0,0,.72);pointer-events:auto;cursor:pointer}
+/* Панелі — лише зони тапу «закрити»; затемнення малює тінь кільця, тож отвір має форму
+   цілі (коло навколо «+»), а не прямокутник з незатемненими кутами. */
+.cmark-panel{position:absolute;background:transparent;pointer-events:auto;cursor:pointer}
 /* Pulsing glow ring draws the eye to the target element */
 /* Пульс — ПРОЯВ другого шару світіння (`opacity`), а не інтерполяція
    `box-shadow`: та перемальовувала розмите світіння 38px щокадру весь час, поки
    користувач читає підказку. Спокійний стан той самий, що й був. */
-.cmark-ring{position:absolute;border-radius:var(--r-sm);border:1.5px solid rgba(148,214,255,.72);box-shadow:0 0 0 3px rgba(148,214,255,.14),0 0 22px rgba(148,214,255,.38);pointer-events:none}
+.cmark-ring{position:absolute;border-radius:var(--r-sm);border:1.5px solid rgba(148,214,255,.72);box-shadow:0 0 0 3px rgba(148,214,255,.14),0 0 22px rgba(148,214,255,.38),0 0 0 100vmax rgba(0,0,0,.72);pointer-events:none}
 .cmark-ring::after{content:'';position:absolute;inset:-1.5px;border-radius:inherit;box-shadow:0 0 0 6px rgba(148,214,255,.12),0 0 38px rgba(148,214,255,.3);opacity:0;animation:cmarkGlow 2s ease-in-out infinite}
 @keyframes cmarkGlow{50%{opacity:1}}
 /* Tooltip bubble — Liquid Glass dark glass card */
@@ -2782,7 +2799,7 @@ html[data-tg-client='mobile'] body::after { content: none; }
   /* КОЛОНКА ДЛЯ ЕКРАНІВ БЕЗ `.body`. Правило вище бачить лише прямих дітей
      флекс-колонки, а `RoleSelectScreen` і `QRScannerScreen` будують свій
      лейаут просто в `.scr`. Наслідок було видно на кадрі: картки «Власник» /
-     «Ріелтор» — перший екран нового користувача — розтягувались на всю рамку
+     «Рієлтор» — перший екран нового користувача — розтягувались на всю рамку
      з текстом, збитим до лівого краю. Тут `margin-inline` безпечний: ці
      обгортки тримають відступи `padding`-ом, а не інлайновим `margin`. */
   #app-root .col-read { max-width: min(var(--measure), 100% - 2 * var(--g3)); margin-inline: auto; }

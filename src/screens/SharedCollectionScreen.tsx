@@ -252,7 +252,7 @@ export default function SharedCollectionScreen() {
           <div className="empty-state" style={{ paddingTop: 'var(--g8)' }}>
             <div className="empty-ic"><IconBuilding size={32} /></div>
             <div className="empty-h">{tr('Підбірка порожня')}</div>
-            <div className="empty-s">{tr('Ріелтор ще не додав обʼєктів')}</div>
+            <div className="empty-s">{tr('Рієлтор ще не додав обʼєктів')}</div>
           </div>
         ) : (
           <div className="list">

@@ -213,7 +213,7 @@ test('/v?db network failure shows a retryable error, then succeeds on retry', as
   // The retry button is the unambiguous signal it's the retryable branch.
   const retryBtn = page.getByRole('button', { name: /Спробувати ще раз/i })
   await expect(retryBtn).toBeVisible({ timeout: 20_000 })
-  await expect(page.getByText(/Перевір зʼєднання та спробуй ще раз/)).toBeVisible()
+  await expect(page.getByText(/Перевірте зʼєднання та спробуйте ще раз/)).toBeVisible()
 
   await retryBtn.click()
   await expect(page.getByText('БЦ Рубін')).toBeVisible({ timeout: 20_000 })

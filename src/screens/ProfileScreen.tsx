@@ -195,8 +195,8 @@ export default function ProfileScreen() {
 
   const initials = getInitials(user.first_name, user.last_name)
   const totalProps = databases.reduce((s, d) => s + (d._property_count ?? 0), 0)
-  // Гість мав підпис «Ріелтор» — тернар знав лише дві ролі з трьох.
-  const roleLabel = user.role === 'owner' ? tr('Власник') : user.role === 'guest' ? tr('Гість') : tr('Ріелтор')
+  // Гість мав підпис «Рієлтор» — тернар знав лише дві ролі з трьох.
+  const roleLabel = user.role === 'owner' ? tr('Власник') : user.role === 'guest' ? tr('Гість') : tr('Рієлтор')
 
   const roleOptions: UserRole[] = ['owner', 'realtor', ...(hasGuestAccess || user.role === 'guest' ? ['guest' as const] : [])]
 
@@ -286,7 +286,7 @@ export default function ProfileScreen() {
                   disabled={savingRole}
                   onClick={() => handleRoleChange(r)}
                 >
-                  {r === 'owner' ? tr('Власник') : r === 'realtor' ? tr('Ріелтор') : tr('Гість')}
+                  {r === 'owner' ? tr('Власник') : r === 'realtor' ? tr('Рієлтор') : tr('Гість')}
                 </button>
               ))}
             </div>

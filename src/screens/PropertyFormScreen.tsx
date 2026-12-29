@@ -379,7 +379,7 @@ export default function PropertyFormScreen() {
     if (!editId) return
     const ok = await confirmAction({
       title: tr('Видалити обʼєкт?'),
-      message: tr('Обʼєкт "{0}" буде видалено. Це незворотно.', name),
+      message: tr('Обʼєкт «{0}» буде видалено. Це незворотно.', name),
       confirmLabel: tr('Видалити'),
       destructive: true,
     })
@@ -1064,7 +1064,7 @@ export default function PropertyFormScreen() {
         <div className="glass-s" style={{ margin: '0 var(--g3) var(--g4)', borderRadius: 'var(--r-md)', padding: 'var(--g2-5) 14px' }}>
           <AutoTextarea
             ariaLabel={tr('Опис обʼєкта')}
-            placeholder={tr('Додатковий опис обʼєкту...')}
+            placeholder={tr('Додатковий опис обʼєкта...')}
             value={description}
             onChange={setDescription}
             maxLength={2000}

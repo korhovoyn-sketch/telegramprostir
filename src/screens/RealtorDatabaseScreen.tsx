@@ -23,6 +23,7 @@ import type { Database, Property, PropertyStatus } from '@/types'
 /** Те, що власник показує кожному з посиланням на базу — не рядок `users`. */
 interface OwnerContact { first_name: string; last_name?: string; tg_username?: string; currency?: string }
 import { tr } from '@/lib/i18n'
+import { onActivateKey } from '@/lib/pressable'
 
 export default function RealtorDatabaseScreen() {
   const { screenParams, navigate, showToast, user } = useAppSlice('screenParams', 'navigate', 'showToast', 'user')
@@ -132,7 +133,7 @@ export default function RealtorDatabaseScreen() {
           </div>
         </div>
       ) : error ? (
-        <RetryState title={tr('Помилка завантаження')} subtitle={tr('Перевір підключення і спробуй ще раз')} onRetry={load} />
+        <RetryState title={tr('Помилка завантаження')} subtitle={tr('Перевірте підключення і спробуйте ще раз')} onRetry={load} />
       ) : (
         <div className="loader-wrap"><div className="loader" /></div>
       )}
@@ -185,7 +186,7 @@ export default function RealtorDatabaseScreen() {
           ))}
         </div>
 
-        <SearchBar value={search} onChange={setSearch} placeholder={tr('Пошук обʼєкту...')} />
+        <SearchBar value={search} onChange={setSearch} placeholder={tr('Пошук обʼєкта...')} />
 
         {loading ? (
           <SkeletonLoader rowHeight={200} />
@@ -213,7 +214,10 @@ export default function RealtorDatabaseScreen() {
                 <div
                   key={p.id}
                   className="obj-card glass-s"
+                  role="button"
+                  tabIndex={0}
                   onClick={() => navigate('property-detail', { propertyId: p.id, dbId: db.id, currency: owner?.currency })}
+                  onKeyDown={onActivateKey(() => navigate('property-detail', { propertyId: p.id, dbId: db.id, currency: owner?.currency }))}
                 >
                   {/* Та сама картка, що у власника (`ObjCardBody`): була своя
                       стара розмітка з бейджем праворуч і «НА МІСЯЦЬ» знизу.

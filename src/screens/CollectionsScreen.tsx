@@ -298,7 +298,7 @@ function CollectionDetail({
   async function deleteCollection() {
     const ok = await confirmAction({
       title: tr('Видалити підбірку?'),
-      message: tr('Підбірку "{0}" буде видалено. Це незворотно.', collection.name),
+      message: tr('Підбірку «{0}» буде видалено. Це незворотно.', collection.name),
       confirmLabel: tr('Видалити'),
       destructive: true,
     })

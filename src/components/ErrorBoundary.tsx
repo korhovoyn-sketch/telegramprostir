@@ -51,15 +51,15 @@ export class ErrorBoundary extends Component<Props, State> {
     if (this.state.hasError) {
       const chunk = isChunkLoadError(this.state.error)
       return (
-        <div style={{
-          position: 'fixed', inset: 0,
-          background: 'var(--bg)',
-          display: 'flex', flexDirection: 'column',
+        // Класи системи, а не інлайнові кольори: цей екран не рендерить жоден
+        // обхід (він зʼявляється лише на збої), тож суцільний `var(--bg)`, радіус
+        // 14 поза шкалою і власний градієнт кнопки роками ніхто не бачив.
+        <div className="scr bg-purple" role="alert" style={{
           alignItems: 'center', justifyContent: 'center',
-          padding: 'var(--g8)', gap: 'var(--g5)', color: 'var(--t1)', textAlign: 'center'
+          padding: 'var(--g8)', gap: 'var(--g5)', textAlign: 'center',
         }}>
           <div style={{ color: 'var(--warn)' }}><IconAlertTriangle size={40} /></div>
-          <div style={{ fontSize: 'var(--fs-t3)', fontWeight: 'var(--fw-bold)' }}>
+          <div style={{ fontSize: 'var(--fs-t3)', fontWeight: 'var(--fw-bold)', color: 'var(--t1)' }}>
             {chunk ? tr('Вийшла нова версія') : tr('Щось пішло не так')}
           </div>
           {/* Сирий текст винятку користувачу НЕ показується: він нічого не
@@ -71,15 +71,10 @@ export class ErrorBoundary extends Component<Props, State> {
               : tr('Перезапустіть застосунок. Збережені дані не постраждали.')}
           </div>
           <button
+            className="mbtn mbtn-flow"
             onClick={() => {
               this.setState({ hasError: false, error: null })
               window.location.reload()
-            }}
-            style={{
-              marginTop: 'var(--g2)', padding: 'var(--g3) 28px', borderRadius: 14,
-              background: 'linear-gradient(135deg, #7B30EB, #3478F6)',
-              border: 'none', color: 'var(--t1)', fontSize: 'var(--fs-sub)', fontWeight: 'var(--fw-semi)',
-              cursor: 'pointer'
             }}
           >
             {tr('Перезапустити')}

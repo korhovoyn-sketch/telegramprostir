@@ -43,7 +43,7 @@ const code = codeFiles.map((f) => readFileSync(f, 'utf8')).join('\n')
 const CLAIMS: Array<{ marker: RegExp; phrase: string; why: string }> = [
   {
     marker: /\bviewer_name\b/,
-    phrase: 'редакторами та підписаними ріелторами',
+    phrase: 'редакторами та підписаними рієлторами',
     why: 'ми зберігаємо ІМʼЯ того, хто відкрив обʼєкт, і показуємо його власнику — '
        + 'це вже не анонімний лічильник, і §1 мусить розрізняти ці два випадки',
   },

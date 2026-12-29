@@ -124,7 +124,7 @@ test('без showPopup лишається фолбек-модалка з тим 
   await page.getByRole('button', { name: 'Видалити обʼєкт' }).click()
   await expect(page.locator('.modal')).toBeVisible()
   await expect(page.getByText('Видалити обʼєкт?', { exact: true })).toBeVisible()
-  await expect(page.getByText(/Обʼєкт "Офіс 101" буде видалено/)).toBeVisible()
+  await expect(page.getByText(/Обʼєкт «Офіс 101» буде видалено/)).toBeVisible()
 
   await page.locator('.modal').getByRole('button', { name: 'Скасувати' }).click()
   await expect(page.locator('.modal')).toHaveCount(0)

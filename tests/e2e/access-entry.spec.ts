@@ -222,7 +222,7 @@ test('prop_ від стороннього: оголошення з контак�
 // ─── Рієлтор, у якого забрали базу ───────────────────────────────────────────
 //
 // Після ротації чи відкликання (069) підписки немає, і рядок бази RLS більше
-// не віддає. «Перевір підключення і спробуй ще раз» тут — тупик: повтор не
+// не віддає. «Перевірте підключення і спробуйте ще раз» тут — тупик: повтор не
 // допоможе ніколи, а людина вважатиме, що зламався зв'язок.
 
 async function realtorOpensSubscribedDb(page: Page, dbAnswer: (r: Route) => Promise<void>) {
@@ -257,9 +257,9 @@ test('рієлтор: збій мережі лишається повтором 
   await expect(page.getByText('Доступу до бази більше немає')).toHaveCount(0)
 })
 
-test('профіль гостя підписаний «Гість», а не «Ріелтор»', async ({ page }) => {
+test('профіль гостя підписаний «Гість», а не «Рієлтор»', async ({ page }) => {
   await homeWith(page, { ...DEFAULT_USER, role: 'guest' }, {})
   await page.locator('.tabbar').getByRole('button', { name: 'Профіль' }).click()
   await expect(page.locator('.bdg', { hasText: 'Гість' })).toBeVisible({ timeout: 15_000 })
-  await expect(page.locator('.bdg', { hasText: 'Ріелтор' })).toHaveCount(0)
+  await expect(page.locator('.bdg', { hasText: 'Рієлтор' })).toHaveCount(0)
 })

@@ -18,6 +18,7 @@ import { generateExcel } from '@/lib/export/xlsx'
 import { generateCsv } from '@/lib/export/csvExport'
 import { exportRows } from '@/lib/export/table'
 import { useOwnerCurrency } from '@/hooks/useOwnerCurrency'
+import { onActivateKey } from '@/lib/pressable'
 
 const FORMATS = () => ([
   { id: 'pdf',   label: tr('PDF Документ'),   desc: tr('Брендований PDF — зберігається та шериться'), icon: <IconFile size={20} color="var(--info)" /> },
@@ -119,12 +120,16 @@ export default function ExportScreen() {
             <IconFileExport size={14} color="var(--info)" />{tr('Формат файлу')}
           </span>
         </div>
-        <div className="format-list">
+        <div className="format-list" role="radiogroup" aria-label={tr('Формат файлу')}>
           {FORMATS().map((f) => (
             <div
               key={f.id}
               className={`format-card ${format === f.id ? 'sel' : ''}`}
+              role="radio"
+              aria-checked={format === f.id}
+              tabIndex={0}
               onClick={() => setFormat(f.id)}
+              onKeyDown={onActivateKey(() => setFormat(f.id))}
             >
               <div className="format-ic glass-s">
                 {f.icon}
@@ -146,12 +151,16 @@ export default function ExportScreen() {
                 <IconFile size={14} color="#fb923c" />{tr('Стиль PDF')}
               </span>
             </div>
-            <div className="tmpl-row">
+            <div className="tmpl-row" role="radiogroup" aria-label={tr('Стиль PDF')}>
               {TEMPLATES().map((t) => (
                 <div
                   key={t.id}
                   className={`tmpl ${template === t.id ? 'sel' : ''}`}
+                  role="radio"
+                  aria-checked={template === t.id}
+                  tabIndex={0}
                   onClick={() => setTemplate(t.id)}
+                  onKeyDown={onActivateKey(() => setTemplate(t.id))}
                 >
                   {/* Кольори превʼю беруться з ТОГО САМОГО опису шаблона, що
                       малює сам PDF. Доти вони були захардкоджені в CSS —

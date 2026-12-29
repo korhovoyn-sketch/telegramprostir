@@ -221,11 +221,11 @@ export default function PaymentCalendarScreen() {
         // зʼявляться тут» — впевнену заяву, що орендар не платив ЖОДНОГО разу.
         if (cancelled) return
         setArchiveLoading(false)
+        // Без тосту: стан помилки з повтором стоїть на самій вкладці, і тост лише
+        // тричі повторював ту саму фразу (тост, заголовок, підзаголовок).
         setArchiveError(true)
-        showToast({ type: 'error', title: tr('Не вдалося завантажити архів') })
       })
     return () => { cancelled = true }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTab, archiveLoaded, properties, loading])
 
   // ── Computed ─────────────────────────────────────────────────────────────────
@@ -640,7 +640,8 @@ export default function PaymentCalendarScreen() {
               <SkeletonList count={3} />
             ) : archiveError ? (
               <RetryState
-                subtitle={tr('Не вдалося завантажити архів')}
+                title={tr('Не вдалося завантажити архів')}
+                subtitle={tr('Перевірте зʼєднання та спробуйте ще раз.')}
                 onRetry={() => { setArchiveError(false); setArchiveLoaded(false) }}
               />
             ) : archiveRecords.length === 0 ? (

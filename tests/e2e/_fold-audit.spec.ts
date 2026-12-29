@@ -117,7 +117,7 @@ test('акордеон: заміри', async ({ page }) => {
 
   // 4. Тап під час пошуку.
   const before = await page.evaluate((k) => localStorage.getItem(k), KEY)
-  await page.getByPlaceholder('Пошук обʼєкту...').fill('Офіс')
+  await page.getByPlaceholder('Пошук обʼєкта...').fill('Офіс')
   await page.waitForTimeout(400)
   const hdA = page.locator('.fold-hd', { hasText: 'Великий' })
   const expBefore = await hdA.getAttribute('aria-expanded')
@@ -125,7 +125,7 @@ test('акордеон: заміри', async ({ page }) => {
   await page.waitForTimeout(400)
   const expAfter = await hdA.getAttribute('aria-expanded')
   const lsAfter = await page.evaluate((k) => localStorage.getItem(k), KEY)
-  await page.getByPlaceholder('Пошук обʼєкту...').fill('')
+  await page.getByPlaceholder('Пошук обʼєкта...').fill('')
   await page.waitForTimeout(600)
   const expCleared = await hdA.getAttribute('aria-expanded')
   log.search = { lsBefore: before, expBefore, expAfter, lsAfter, expAfterClear: expCleared }
