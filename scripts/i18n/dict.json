@@ -1254,5 +1254,10 @@
   "Немає зʼєднання": "No connection",
   "Цей екран ще не завантажився. Щойно зʼявиться інтернет, застосунок перезапуститься сам.": "This screen hasn't loaded yet. The app will restart on its own as soon as you're back online.",
   "Вийти без збереження?": "Leave without saving?",
-  "Внесені зміни буде втрачено.": "Your changes will be lost."
+  "Внесені зміни буде втрачено.": "Your changes will be lost.",
+  "Фото ще завантажуються": "Photos are still uploading",
+  "Збережені лишаться, решта не завантажиться.": "Saved ones stay; the rest won’t upload.",
+  "Зупинити": "Stop",
+  "Повторити ({0})": "Retry ({0})",
+  "Файли ще завантажуються": "Files are still uploading"
 }

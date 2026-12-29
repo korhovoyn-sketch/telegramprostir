@@ -21,7 +21,24 @@ import { tr } from '@/lib/i18n'
  * BackButton). Програмний `back()` після успішного збереження йде повз — інакше
  * збережена форма питала б «вийти без збереження?». Гард — `leave-guard.spec.ts`.
  */
-let active: { dirty: () => boolean } | null = null
+interface LeaveCopy { title: string; message: string; confirmLabel: string }
+let active: { dirty: () => boolean; copy?: () => LeaveCopy } | null = null
+
+/**
+ * Те саме питання для ПРОЦЕСУ, а не для введеного: поки `when` істинне (напр.
+ * йде завантаження), вихід спершу питає своїми словами.
+ */
+export function useLeaveConfirm(when: boolean, copy: () => LeaveCopy): void {
+  const whenRef = useRef(when)
+  whenRef.current = when
+  const copyRef = useRef(copy)
+  copyRef.current = copy
+  useEffect(() => {
+    const entry = { dirty: () => whenRef.current, copy: () => copyRef.current() }
+    active = entry
+    return () => { if (active === entry) active = null }
+  }, [])
+}
 
 export function useLeaveGuard(values: unknown, enabled = true): void {
   const baseline = useRef<string | null>(null)
@@ -54,10 +71,10 @@ export function useLeaveGuard(values: unknown, enabled = true): void {
 
 export function guardedLeave(proceed: () => void): void {
   if (!active?.dirty()) { proceed(); return }
-  void confirmAction({
+  const copy = active.copy?.() ?? {
     title: tr('Вийти без збереження?'),
     message: tr('Внесені зміни буде втрачено.'),
     confirmLabel: tr('Вийти'),
-    destructive: true,
-  }).then((ok) => { if (ok) proceed() })
+  }
+  void confirmAction({ ...copy, destructive: true }).then((ok) => { if (ok) proceed() })
 }
