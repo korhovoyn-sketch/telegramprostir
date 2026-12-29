@@ -13,7 +13,7 @@ interface CoachMarkProps {
   onDone: () => void
 }
 
-interface Rect { top: number; left: number; width: number; height: number }
+interface Rect { top: number; left: number; width: number; height: number; radius: string }
 
 const PAD = 10     // padding around the spotlight hole
 const BUBBLE_W = 256
@@ -28,7 +28,11 @@ export default function CoachMark({ title, body, targetRef, placement = 'auto', 
       const el = targetRef.current
       if (!el) return
       const r = el.getBoundingClientRect()
-      setRect({ top: r.top, left: r.left, width: r.width, height: r.height })
+      // Підсвітка повторює ФОРМУ цілі (концентрично, радіус + PAD): фіксований
+      // --r-sm малював заокруглений квадрат навколо круглої кнопки «+».
+      const br = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0
+      const round = br >= Math.min(r.width, r.height) / 2 - 0.5
+      setRect({ top: r.top, left: r.left, width: r.width, height: r.height, radius: round ? '50%' : `${br + PAD}px` })
     }, 450)
     return () => clearTimeout(t)
   }, [targetRef])
@@ -82,7 +86,7 @@ export default function CoachMark({ title, body, targetRef, placement = 'auto', 
       <div className="cmark-panel" style={{ top: sTop, left: sLeft + sW, right: 0, height: sH }} onClick={dismiss} />
 
       {/* Animated glow ring around the target — draws attention without blocking it */}
-      <div className="cmark-ring" style={{ top: sTop, left: sLeft, width: sW, height: sH }} />
+      <div className="cmark-ring" style={{ top: sTop, left: sLeft, width: sW, height: sH, borderRadius: rect.radius }} />
 
       {/* Tooltip bubble */}
       <div className="cmark-bubble" style={bubbleStyle} onClick={e => e.stopPropagation()}>

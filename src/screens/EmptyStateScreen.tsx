@@ -3,39 +3,13 @@
 import { useAppSlice } from '@/store/appStore'
 import ProxMascot from '@/components/ProxMascot'
 import { GlassDbIcon, GlassPhoto, GlassShare } from '@/components/Icons'
-import { tx } from '@/lib/tx'
 import { tr } from '@/lib/i18n'
 
 export default function EmptyStateScreen() {
-  const { navigate, user } = useAppSlice('navigate', 'user')
-  const isRealtor = user?.role === 'realtor'
-
-  if (isRealtor) {
-    return (
-      <div className="scr bg-empty">
-        {/* Scroll-safe: empty-state centers via margin:auto, scrolls if it overflows */}
-        <div className="body" style={{ display: 'flex', flexDirection: 'column' }}>
-          <div className="empty-state" style={{ margin: 'auto' }}>
-            <div className="sticker-wrap" style={{ height: 160 }}>
-              <div className="sticker">
-                <ProxMascot mood="happy" size={130} />
-              </div>
-            </div>
-
-            <div className="empty-h">{tr('Ще немає підписок')}</div>
-            <div className="empty-s">
-              {tx('Відскануй QR-код від власника,{0}щоб отримати доступ до бази', <br />)}
-            </div>
-
-            <button className="mbtn mbtn-flow" onClick={() => navigate('qr-scanner')} style={{ width: '80%' }}>
-              {tr('Сканувати QR')}
-            </button>
-          </div>
-        </div>
-      </div>
-    )
-  }
-
+  const { navigate } = useAppSlice('navigate')
+  // Екран лише ВЛАСНИКА: сюди веде тільки ProfileSetup для ролі owner (рієлтор
+  // іде на свій дашборд). Гілка рієлтора з «Сканувати QR» була недосяжна й
+  // прибрана — її не бачив жоден тест і жоден користувач.
   return (
     <div className="scr bg-empty">
       {/* Scrollable content; the create button stays pinned at the bottom (position:absolute) */}
@@ -52,7 +26,9 @@ export default function EmptyStateScreen() {
         </div>
 
         {/* Tips */}
-        <div className="features-list" style={{ width: '100%' }}>
+        {/* maxWidth, а не лише width: інлайновий 100% перебивав колонку читання — на
+            десктопі підказки тяглись на всю рамку (1100px), заміряно desktop-layout. */}
+        <div className="features-list" style={{ width: '100%', maxWidth: 'var(--measure)' }}>
           <div className="feature">
             <GlassDbIcon type="business_center" color="blue" size={32} />
             <div>

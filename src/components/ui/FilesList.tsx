@@ -36,8 +36,10 @@ function FileBadge({ mime }: { mime: string }) {
     }}>
       <IconFile size={14} color={isPdf ? 'var(--file-pdf)' : 'var(--info)'} />
       <span style={{
-        fontSize: 8, fontWeight: 'var(--fw-heavy)', letterSpacing: '.04em',
-        color: isPdf ? 'var(--file-pdf)' : 'var(--info)', lineHeight: 1,
+        fontSize: 'var(--fs-cap3)', fontWeight: 'var(--fw-heavy)', letterSpacing: '.02em',
+        // Текст — світлішим `-fg` тону (як у тонованих бейджах): основний тон на
+        // власній заливці давав 3.85:1 — заміряно, коли обхід уперше побачив файли.
+        color: isPdf ? 'var(--err-fg)' : 'var(--info-fg)', lineHeight: 1,
       }}>
         {isPdf ? 'PDF' : 'DOC'}
       </span>
@@ -52,6 +54,9 @@ export default function FilesList({ propertyId, isOwner }: FilesListProps) {
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [openingId, setOpeningId]   = useState<string | null>(null)
   const [previewFile, setPreviewFile] = useState<{ url: string; mime: string; name: string } | null>(null)
+  // Опенер переглядача запамʼятовується ТУТ: на час запиту кнопка `disabled` і
+  // втрачає фокус ще до відкриття, тож сам переглядач опенера вже не бачить.
+  const previewOpener = useRef<HTMLElement | null>(null)
 
   useEffect(() => { fetchFiles() }, [fetchFiles])
 
@@ -195,9 +200,10 @@ export default function FilesList({ propertyId, isOwner }: FilesListProps) {
 
               {/* Preview */}
               <button
-                onClick={() => handlePreview(file)}
+                onClick={(e) => { previewOpener.current = e.currentTarget; void handlePreview(file) }}
                 disabled={openingId === file.id}
                 className="ps-ib"
+                aria-label={tr('Переглянути «{0}»', file.file_name)}
               >
                 {openingId === file.id
                   ? <div className="loader" style={{ width: 14, height: 14, borderWidth: 2 }} />
@@ -210,6 +216,7 @@ export default function FilesList({ propertyId, isOwner }: FilesListProps) {
                 <button
                   onClick={() => void handleDelete(file)}
                   className="ps-ib"
+                  aria-label={tr('Видалити «{0}»', file.file_name)}
                   style={{ color: 'var(--err)' }}
                 >
                   <IconTrash size={14} />
@@ -281,7 +288,7 @@ export default function FilesList({ propertyId, isOwner }: FilesListProps) {
           url={previewFile.url}
           mime={previewFile.mime}
           name={previewFile.name}
-          onClose={() => setPreviewFile(null)}
+          onClose={() => { setPreviewFile(null); requestAnimationFrame(() => previewOpener.current?.focus({ preventScroll: true })) }}
         />
       )}
 

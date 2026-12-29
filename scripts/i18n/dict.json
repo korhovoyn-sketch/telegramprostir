@@ -318,7 +318,6 @@
   "Відкрити підбірку в Telegram": "Open the collection in Telegram",
   "Відскануй QR від власника": "Scan the owner’s QR",
   "Відскануй QR-код бази prostir": "Scan a prostir database QR code",
-  "Відскануй QR-код від власника,{0}щоб отримати доступ до бази": "Scan the owner’s QR code{0}to get access to the database",
   "Відскануйте QR від prostir": "Scan a prostir QR",
   "Відскануйте QR-код": "Scan a QR code",
   "Відстежувати та відмічати оплати": "Track and mark payments",
@@ -919,7 +918,6 @@
   "Сесія завершилась — увійдіть знову, щоб завантажити файли": "Your session expired — sign in again to upload files",
   "Синій": "Blue",
   "Сканер QR": "QR scanner",
-  "Сканувати QR": "Scan QR",
   "Скасувати": "Cancel",
   "Скасувати платіж": "Cancel payment",
   "Скасувати платіж?": "Cancel the payment?",
@@ -1051,7 +1049,6 @@
   "Чт": "Thu",
   "Швидкий старт": "Quick start",
   "Ще немає папок. Введіть назву вгорі й натисніть «Додати папку».": "No folders yet. Enter a name above and tap “Add folder”.",
-  "Ще немає підписок": "No subscriptions yet",
   "Що ви вводите самі:": "What you enter yourself:",
   "Що ви отримаєте:": "What you get:",
   "Видалити акаунт можна самостійно: Профіль → «Видалити акаунт»; разом з ним стираються бази, обʼєкти, фото й документи. Копію даних по кожній базі можна вивантажити в розділі «Експорт» (PDF, Excel, CSV). Повну копію або видалення за запитом — напишіть нам (розділ «Контакти»); ми виконаємо його упродовж 30 днів.": "You can delete your account yourself: Profile → “Delete account”; your databases, units, photos and documents are erased with it. A copy of the data of each database can be downloaded in the “Export” section (PDF, Excel, CSV). For a full copy or deletion on request, write to us (the “Contacts” section); we will fulfil it within 30 days.",
@@ -1251,5 +1248,7 @@
   "Не вдалося змінити роль": "Could not change the role",
   "{0} з {1}": "{0} of {1}",
   "Вставте сюди": "Paste here",
-  "Оновлено {0}": "Updated {0}"
+  "Оновлено {0}": "Updated {0}",
+  "Переглянути «{0}»": "View “{0}”",
+  "Видалити «{0}»": "Delete “{0}”"
 }

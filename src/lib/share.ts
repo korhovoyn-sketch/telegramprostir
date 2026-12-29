@@ -12,18 +12,20 @@ export async function copyLink(url: string): Promise<boolean> {
     }
   } catch { /* fall through to legacy path */ }
 
+  // Прибирання — у finally: execCommand кидає в частині вебвʼю, і тоді невидимий
+  // textarea лишався в DOM назавжди, по одному на кожну спробу.
+  const ta = document.createElement('textarea')
   try {
-    const ta = document.createElement('textarea')
     ta.value = url
     ta.setAttribute('readonly', '')
     ta.style.position = 'fixed'
     ta.style.opacity = '0'
     document.body.appendChild(ta)
     ta.select()
-    const ok = document.execCommand('copy')
-    document.body.removeChild(ta)
-    return ok
+    return document.execCommand('copy')
   } catch {
     return false
+  } finally {
+    ta.remove()
   }
 }

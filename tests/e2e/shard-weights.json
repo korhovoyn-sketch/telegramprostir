@@ -106,6 +106,18 @@
   "verify-session.spec.ts": 7.6,
   "viewer-activity.spec.ts": 7.7,
   "welcome-diagnostics.spec.ts": 5.3,
-  "workflow.spec.ts": 47.8
+  "workflow.spec.ts": 47.8,
+  "access-people.spec.ts": 7.9,
+  "bg-keyboard.spec.ts": 14.4,
+  "db-list-stability.spec.ts": 17.5,
+  "feedback.spec.ts": 12.8,
+  "liquid-lens.spec.ts": 9.0,
+  "object-journey.spec.ts": 20.6,
+  "orientation.spec.ts": 426.6,
+  "owner-currency.spec.ts": 14.5,
+  "property-summary.spec.ts": 19.6,
+  "rare-actions.spec.ts": 81.1,
+  "role-switch.spec.ts": 14.2,
+  "spinner-center.spec.ts": 6.0
  }
 }

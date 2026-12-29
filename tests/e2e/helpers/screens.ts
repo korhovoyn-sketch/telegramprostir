@@ -154,6 +154,17 @@ async function withPhotos(page: Page) {
   })
 }
 
+/** Один PDF у файлах першого обʼєкта + підписане посилання для перегляду. */
+async function withFiles(page: Page) {
+  await page.route('**/rest/v1/property_files**', (r) => json(r, [{
+    id: '80000000-0000-0000-0000-000000000001', property_id: PROPERTIES[0].id, owner_id: OWNER.id,
+    file_name: 'Договір оренди.pdf', storage_path: `${PROPERTIES[0].id}/1700000000_a.pdf`,
+    mime_type: 'application/pdf', file_size: 120_000, created_at: NOW,
+  }]))
+  await page.route('**/storage/v1/object/sign/**', (r) =>
+    json(r, { signedURL: '/object/sign/property-files/a.pdf?token=t' }))
+}
+
 /** Порожні таблиці, які тягне майже кожен екран. */
 async function emptyTables(page: Page, names: string[]) {
   for (const t of names) await page.route(`**/rest/v1/${t}**`, (r) => json(r, []))
@@ -767,6 +778,47 @@ export const OWNER_SCREENS: ScreenStep[] = [
     },
   },
   {
+    // ФАЙЛИ ОБʼЄКТА. Усі фікстури тримали `property_files` порожнім, тож рядок
+    // файлу (іконкові «переглянути»/«видалити») не міряв жоден гард — і обидві
+    // кнопки були БЕЗ доступної назви, із зоною дотику 32px (12/2026).
+    label: 'property-files',
+    go: async (page) => {
+      await withFiles(page)
+      await atDbObjects(page)
+      await page.locator('.obj-card').first().locator('.obj-t').click()
+      const row = page.locator('.ps-file').first()
+      await row.scrollIntoViewIfNeeded()
+      await expect(row).toContainText('Договір оренди.pdf', { timeout: 15_000 })
+    },
+  },
+  {
+    // Перегляд документа — портал поверх екрана; до 12/2026 його не відкривав
+    // ЖОДЕН тест, тож врізи Telegram і семантику діалогу ніхто не перевіряв.
+    label: 'file-preview',
+    go: async (page) => {
+      await withFiles(page)
+      await atDbObjects(page)
+      await page.locator('.obj-card').first().locator('.obj-t').click()
+      await page.getByRole('button', { name: 'Переглянути «Договір оренди.pdf»' }).click()
+      await expect(page.getByRole('dialog', { name: 'Договір оренди.pdf' })).toBeVisible({ timeout: 15_000 })
+      // Чекаємо кінця появи (fpmSlideUp .22s): посеред неї фон напівпрозорий.
+      await page.waitForTimeout(400)
+    },
+  },
+  {
+    // Екран ЗБОЮ (ErrorBoundary) зʼявляється лише на винятку в рендері, тож жоден
+    // обхід його не бачив — і він роками жив поза системою: суцільний фон,
+    // радіус 14, власний градієнт кнопки. Битий рядок (назва-обʼєкт) — найпростіший
+    // детермінований виняток рендера.
+    label: 'error-boundary',
+    go: async (page) => {
+      await page.route('**/rest/v1/properties**', (r) => json(r, [prop(1, { name: { broken: true } })]))
+      await atDbList(page)
+      await page.getByText('БЦ Рубін').first().click()
+      await expect(page.getByText('Щось пішло не так')).toBeVisible({ timeout: 15_000 })
+    },
+  },
+  {
     // ПЕРШИЙ екран нового власника, і доти поза обходом. Крок ОСТАННІЙ у групі
     // свідомо: він підміняє `databases` порожнім списком, а роути живуть на
     // сторінці до кінця прогону — вище він забрав би дані в усіх сусідів.
@@ -1140,6 +1192,27 @@ export const ONBOARDING_SCREENS: ScreenStep[] = [
       await page.getByText('Власник').first().click()
       await page.getByText('Продовжити →').click()
       await expect(page.getByPlaceholder('you@email.com')).toBeVisible({ timeout: 15_000 })
+    },
+  },
+  {
+    // «Немає жодної бази» — куди веде «Почати роботу» нового власника. Крок
+    // `empty-state` власника показує ПОРОЖНІ «Мої бази», тобто інший екран: цей
+    // до 12/2026 не міряв жоден гард обходу.
+    label: 'owner-empty-state',
+    go: async (page) => {
+      // Попередній крок зберіг роль у кеші профілю (localStorage) — без чистки
+      // теплий старт веде одразу на «Мої бази», повз онбординг.
+      await page.evaluate(() => { localStorage.clear(); sessionStorage.clear() })
+      await page.goto('/')
+      const owner = page.getByText('Власник').first()
+      const start = page.getByRole('button', { name: /Почати роботу/ })
+      await expect(owner.or(start)).toBeVisible({ timeout: 20_000 })
+      if (!(await start.isVisible())) {
+        await owner.click()
+        await page.getByText('Продовжити →').click()
+      }
+      await start.click()
+      await expect(page.getByText('Немає жодної бази')).toBeVisible({ timeout: 15_000 })
     },
   },
 ]
