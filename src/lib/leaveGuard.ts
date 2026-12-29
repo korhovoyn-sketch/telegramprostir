@@ -37,15 +37,16 @@ export function useLeaveGuard(values: unknown, enabled = true): void {
   useEffect(() => {
     if (!enabled) return
     const touch = (e: Event) => {
-      if ((e.target as Element | null)?.closest?.('.body')) touched.current = true
+      // `.scr`, а не `.body`: сканер QR і вибір ролі будують лейаут без `.body`.
+      if ((e.target as Element | null)?.closest?.('.scr')) touched.current = true
     }
-    document.addEventListener('input', touch, true)
-    document.addEventListener('click', touch, true)
+    // `drop` — файл, перетягнутий у зону імпорту чи фото, не дає ні кліку, ні input.
+    const kinds = ['input', 'click', 'drop'] as const
+    for (const k of kinds) document.addEventListener(k, touch, true)
     const entry = { dirty: () => touched.current && baseline.current !== null && current.current !== baseline.current }
     active = entry
     return () => {
-      document.removeEventListener('input', touch, true)
-      document.removeEventListener('click', touch, true)
+      for (const k of kinds) document.removeEventListener(k, touch, true)
       if (active === entry) active = null
     }
   }, [enabled])

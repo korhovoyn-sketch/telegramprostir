@@ -40,6 +40,29 @@ export default function ProfileScreen() {
   const [hasGuestAccess, setHasGuestAccess] = useState(false)
   const emailRef = useRef<HTMLInputElement>(null)
   const phoneRef = useRef<HTMLInputElement>(null)
+  // Контакти зберігаються на blur. Але екран може піти й без blur: розмонтування
+  // (React onBlur не кличе) і згортання Mini App (фокус лишається в полі) — і
+  // набраний email/телефон зникав мовчки. Тож незбережене дописується на виході.
+  // Гард — `leave-guard.spec.ts`.
+  const pendingContact = useRef<{ email?: string; phone?: string }>({})
+  const saveContactRef = useRef<(f: 'email' | 'phone', raw: string) => Promise<void>>(async () => {})
+  // Те саме при згортанні чи закритті Mini App: свайп униз не знімає фокус, тож
+  // blur не настає ніколи, а вебвʼю потім просто вивантажують.
+  useEffect(() => {
+    const flush = () => {
+      const p = pendingContact.current
+      if (p.email !== undefined) void saveContactRef.current('email', p.email)
+      if (p.phone !== undefined) void saveContactRef.current('phone', p.phone)
+    }
+    const onHide = () => { if (document.visibilityState === 'hidden') flush() }
+    document.addEventListener('visibilitychange', onHide)
+    window.addEventListener('pagehide', flush)
+    return () => {
+      document.removeEventListener('visibilitychange', onHide)
+      window.removeEventListener('pagehide', flush)
+      flush()
+    }
+  }, [])
 
   async function handlePushToggle(v: boolean) {
     if (offlineGuard()) return
@@ -112,6 +135,7 @@ export default function ProfileScreen() {
   // повертається до збереженого, а тост пояснює чому. Порожнє — це `null`, а не
   // `''`: так колонка й читається скрізь як «не вказано».
   async function saveContact(field: 'email' | 'phone', raw: string) {
+    delete pendingContact.current[field]
     const ref = field === 'email' ? emailRef : phoneRef
     const saved = (field === 'email' ? user?.email : user?.phone) ?? ''
     const val = raw.trim()
@@ -130,6 +154,7 @@ export default function ProfileScreen() {
     const ok = await updateProfile(field === 'email' ? { email: val || null } : { phone: val || null })
     if (!ok && ref.current) ref.current.value = saved
   }
+  saveContactRef.current = saveContact
 
   async function handleLogout() {
     const ok = await confirmAction({
@@ -257,12 +282,12 @@ export default function ProfileScreen() {
           <div className="fr">
             <IconMail size={16} color="var(--t3)" />
             <span className="fr-l" style={{ marginLeft: 'var(--g1-5)' }}>Email</span>
-            <input aria-label="Email" ref={emailRef} className="fr-i" type="email" autoComplete="email" maxLength={EMAIL_MAX} placeholder={tr('Не вказано')} defaultValue={user.email ?? ''} onBlur={(e) => void saveContact('email', e.target.value)} />
+            <input aria-label="Email" ref={emailRef} className="fr-i" type="email" autoComplete="email" maxLength={EMAIL_MAX} placeholder={tr('Не вказано')} defaultValue={user.email ?? ''} onChange={(e) => { pendingContact.current.email = e.target.value }} onBlur={(e) => void saveContact('email', e.target.value)} />
           </div>
           <div className="fr">
             <IconPhone size={16} color="var(--t3)" />
             <span className="fr-l" style={{ marginLeft: 'var(--g1-5)' }}>{tr('Телефон')}</span>
-            <input aria-label={tr('Телефон')} ref={phoneRef} className="fr-i" type="tel" inputMode="tel" autoComplete="tel" maxLength={PHONE_MAX} placeholder={tr('Не вказано')} defaultValue={user.phone ?? ''} onBlur={(e) => void saveContact('phone', e.target.value)} />
+            <input aria-label={tr('Телефон')} ref={phoneRef} className="fr-i" type="tel" inputMode="tel" autoComplete="tel" maxLength={PHONE_MAX} placeholder={tr('Не вказано')} defaultValue={user.phone ?? ''} onChange={(e) => { pendingContact.current.phone = e.target.value }} onBlur={(e) => void saveContact('phone', e.target.value)} />
           </div>
         </div>
 
