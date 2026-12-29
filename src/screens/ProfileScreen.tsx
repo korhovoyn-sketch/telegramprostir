@@ -198,6 +198,8 @@ export default function ProfileScreen() {
   // Гість мав підпис «Ріелтор» — тернар знав лише дві ролі з трьох.
   const roleLabel = user.role === 'owner' ? tr('Власник') : user.role === 'guest' ? tr('Гість') : tr('Ріелтор')
 
+  const roleOptions: UserRole[] = ['owner', 'realtor', ...(hasGuestAccess || user.role === 'guest' ? ['guest' as const] : [])]
+
   return (
     <div className="scr bg-violet">
       <div className="hdr">
@@ -267,11 +269,14 @@ export default function ProfileScreen() {
         {/* Settings */}
         <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconAdjustments size={14} color="var(--violet)" />{tr('Налаштування')}</span></div>
         <div className="fg glass-s" style={{ margin: '0 var(--g3) var(--g4)' }}>
-          <div className="fr">
-            <IconUser size={16} color="var(--t3)" />
-            <span className="fr-l" style={{ marginLeft: 'var(--g1-5)' }}>{tr('Роль')}</span>
-            <div className="fr-seg" role="radiogroup" aria-label={tr('Роль')} style={{ maxWidth: 220, opacity: savingRole ? 0.5 : 1, pointerEvents: savingRole ? 'none' : 'auto' }}>
-              {(['owner', 'realtor', ...(hasGuestAccess || user.role === 'guest' ? ['guest'] as const : [])] as UserRole[]).map(r => (
+          {/* Три ролі поруч із підписом — ~58px на «Власник», якому треба 60 (раннер
+              CI, 360): обрізалось. Тоді підпис НАД сегментом, як «Тип» і «Статус». */}
+          <div className={`fr ${roleOptions.length > 2 ? 'fr-stack' : ''}`}>
+            {roleOptions.length > 2
+              ? <span className="fr-l" style={{ display: 'flex', alignItems: 'center', gap: 'var(--g2-5)' }}><IconUser size={16} color="var(--t3)" /><span style={{ marginLeft: 'var(--g1-5)' }}>{tr('Роль')}</span></span>
+              : <><IconUser size={16} color="var(--t3)" /><span className="fr-l" style={{ marginLeft: 'var(--g1-5)' }}>{tr('Роль')}</span></>}
+            <div className="fr-seg" role="radiogroup" aria-label={tr('Роль')} style={{ maxWidth: roleOptions.length > 2 ? undefined : 220, opacity: savingRole ? 0.5 : 1, pointerEvents: savingRole ? 'none' : 'auto' }}>
+              {roleOptions.map(r => (
                 <button
                   type="button"
                   key={r}

@@ -1251,5 +1251,6 @@
   "Технічні збої та відмітки відкриттів зберігаються до 180 днів; ваші повідомлення нам — доки існує акаунт. Щоночі робиться зашифрована резервна копія бази, і копії зберігаються 30 днів — тож видалене остаточно зникає й з них не пізніше ніж за 30 днів.": "App crashes and open marks are kept for up to 180 days; your messages to us — for as long as your account exists. An encrypted database backup is made every night and kept for 30 days, so deleted data disappears from backups too within 30 days at most.",
   "Роль": "Role",
   "Не вдалося змінити роль": "Could not change the role",
-  "{0} з {1}": "{0} of {1}"
+  "{0} з {1}": "{0} of {1}",
+  "Вставте сюди": "Paste here"
 }
