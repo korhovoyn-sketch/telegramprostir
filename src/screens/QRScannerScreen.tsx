@@ -131,7 +131,10 @@ export default function QRScannerScreen() {
   }
 
   return (
-    <div className="scr" style={{ background: '#000' }}>
+    // Фон рієлторського флоу, як у дашборда, звідки сюди приходять. Був суцільний
+    // #000 — єдиний екран поза картою фонів (камера тут не вбудована: сканує
+    // нативний попап Telegram, тож «видошукача» під чорне тло немає).
+    <div className="scr bg-cyan">
       <Header title={tr('Сканер QR')} backLabel={tr('Назад')} />
 
       <div className="col-read" onFocusCapture={scrollFocusedIntoView} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '0 var(--g8)', gap: 'var(--g6)' }}>
@@ -191,7 +194,7 @@ export default function QRScannerScreen() {
 
         {/* Manual input — accepts URL, db_ prefix, or raw token */}
         <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 'var(--g2-5)' }}>
-          <div style={{ color: 'var(--t3)', fontSize: 'var(--fs-cap1)', textAlign: 'center' }}>{tr('або вставте посилання / токен')}</div>
+          <div style={{ color: 'var(--t2)', fontSize: 'var(--fs-cap1)', textAlign: 'center' }}>{tr('або вставте посилання / токен')}</div>
           <div style={{ display: 'flex', gap: 'var(--g2)' }}>
             <input
               aria-label={tr('Код запрошення')}
