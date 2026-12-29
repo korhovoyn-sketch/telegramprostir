@@ -18,6 +18,8 @@ function reloadedRecently(): boolean {
   } catch { return true }
 }
 
+const offline = () => typeof navigator !== 'undefined' && navigator.onLine === false
+
 interface Props { children: ReactNode }
 interface State { hasError: boolean; error: Error | null }
 
@@ -36,6 +38,13 @@ export class ErrorBoundary extends Component<Props, State> {
     // Застарілий чанк після деплою — не збій коду, а стара вкладка. Свіжий
     // index його лікує, тож перезапуск робиться сам, і користувач бачить
     // оновлений застосунок замість «Щось пішло не так».
+    // Без мережі перезапуск відкрив би сторінку помилки браузера замість
+    // застосунку. Екрани в page.tsx цього вже не допускають (`whenOnline`), але
+    // чанк може попросити й інший код — тож перезапуск чекає на звʼязок.
+    if (isChunkLoadError(error) && offline()) {
+      window.addEventListener('online', () => window.location.reload(), { once: true })
+      return
+    }
     if (isChunkLoadError(error) && !reloadedRecently()) {
       try { sessionStorage.setItem(CHUNK_RELOAD_KEY, String(Date.now())) } catch { /* без сховища — один раз і так */ }
       window.location.reload()
@@ -50,6 +59,7 @@ export class ErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.hasError) {
       const chunk = isChunkLoadError(this.state.error)
+      const noNet = chunk && offline()
       return (
         // Класи системи, а не інлайнові кольори: цей екран не рендерить жоден
         // обхід (він зʼявляється лише на збої), тож суцільний `var(--bg)`, радіус
@@ -60,17 +70,19 @@ export class ErrorBoundary extends Component<Props, State> {
         }}>
           <div style={{ color: 'var(--warn)' }}><IconAlertTriangle size={40} /></div>
           <div style={{ fontSize: 'var(--fs-t3)', fontWeight: 'var(--fw-bold)', color: 'var(--t1)' }}>
-            {chunk ? tr('Вийшла нова версія') : tr('Щось пішло не так')}
+            {noNet ? tr('Немає зʼєднання') : chunk ? tr('Вийшла нова версія') : tr('Щось пішло не так')}
           </div>
           {/* Сирий текст винятку користувачу НЕ показується: він нічого не
               пояснює («Cannot read properties of undefined»), зате може нести
               внутрішні подробиці — те саме правило 1, що й для edge-функцій. */}
           <div style={{ fontSize: 'var(--fs-note)', color: 'var(--t2)', maxWidth: 280, lineHeight: 1.5 }}>
-            {chunk
+            {noNet
+              ? tr('Цей екран ще не завантажився. Щойно зʼявиться інтернет, застосунок перезапуститься сам.')
+              : chunk
               ? tr('Перезапустіть застосунок, щоб її завантажити.')
               : tr('Перезапустіть застосунок. Збережені дані не постраждали.')}
           </div>
-          <button
+          {!noNet && <button
             className="mbtn mbtn-flow"
             onClick={() => {
               this.setState({ hasError: false, error: null })
@@ -78,7 +90,7 @@ export class ErrorBoundary extends Component<Props, State> {
             }}
           >
             {tr('Перезапустити')}
-          </button>
+          </button>}
         </div>
       )
     }

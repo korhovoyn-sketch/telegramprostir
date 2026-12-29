@@ -95,6 +95,12 @@ async function findConflict(id: string, since: string): Promise<string | null> {
 
 export function useProperties(dbId?: string) {
   const [loading, setLoading] = useState(false)
+  // Запис — окремий прапорець, а не той самий `loading`. Форма вантажить список
+  // (тихе оновлення з кешу) і зберігає ОДНОЧАСНО, тож `finally` завантаження,
+  // що доїхало посеред збереження, гасив спінер кнопки: запит ще летів, а
+  // кнопка знову була активна — другий тап слав ДРУГИЙ insert (два обʼєкти).
+  // Назовні це й далі один `loading`: споживачам не треба знати, що саме йде.
+  const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [properties, setProperties] = useState<Property[]>([])
   const { showToast, navigate, backThenReplace } = useAppSlice('showToast', 'navigate', 'backThenReplace')
@@ -133,6 +139,19 @@ export function useProperties(dbId?: string) {
       writeSnapshot(key, userId, next)
     }
   }, [properties, userId])
+
+  // Пікери (`folder-picker`, `db-picker`) мутують обʼєкти з ВЛАСНОГО екземпляра
+  // хука, де списку немає взагалі — ефект вище там не пише нічого. А список,
+  // куди вони повертають, перемонтовується і малює спершу КЕШ: тост казав
+  // «1 обʼєкт без папки», а картка стояла в старій папці, доки не доїде запит
+  // (на LTE — секунди, без мережі — назавжди). Тому такі мутації правлять кеш
+  // бази самі. Гард — `folder-moves.spec.ts`.
+  const patchListSnapshot = useCallback((targetDbId: string, fn: (rows: Property[]) => Property[]) => {
+    if (!userId) return
+    const key = `props:${targetDbId}`
+    const cached = readSnapshot<Property[]>(key, userId)
+    if (cached) writeSnapshot(key, userId, fn(cached))
+  }, [userId])
 
   const loadProperties = useCallback(async (id?: string) => {
     const targetDbId = id || dbId
@@ -239,7 +258,7 @@ export function useProperties(dbId?: string) {
     payload: Omit<Property, 'id' | 'owner_id' | 'created_at' | 'updated_at' | 'photos'>
   ) => {
     if (!userId) return
-    setLoading(true)
+    setSaving(true)
     try {
       // Дані належать власнику БАЗИ: коли створює член команди, owner_id має
       // бути власників, інакше RLS-власницькі перевірки далі по системі
@@ -276,7 +295,7 @@ export function useProperties(dbId?: string) {
       showToast({ type: 'error', title: tr('Помилка'), subtitle: humanizeDbError(e) })
       return false
     } finally {
-      setLoading(false)
+      setSaving(false)
     }
   }, [userId, showToast, backThenReplace])
 
@@ -286,7 +305,7 @@ export function useProperties(dbId?: string) {
     payloads: Omit<Property, 'id' | 'owner_id' | 'created_at' | 'updated_at' | 'photos'>[]
   ): Promise<boolean> => {
     if (!userId || payloads.length === 0) return false
-    setLoading(true)
+    setSaving(true)
     try {
       const dbOwner = useAppStore.getState().databases.find(d => d.id === payloads[0].db_id)?.owner_id
       const rows = payloads.map(p => ({ ...p, owner_id: dbOwner ?? userId }))
@@ -319,7 +338,7 @@ export function useProperties(dbId?: string) {
       showToast({ type: 'error', title: tr('Помилка'), subtitle: humanizeDbError(e) })
       return false
     } finally {
-      setLoading(false)
+      setSaving(false)
     }
   }, [userId, showToast, backThenReplace])
 
@@ -369,7 +388,7 @@ export function useProperties(dbId?: string) {
       }
     }
 
-    setLoading(true)
+    setSaving(true)
     try {
       const { data, error } = await updateRow(id, payload, opts?.ifUnchangedSince)
 
@@ -394,12 +413,12 @@ export function useProperties(dbId?: string) {
       showToast({ type: 'error', title: opts?.errorTitle ?? tr('Помилка'), subtitle: humanizeDbError(e) })
       return false
     } finally {
-      setLoading(false)
+      setSaving(false)
     }
   }, [showToast])
 
   const deleteProperty = useCallback(async (id: string, dbId: string) => {
-    setLoading(true)
+    setSaving(true)
     try {
       // Спершу ЧИТАЄМО шляхи (після каскаду їх не дістати), потім видаляємо
       // рядок і доводимо це, і лише тоді чистимо storage — див. lib/dbWrite.ts.
@@ -442,13 +461,13 @@ export function useProperties(dbId?: string) {
     } catch (e) {
       showToast({ type: 'error', title: tr('Помилка'), subtitle: humanizeDbError(e) })
     } finally {
-      setLoading(false)
+      setSaving(false)
     }
   }, [showToast, backThenReplace])
 
   const batchDeleteProperties = useCallback(async (ids: string[]) => {
     if (ids.length === 0) return
-    setLoading(true)
+    setSaving(true)
     try {
       // Читаємо шляхи → видаляємо рядки й доводимо це → лише тоді чистимо
       // storage. Зворотний порядок знищував фото навіть тоді, коли RLS не дав
@@ -484,7 +503,7 @@ export function useProperties(dbId?: string) {
     } catch (e) {
       showToast({ type: 'error', title: tr('Помилка видалення'), subtitle: humanizeDbError(e) })
     } finally {
-      setLoading(false)
+      setSaving(false)
     }
   }, [showToast])
 
@@ -529,6 +548,7 @@ export function useProperties(dbId?: string) {
         .select('id'))
       if (error) throw error
       assertAffected(moved, ids.length, tr('переміщення в папку'))
+      if (dbId) patchListSnapshot(dbId, (rows) => rows.map((p) => ids.includes(p.id) ? { ...p, folder_id: folderId, updated_at: updatedAt } : p))
       showToast({
         type: 'success',
         title: folderId
@@ -543,7 +563,7 @@ export function useProperties(dbId?: string) {
       showToast({ type: 'error', title: tr('Не вдалося перемістити'), subtitle: humanizeDbError(e) })
       return false
     }
-  }, [showToast])
+  }, [showToast, dbId, patchListSnapshot])
 
   // Перенести обʼєкти в ІНШУ базу. Три речі, які мусять статися разом:
   //  • folder_id скидається — папка належить базі-джерелу, інакше обʼєкт у новій
@@ -570,6 +590,15 @@ export function useProperties(dbId?: string) {
       }))
       if (error) throw error
       assertAffected(moved, ids.length, tr('перенесення в іншу базу'))
+      // Джерело втрачає рядки, приймач — отримує. Приймачеві вони дописуються в
+      // кінець, як і на сервері нижче; кеш, якого ще нема, не створюємо.
+      if (dbId) {
+        const src = userId ? readSnapshot<Property[]>(`props:${dbId}`, userId) : null
+        const movedRows = (src ?? []).filter((p) => ids.includes(p.id))
+          .map((p) => ({ ...p, db_id: targetDbId, owner_id: targetOwnerId, folder_id: null, updated_at: updatedAt }))
+        patchListSnapshot(dbId, (rows) => rows.filter((p) => !ids.includes(p.id)))
+        if (movedRows.length) patchListSnapshot(targetDbId, (rows) => [...rows.filter((p) => !ids.includes(p.id)), ...movedRows])
+      }
 
       // Порядок — окремим, НЕобовʼязковим кроком: сам перенос уже стався одним
       // запитом (усе або нічого), а невдале перенумерування зіпсує лише порядок.
@@ -597,7 +626,7 @@ export function useProperties(dbId?: string) {
       showToast({ type: 'error', title: tr('Не вдалося перенести'), subtitle: humanizeDbError(e) })
       return false
     }
-  }, [showToast, navigate])
+  }, [showToast, navigate, dbId, userId, patchListSnapshot])
 
   const reorderProperty = useCallback(async (id: string, direction: 'up' | 'down') => {
     const idx = properties.findIndex(p => p.id === id)
@@ -701,7 +730,7 @@ export function useProperties(dbId?: string) {
   }, [showToast])
 
   return {
-    loading,
+    loading: loading || saving,
     error,
     properties,
     loadProperties,

@@ -1250,5 +1250,9 @@
   "Вставте сюди": "Paste here",
   "Оновлено {0}": "Updated {0}",
   "Переглянути «{0}»": "View “{0}”",
-  "Видалити «{0}»": "Delete “{0}”"
+  "Видалити «{0}»": "Delete “{0}”",
+  "Немає зʼєднання": "No connection",
+  "Цей екран ще не завантажився. Щойно зʼявиться інтернет, застосунок перезапуститься сам.": "This screen hasn't loaded yet. The app will restart on its own as soon as you're back online.",
+  "Вийти без збереження?": "Leave without saving?",
+  "Внесені зміни буде втрачено.": "Your changes will be lost."
 }

@@ -246,3 +246,41 @@ for (const dev of SWEEP) {
     expect(problems).toEqual([])
   })
 }
+
+test('поворот посеред введення: значення цілі, а поле з кареткою лишається в кадрі', async ({ browser }) => {
+  // Прокрутка `.body` лишалась тим самим числом пікселів, а форма
+  // перебудовувалась під нову ширину: ставка оренди, в яку людина друкувала,
+  // опинялась на y=454 у вікні висотою 390 (заміряно кадром).
+  const ctx = await browser.newContext(ctxOpts(390, 844))
+  const page = await ctx.newPage()
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  await ownerFixtures(page, 'ios')
+  await atDbObjects(page)
+  await page.locator('.obj-card').first().locator('.obj-more').click()
+  await page.getByText('Редагувати', { exact: true }).click()
+  await expect(page.getByText('Редагування')).toBeVisible({ timeout: 15_000 })
+  const name = page.getByLabel('Назва обʼєкта')
+  await name.fill('Змінена назва')
+  const rate = page.getByLabel(/Орендна ставка за м²|Сума оренди/)
+  await rate.fill('33')
+  await rate.focus()
+  await expect(rate).toBeInViewport({ ratio: 1 })
+
+  for (const [w, h] of [[844, 390], [390, 844], [844, 390]]) {
+    await page.setViewportSize({ width: w, height: h })
+    await page.waitForTimeout(500)
+    // Геометрією, а не toBeInViewport: той на старому коді проходив, хоч кадр
+    // показував поле за нижнім краєм (фальсифіковано).
+    const box = await page.evaluate(() => {
+      const r = (document.activeElement as HTMLElement).getBoundingClientRect()
+      return { top: r.top, bottom: r.bottom, H: window.innerHeight }
+    })
+    expect(box.top >= 0 && box.bottom <= box.H, `${w}×${h}: поле з фокусом у кадрі ${JSON.stringify(box)}`).toBe(true)
+    await expect(rate).toBeFocused()
+    await expect(name).toHaveValue('Змінена назва')
+    await expect(rate).toHaveValue('33')
+  }
+  expect(errors).toEqual([])
+  await ctx.close()
+})

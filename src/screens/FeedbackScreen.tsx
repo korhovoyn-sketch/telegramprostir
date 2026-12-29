@@ -10,6 +10,8 @@ import { hapticNotify } from '@/lib/telegram'
 import { scrollFocusedIntoView } from '@/lib/utils'
 import { logAppEvent } from '@/lib/appEvents'
 import { getLang, tr } from '@/lib/i18n'
+import { useLeaveGuard } from '@/lib/leaveGuard'
+import { useClosingConfirmation } from '@/hooks/useTelegram'
 
 const MAX = 2000
 
@@ -27,6 +29,9 @@ export default function FeedbackScreen() {
   const { back, showToast } = useAppSlice('back', 'showToast')
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
+  useLeaveGuard({ text })
+  // Свайп униз закриває Mini App разом із набраним відгуком — спершу питаємо.
+  useClosingConfirmation(text.trim().length > 0)
 
   const ready = text.trim().length > 0
 

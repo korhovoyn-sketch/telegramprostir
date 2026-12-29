@@ -45,7 +45,8 @@ export function humanizeDbError(e: unknown, fallback = tr('Спробуйте щ
 
   const m = raw.toLowerCase()
   // Network / connectivity (PostgREST resolves fetch failures as status 0)
-  if (m.includes('fetch') || m.includes('network') || m.includes('failed to fetch')) {
+  // `timeouterror` / `timed out` — межа запиту з lib/supabase.ts (сигнал пропав посеред запиту).
+  if (m.includes('fetch') || m.includes('network') || m.includes('timeouterror') || m.includes('timed out')) {
     return tr('Немає зʼєднання. Перевірте інтернет і спробуйте ще раз.')
   }
   // RLS / permission denied — the user can't touch this row

@@ -11,6 +11,7 @@ import { buildDeepLink, openTelegramShare } from '@/lib/telegram'
 import { copyLink } from '@/lib/share'
 import { tr } from '@/lib/i18n'
 import { useClosingConfirmation } from '@/hooks/useTelegram'
+import { useLeaveGuard } from '@/lib/leaveGuard'
 
 interface KindCopy {
   formTitle: string
@@ -69,6 +70,7 @@ export default function CreateInviteScreen() {
   const [label, setLabel] = useState('')
   const [saving, setSaving] = useState(false)
   const [link, setLink] = useState('')
+  useLeaveGuard({ label }, step === 'form')
 
   const usable = /^https?:\/\//.test(link)
 

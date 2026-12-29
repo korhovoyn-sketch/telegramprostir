@@ -11,6 +11,7 @@ import { DB_COLORS, scrollFocusedIntoView } from '@/lib/utils'
 import type { DatabaseType } from '@/types'
 import { tr } from '@/lib/i18n'
 import { useClosingConfirmation } from '@/hooks/useTelegram'
+import { useLeaveGuard } from '@/lib/leaveGuard'
 
 const TYPES = (): { id: DatabaseType; label: string; desc: string; neon: 'blue' | 'green' | 'pink' | 'orange' | 'teal' | 'purple' }[] => ([
   { id: 'business_center', label: tr('Бізнес-центр'), desc: tr('Офіси з нумерацією'), neon: 'blue' },
@@ -42,6 +43,7 @@ export default function CreateDatabaseScreen() {
   const [type, setType] = useState<DatabaseType | null>(null)
   const [color, setColor] = useState('purple')
   const [landlord, setLandlord] = useState('')
+  useLeaveGuard({ name, address, type, color, landlord })
 
   useEffect(() => {
     if (isEdit && existing) {

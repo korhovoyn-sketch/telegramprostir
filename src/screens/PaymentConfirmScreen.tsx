@@ -21,6 +21,7 @@ import type { RentPaymentPart, RentPaymentRecord } from '@/types'
 import { locale, tr } from '@/lib/i18n'
 import { useClosingConfirmation } from '@/hooks/useTelegram'
 import { useOwnerCurrency } from '@/hooks/useOwnerCurrency'
+import { useLeaveGuard } from '@/lib/leaveGuard'
 
 // Відповідь `record_rent_payment` (071). Валідуємо, а не довіряємо: від неї
 // залежить, ЯКИЙ тост бачить власник — «частково» чи «підтверджено».
@@ -94,6 +95,7 @@ export default function PaymentConfirmScreen() {
   const today = localDay(new Date().toISOString())
   const [paidDay, setPaidDay] = useState(today)
   const [saving, setSaving] = useState(false)
+  useLeaveGuard({ amount, notes, paidDay })
 
   const loadRecord = useCallback(async () => {
     if (!propertyId || !dueDate) return

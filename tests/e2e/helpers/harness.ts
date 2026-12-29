@@ -102,7 +102,7 @@ export async function installTelegram(page: Page, opts: HarnessOptions = {}) {
           offEvent(name: string, cb: (...a: unknown[]) => void) {
             listeners.set(name, (listeners.get(name) ?? []).filter((f) => f !== cb))
           },
-          BackButton: { isVisible: false, show() { this.isVisible = true }, hide() { this.isVisible = false }, onClick() {}, offClick() {} },
+          BackButton: { isVisible: false, _cbs: [] as (() => void)[], show() { this.isVisible = true }, hide() { this.isVisible = false }, onClick(cb: () => void) { this._cbs.push(cb) }, offClick(cb: () => void) { this._cbs = this._cbs.filter((f) => f !== cb) } },
           HapticFeedback: { impactOccurred() {}, notificationOccurred() {}, selectionChanged() {} },
           CloudStorage: {
             getItem: (k: string, cb: (e: unknown, v: string | null) => void) => cb(null, cloud.get(k) ?? null),
