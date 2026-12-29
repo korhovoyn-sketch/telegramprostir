@@ -65,7 +65,7 @@ function uploadBudgetMs(body: BodyInit): number {
   return 15_000 + Math.ceil(bytes / (50 * 1024)) * 1000
 }
 
-function timedFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+async function timedFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const href = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
   const AS = typeof AbortSignal !== 'undefined' ? AbortSignal as typeof AbortSignal & {
     timeout?: (ms: number) => AbortSignal
@@ -78,8 +78,23 @@ function timedFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Respo
   else return fetch(input, init)
   const limit = AS.timeout(ms)
   const signal = init?.signal ? (AS.any ? AS.any([init.signal, limit]) : init.signal) : limit
-  return fetch(input, { ...init, signal })
+  const res = await fetch(input, { ...init, signal })
+  if (res.status !== 401 || !reauthHandler || !href.includes('/rest/v1/')) return res
+  // Прострочений JWT посеред роботи: тихо входимо знову і повторюємо РІВНО раз
+  // з новим токеном. Без цього запит падав «Спробуйте ще раз» безкінечно —
+  // повторювати не було сенсу, токен лишався той самий.
+  const body = await res.clone().text().catch(() => '')
+  if (!/PGRST30[13]|JWT expired|jwt expired|invalid JWT/i.test(body)) return res
+  const token = await reauthHandler()
+  if (!token) return res
+  const headers = new Headers(init?.headers)
+  headers.set('Authorization', `Bearer ${token}`)
+  return fetch(input, { ...init, headers, signal: AS.timeout(ms) })
 }
+
+let reauthHandler: (() => Promise<string | null>) | null = null
+/** Реєструє тихий повторний вхід (useAuth). Окремо, бо useAuth імпортує цей модуль. */
+export function setReauthHandler(fn: () => Promise<string | null>): void { reauthHandler = fn }
 
 let _supabase: SBClient | undefined
 

@@ -126,6 +126,15 @@ Chromium-гілку тримає `liquid-lens.spec.ts`.
 
 `public.users.id` (UUID) ≠ `auth.users.id`. The link is `tg_id` stored as the auth email prefix.
 
+**Сесія, що протухла ПОСЕРЕД роботи, відновлюється тихо — `silentReauth()` (useAuth).** Telegram згорнули на
+години, а refresh-токен за цей час витратив інший пристрій (CloudStorage спільна): доти SIGNED_OUT робив
+`navigateRoot('welcome')` посеред форми разом із введеним, а запит із простроченим JWT (401 PGRST301) падав
+«Спробуйте ще раз» без кінця. Тепер SIGNED_OUT посеред роботи → вхід через initData без переходу (Welcome — лише
+якщо й він не вдався); 401 на `/rest/v1/` → той самий вхід і повтор запиту РІВНО раз (`timedFetch`). Один вхід на
+всі запити, що впали разом. На старті (сплеш/Welcome) — старий шлях: два setSession сплітаються на замку GoTrue.
+Гард — `session-resume.spec.ts`. **Тестова пастка:** `jsonRoute` проєктує тіло за `select=`, тож тіло ПОМИЛКИ
+віддавай через `route.fulfill` — інакше PATCH з `select=id` дістане `{}` замість коду.
+
 ### Supabase client & type safety
 
 `src/lib/supabase.ts` exports a lazy `supabase` proxy. It initialises `createClient` only once on first property access, avoiding SSR issues. Always import from `@/lib/supabase`, never construct a client inline.

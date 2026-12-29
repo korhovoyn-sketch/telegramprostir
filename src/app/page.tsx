@@ -4,7 +4,8 @@ import { useEffect, useMemo } from 'react'
 import dynamic from 'next/dynamic'
 import { useAppStore } from '@/store/appStore'
 import { hapticNotify, layoutShrunkByKeyboard, telegramSafeArea } from '@/lib/telegram'
-import { useAuth } from '@/hooks/useAuth'
+import { useAuth, silentReauth } from '@/hooks/useAuth'
+import { setReauthHandler } from '@/lib/supabase'
 import { useDeepLink } from '@/hooks/useDeepLink'
 import { useGlobalDropGuard } from '@/hooks/useFileDrop'
 import { useNotifications } from '@/hooks/useNotifications'
@@ -17,6 +18,9 @@ import SplashScreen from '@/screens/SplashScreen'
 import { tr } from '@/lib/i18n'
 import { installLiquidLens } from '@/lib/liquidLens'
 import type { ScreenName } from '@/types'
+
+// Прострочений JWT посеред роботи → тихий вхід через initData і повтор запиту.
+setReauthHandler(silentReauth)
 
 /** Мусить дорівнювати --bg у globals.css (нативний хром Telegram — не CSS). */
 const TG_CHROME_BG = '#040408'
