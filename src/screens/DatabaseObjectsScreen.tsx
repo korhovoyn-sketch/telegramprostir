@@ -32,6 +32,7 @@ import { useHideOnScrollDown } from '@/hooks/useHideOnScrollDown'
 import { tr } from '@/lib/i18n'
 import { lsGet } from '@/lib/localState'
 import { useOwnerCurrency } from '@/hooks/useOwnerCurrency'
+import { onActivateKey } from '@/lib/pressable'
 
 /**
  * Порція рендера списку. На модульному рівні, а не в тілі компонента: значення
@@ -475,7 +476,10 @@ export default function DatabaseObjectsScreen() {
         <div
           key={p.id}
           className="row glass-s"
+          role="button"
+          tabIndex={0}
           onClick={() => navigate('property-detail', { propertyId: p.id, dbId: db.id })}
+          onKeyDown={onActivateKey(() => navigate('property-detail', { propertyId: p.id, dbId: db.id }))}
         >
           <div className="row-mn">
             <div className="row-t" style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}>
@@ -523,6 +527,12 @@ export default function DatabaseObjectsScreen() {
           !reorderMode ? () => navigate('property-detail', { propertyId: p.id, dbId: db.id }) :
           undefined
         }
+        // У режимі порядку картка не дія (стрілки — окремі кнопки), тож і не фокус.
+        role={reorderMode ? undefined : selectMode ? 'checkbox' : 'button'}
+        aria-checked={selectMode ? selectedIds.has(p.id) : undefined}
+        tabIndex={reorderMode ? undefined : 0}
+        onKeyDown={reorderMode ? undefined : onActivateKey(() =>
+          selectMode ? toggleSelect(p.id) : navigate('property-detail', { propertyId: p.id, dbId: db.id }))}
       >
         {/* Select checkbox */}
         {selectMode && (

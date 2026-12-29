@@ -15,6 +15,7 @@ import CoachMark from '@/components/ui/CoachMark'
 import { useOnboarding } from '@/hooks/useOnboarding'
 import { useSlowLoadingToast } from '@/hooks/useSlowLoadingToast'
 import { tr } from '@/lib/i18n'
+import { onActivateKey } from '@/lib/pressable'
 
 export default function RealtorDashboardScreen() {
   const { user, navigate, showToast } = useAppSlice('user', 'navigate', 'showToast')
@@ -170,7 +171,10 @@ export default function RealtorDashboardScreen() {
               <div
                 key={db.id}
                 className="row glass-s"
+                role="button"
+                tabIndex={0}
                 onClick={() => navigate('db-objects', { dbId: db.id })}
+                onKeyDown={onActivateKey(() => navigate('db-objects', { dbId: db.id }))}
               >
                 <GlassDbIcon type={db.type} color={db.color} size={32} />
                 <div className="row-mn">
@@ -190,7 +194,10 @@ export default function RealtorDashboardScreen() {
                 <div
                   key={sub.id}
                   className="row glass-s"
+                  role="button"
+                  tabIndex={0}
                   onClick={() => navigate('realtor-database', { dbId: db.id })}
+                  onKeyDown={onActivateKey(() => navigate('realtor-database', { dbId: db.id }))}
                 >
                   <GlassDbIcon type={db.type} color={db.color} size={32} />
                   <div className="row-mn">

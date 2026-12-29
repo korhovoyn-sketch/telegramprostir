@@ -49,6 +49,7 @@ export default function QRScannerScreen() {
   const [scanning, setScanning] = useState(false)
   const [manualToken, setManualToken] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const canSubmit = !submitting && manualToken.trim().length > 0
 
   async function subscribeByToken(token: string) {
     if (!user) return
@@ -227,17 +228,20 @@ export default function QRScannerScreen() {
             />
             <button
               onClick={handleManualSubmit}
-              disabled={submitting || !manualToken.trim()}
+              disabled={!canSubmit}
               style={{
                 height: 44,
                 paddingInline: 'var(--g4)',
-                borderRadius: 12,
-                background: submitting ? 'rgba(167,139,250,.3)' : 'rgba(167,139,250,.85)',
+                borderRadius: 'var(--r-sm)',
+                // Неактивна (порожнє поле) мусить ВИГЛЯДАТИ неактивною — кольором,
+                // не opacity. Доти порожнє поле вимикало кнопку, а заливка й
+                // «рука» лишались ті самі: тап не робив нічого без жодного натяку.
+                background: canSubmit ? 'rgba(167,139,250,.85)' : 'var(--glass-off)',
                 border: 'none',
-                color: 'var(--t1)',
+                color: canSubmit ? 'var(--t1)' : 'var(--t4)',
                 fontWeight: 'var(--fw-semi)',
                 fontSize: 'var(--fs-note)',
-                cursor: submitting ? 'default' : 'pointer',
+                cursor: canSubmit ? 'pointer' : 'default',
                 whiteSpace: 'nowrap',
               }}
             >

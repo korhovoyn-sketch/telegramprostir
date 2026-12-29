@@ -346,3 +346,26 @@ test('«Видалити фото»: спершу рядок і доказ, ли
   await expect.poll(() => order[0], { timeout: 10_000 }).toBe('row')
   await boundary(page)
 })
+
+// Справжній шлях до «Базу не знайдено»: гість відкриває базу, до якої вже
+// немає доступу (власник відкликав чи видалив), — рядок бази не приходить.
+test('гість: база без доступу → «Базу не знайдено» з повтором, не вічний спінер', async ({ page }) => {
+  const { guestFixtures } = await import('./helpers/screens')
+  await guestFixtures(page)
+  await page.route('**/rest/v1/guest_links**', (r) => jsonRoute(r, [{
+    id: '50000000-0000-0000-0000-000000000002', owner_id: '00000000-0000-0000-0000-000000000099',
+    property_id: null, db_id: '10000000-0000-0000-0000-0000000000dd', invite_token: 'gg000000000000000000002',
+    label: 'Склад', guest_user_id: '00000000-0000-0000-0000-000000000001', status: 'active',
+    claimed_at: '2025-09-01T09:00:00.000Z', created_at: '2025-09-01T09:00:00.000Z',
+    property: null, database: { id: '10000000-0000-0000-0000-0000000000dd', name: 'Склад на Подолі' },
+  }]))
+  await page.route('**/rest/v1/databases**', (r) =>
+    (r.request().headers()['accept'] ?? '').includes('object')
+      ? r.fulfill({ status: 406, contentType: 'application/json', body: '{"code":"PGRST116","message":"0 rows"}' })
+      : jsonRoute(r, []))
+  await page.goto('/')
+  await page.getByText('Склад на Подолі').first().click({ timeout: 20_000 })
+  await expect(page.getByText('Базу не знайдено')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByRole('button', { name: /Спробувати/ })).toBeVisible()
+  await boundary(page)
+})

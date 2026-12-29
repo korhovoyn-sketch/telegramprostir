@@ -24,6 +24,7 @@ import type { PropertyStatus } from '@/types'
 import { tr } from '@/lib/i18n'
 import { lsGet, lsSet } from '@/lib/localState'
 import OwnerMoney from '@/components/ui/OwnerMoney'
+import { onActivateKey } from '@/lib/pressable'
 
 interface PropSearchResult {
   id: string
@@ -279,7 +280,10 @@ export default function DatabaseListScreen() {
                     <div
                       key={p.id}
                       className="row glass-s"
+                      role="button"
+                      tabIndex={0}
                       onClick={() => { hapticImpact('light'); navigate('property-detail', { propertyId: p.id, dbId: p.db_id }) }}
+                      onKeyDown={onActivateKey(() => navigate('property-detail', { propertyId: p.id, dbId: p.db_id }))}
                     >
                       <div className="row-mn">
                         <div className="row-t">{p.name}</div>
@@ -333,7 +337,10 @@ export default function DatabaseListScreen() {
               <div
                 key={db.id}
                 className="row glass-s dl-row"
+                role="button"
+                tabIndex={0}
                 onClick={() => { hapticImpact('light'); navigate('db-objects', { dbId: db.id }) }}
+                onKeyDown={onActivateKey(() => navigate('db-objects', { dbId: db.id }))}
               >
                 <GlassDbIcon type={db.type} color={db.color} size={32} />
                 <div className="row-mn">

@@ -23,6 +23,7 @@ import type { Database, Property, PropertyStatus } from '@/types'
 /** Те, що власник показує кожному з посиланням на базу — не рядок `users`. */
 interface OwnerContact { first_name: string; last_name?: string; tg_username?: string; currency?: string }
 import { tr } from '@/lib/i18n'
+import { onActivateKey } from '@/lib/pressable'
 
 export default function RealtorDatabaseScreen() {
   const { screenParams, navigate, showToast, user } = useAppSlice('screenParams', 'navigate', 'showToast', 'user')
@@ -213,7 +214,10 @@ export default function RealtorDatabaseScreen() {
                 <div
                   key={p.id}
                   className="obj-card glass-s"
+                  role="button"
+                  tabIndex={0}
                   onClick={() => navigate('property-detail', { propertyId: p.id, dbId: db.id, currency: owner?.currency })}
+                  onKeyDown={onActivateKey(() => navigate('property-detail', { propertyId: p.id, dbId: db.id, currency: owner?.currency }))}
                 >
                   {/* Та сама картка, що у власника (`ObjCardBody`): була своя
                       стара розмітка з бейджем праворуч і «НА МІСЯЦЬ» знизу.

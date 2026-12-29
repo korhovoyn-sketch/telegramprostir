@@ -590,8 +590,14 @@ body{
 /* ── LIST ROW ── */
 .list{display:flex;flex-direction:column;gap:var(--g2-5);padding:0 var(--g3)}
 .row{border-radius:var(--r-md);padding:var(--pad-card);display:flex;align-items:center;gap:11px;min-height:var(--row-h);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform var(--dur-xs) ease,filter var(--dur-xs) ease,opacity var(--dur-xs) ease,background var(--dur-sm)}
-@media (hover: hover){.row:hover{background:var(--glass-2)}}
-.row:active{transform:scale(.985)}
+/* Курсор, підсвітка й натиск — ЛИШЕ на рядку, що справді дія (кнопка, посилання,
+   role). Клас `.row` носять і статичні рядки (превʼю підбірки й обʼєкта, превʼю
+   бази в редагуванні): на компʼютері там була «рука», а на телефоні рядок
+   «натискався» анімацією — і нічого не робив. Те саме для `.obj-card`,
+   `.notif-i`, `.view-i`. */
+.row:not(button):not(a):not([role]){cursor:default}
+@media (hover: hover){.row:is(button,a,[role]):hover{background:var(--glass-2)}}
+.row:is(button,a,[role]):active{transform:scale(.985)}
 .row-ic{width:40px;height:40px;border-radius:var(--r-sm);display:flex;align-items:center;justify-content:center;font-size:var(--fs-lead);flex-shrink:0;border:var(--bd);color:#fff}
 .row-mn{flex:1;min-width:0}
 /* Рядок-КНОПКА (клікабельний рядок мусить бути <button>, як .sheet-row).
@@ -809,7 +815,10 @@ input:focus,textarea:focus{outline:none}
 .photo-t,.cmark-bubble,.row-ic,.info-ic,.file-ic,.notif-ic,.tmpl-ph,.util-tag,.info-act,.owner-act,.shared-owner-act,
 .obj-hero-a,.profile-edit,.hdr-av,.owner-av,.profile-av,.view-av,.sort-chip,.range-chip,.tap-v,.toast{border-color:transparent!important}
 
-button:focus-visible,[role="button"]:focus-visible,a:focus-visible,
+/* Неактивна кнопка — не дія, тож і не «рука» (гард `keyboard-reach`). */
+button:disabled{cursor:default}
+button:focus-visible,[role="button"]:focus-visible,[role="radio"]:focus-visible,[role="tab"]:focus-visible,
+[role="checkbox"]:focus-visible,a:focus-visible,
 select:focus-visible,summary:focus-visible{
   outline:2px solid var(--tg-blue-light);outline-offset:2px}
 .seg-b:focus-visible,.fr-seg-b:focus-visible,.notif-tab:focus-visible,
@@ -915,7 +924,8 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
    видимим крізь картку, і це видно на кадрі: верхня картка синя, нижня вже
    бірюзова. */
 .obj-card{background:rgba(6,5,14,.52);border-radius:var(--r-md);overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent;contain:layout paint;transition:transform var(--dur-xs) ease,filter var(--dur-xs) ease,opacity var(--dur-xs) ease}
-.obj-card:active{transform:scale(.985)}
+.obj-card:not(button):not([role]){cursor:default}
+.obj-card:is(button,[role]):active{transform:scale(.985)}
 .obj-hd{padding:13px var(--pad-card) var(--g3);display:flex;justify-content:space-between;align-items:flex-start;gap:var(--g2)}
 /* Card title — Subhead Semibold (same tier as row-t for visual consistency) */
 .obj-t{font-size:var(--fs-sub);font-weight:var(--fw-semi);color:var(--t1);line-height:var(--lh-snug);letter-spacing:-.01em}
@@ -1452,7 +1462,7 @@ button.obj-price:active{transform:scale(.94)}
 
 /* ── VIEW LIST ── */
 .view-l{margin:0 var(--g3) var(--g3);border-radius:var(--r-md);overflow:hidden}
-.view-i{display:flex;align-items:center;gap:11px;padding:11px var(--pad-card);border-bottom:.5px solid rgba(255,255,255,.08);cursor:pointer}
+.view-i{display:flex;align-items:center;gap:11px;padding:11px var(--pad-card);border-bottom:.5px solid rgba(255,255,255,.08)}
 .view-i:last-child{border:none}
 .view-av{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:var(--fs-note);flex-shrink:0;border:var(--bd);color:#fff}
 .view-mn{flex:1;min-width:0}
@@ -1508,7 +1518,8 @@ button.obj-price:active{transform:scale(.94)}
 .notif-tab.on{background:var(--glass-3);color:var(--t1);box-shadow:var(--shadow-seg-on)}
 /* Date group header — Caption 2 Semibold */
 .notif-l{margin:0 var(--g3) var(--g3);border-radius:var(--r-md);overflow:hidden}
-.notif-i{display:flex;align-items:flex-start;gap:11px;padding:var(--g3) var(--pad-card);border-bottom:.5px solid rgba(255,255,255,.08);position:relative;cursor:pointer;transition:background var(--dur-sm)}
+.notif-i{display:flex;align-items:flex-start;gap:11px;padding:var(--g3) var(--pad-card);border-bottom:.5px solid rgba(255,255,255,.08);position:relative;transition:background var(--dur-sm)}
+.notif-i:is(button,[role]){cursor:pointer}
 .notif-i:last-child{border:none}
 /* Рядок закріпленого блоку — СПРАВЖНЯ <button>: клікабельний <div> недосяжний з
    клавіатури і не оголошується читалкою. Скидаємо UA-стилі кнопки, щоб рядок
@@ -2284,8 +2295,8 @@ svg.ico{overflow:visible}
 .type-card:active{transform:scale(.97)}
 .format-card:active{transform:scale(.97)}
 .hdr-a:active{transform:scale(.92);opacity:0.7}
-.row:active{transform:scale(.99);opacity:0.85;background:var(--glass-3) !important}
-.obj-card:active{transform:scale(.985)}
+.row:is(button,a,[role]):active{transform:scale(.99);opacity:0.85;background:var(--glass-3) !important}
+.obj-card:is(button,[role]):active{transform:scale(.985)}
 .tab:active{transform:scale(.92);opacity:0.75}
 .hdr-back:active{transform:scale(.92)}
 .share-i:active{transform:scale(.93)}
@@ -2298,8 +2309,7 @@ svg.ico{overflow:visible}
 .pro-card:active{transform:scale(.978)}
 .profile-c:active{transform:scale(.982)}
 .tmpl:active{transform:scale(.92)}
-.view-i:active{background:var(--glass-2)}
-.notif-i:active{background:var(--glass-2) !important}
+.notif-i:is(button,[role]):active{background:var(--glass-2) !important}
 
 /* ── Segment selected pop ── */
 .seg-b.on{animation:segPop .22s var(--ease-spr) backwards}

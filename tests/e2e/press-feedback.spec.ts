@@ -44,7 +44,17 @@ test('клікабельні класи мають стан натиску', asy
         for (const r of Array.from(rules)) {
           const sel = (r as CSSStyleRule).selectorText
           if (!sel || !sel.includes(':active')) continue
-          for (const one of sel.split(','))
+          // Кома всередині дужок (`:is(button,a,[role])`) селектор НЕ ділить:
+          // наївний split розрізав його навпіл, і правило «зникало» для зонда.
+          const parts: string[] = []
+          let depth = 0, cur = ''
+          for (const ch of sel) {
+            if (ch === '(') depth++
+            else if (ch === ')') depth--
+            if (ch === ',' && depth === 0) { parts.push(cur); cur = '' } else cur += ch
+          }
+          parts.push(cur)
+          for (const one of parts)
             if (one.includes(':active')) act.push(one.replace(/:active|:not\([^)]*\)/g, '').trim())
         }
       }

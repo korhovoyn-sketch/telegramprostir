@@ -12,6 +12,7 @@ import { StatusBadge } from '@/components/ui/Badge'
 import { greeting, humanizeDbError, pluralUk } from '@/lib/utils'
 import type { GuestLink } from '@/types'
 import { tr } from '@/lib/i18n'
+import { onActivateKey } from '@/lib/pressable'
 
 export default function GuestHomeScreen() {
   const { user, navigate } = useAppSlice('user', 'navigate')
@@ -102,19 +103,20 @@ export default function GuestHomeScreen() {
                 ? (link.property?.name ?? tr('Обʼєкт'))
                 : (link.database?.name ?? tr('База'))
               const status = isProperty ? (link.property?.status ?? null) : null
+              const open = () => {
+                if (isProperty) navigate('property-detail', { propertyId: link.property_id!, dbId: link.property?.db_id })
+                else navigate('db-objects', { dbId: link.db_id! })
+              }
 
               return (
                 <div
                   key={link.id}
                   className="glass-s"
                   style={{ margin: '0 var(--g3) var(--g2-5)', borderRadius: 'var(--r-md)', padding: 'var(--g3) 14px', display: 'flex', alignItems: 'center', gap: 'var(--g3)', cursor: 'pointer' }}
-                  onClick={() => {
-                    if (isProperty) {
-                      navigate('property-detail', { propertyId: link.property_id!, dbId: link.property?.db_id })
-                    } else {
-                      navigate('db-objects', { dbId: link.db_id! })
-                    }
-                  }}
+                  role="button"
+                  tabIndex={0}
+                  onClick={open}
+                  onKeyDown={onActivateKey(open)}
                 >
                   <div style={{ width: 40, height: 40, borderRadius: 'var(--r-sm)', background: isProperty ? 'rgba(74,222,128,.15)' : 'var(--info-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                     {isProperty
