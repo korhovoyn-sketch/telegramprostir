@@ -22,6 +22,7 @@ import { IconChevronRight, IconPlus, IconDatabase, IconBuilding, IconCircleCheck
 import { DB_TYPE_LABELS, formatPrice, greeting, matchesQuery, searchPattern, pluralUk, objectsWord } from '@/lib/utils'
 import type { PropertyStatus } from '@/types'
 import { tr } from '@/lib/i18n'
+import { lsGet, lsSet } from '@/lib/localState'
 import OwnerMoney from '@/components/ui/OwnerMoney'
 
 interface PropSearchResult {
@@ -145,7 +146,32 @@ export default function DatabaseListScreen() {
   // Люди з доступом — лише по базах, якими користувач ВОЛОДІЄ: членство в
   // чужій базі не дає права бачити її команду й гостей.
   const ownedDbs = useMemo(() => databases.filter(d => d.owner_id === user?.id).map(d => ({ id: d.id, name: d.name })), [databases, user?.id])
-  const access = ownedDbs.length > 0 ? <AccessPeople dbs={ownedDbs} ownerId={user?.id} /> : null
+  // null — відповіді ще немає; число — скільки людей має доступ.
+  const [peopleCount, setPeopleCount] = useState<number | null>(null)
+  const access = ownedDbs.length > 0 ? <AccessPeople dbs={ownedDbs} ownerId={user?.id} onCount={setPeopleCount} /> : null
+
+  // ФОРМА зведення, запамʼятована з минулого входу. На холодному старті (кешу
+  // немає або він старший за добу) даних ще нема, і картка малювалась без
+  // рядка суми й з нулями — а коли дані приходили, сума розсувала її на 61px
+  // і все нижче стрибало (заміряно Layout Instability API). Підказка живе без
+  // терміну: вона не дані, а лише «який вигляд матиме картка».
+  const pending = !loadedOnce && databases.length === 0
+  const shapeKey = user?.id ? `ps_dl_shape:${user.id}` : null
+  const [shape] = useState(() => {
+    const raw = shapeKey ? lsGet(shapeKey) : null
+    return { income: raw?.includes('i') ?? false, utils: raw?.includes('u') ?? false, people: raw?.includes('p') ?? false }
+  })
+  useEffect(() => {
+    if (!shapeKey || pending) return
+    const people = peopleCount === null ? shape.people : peopleCount > 0
+    lsSet(shapeKey, `${totals.income > 0 ? 'i' : ''}${totals.utils > 0 ? 'u' : ''}${people ? 'p' : ''}-`)
+  }, [shapeKey, pending, totals.income, totals.utils, peopleCount, shape.people])
+  // Місце під аватарки людей із доступом резервується ДО їхнього запиту, але
+  // лише якщо вони є (або були минулого разу): блок вищий за колонку суми (64
+  // проти 49px) і, зʼявляючись, штовхав факти, пошук і список на 15px — і на
+  // теплому старті теж. Резерв «про всяк випадок» лишав би 15px порожнечі під
+  // сумою в кожного власника без команди й гостей.
+  const reserveAccess = peopleCount === null ? shape.people : peopleCount > 0
   const greet = greeting()
   const showPropResults = search.length >= 3
 
@@ -176,7 +202,7 @@ export default function DatabaseListScreen() {
           <div className="glass-s ps-card dl-card">
             {totals.income > 0 ? (
               <div>
-                <div className="dl-top">
+                <div className={`dl-top${reserveAccess ? ' has-access' : ''}`}>
                   <div>
                     <div className="ps-cap">{tr('Оренда на місяць')}</div>
                     <div className="ps-price"><CountUp value={totals.income} format={(n) => formatPrice(n, user?.currency)} /></div>
@@ -189,22 +215,32 @@ export default function DatabaseListScreen() {
                   <div className="dl-sub"><b>+{formatPrice(totals.utils, user?.currency)}</b> {tr('експлуатаційні')}</div>
                 )}
               </div>
+            ) : pending && shape.income ? (
+              <div aria-hidden="true">
+                <div className={`dl-top${reserveAccess ? ' has-access' : ''}`}>
+                  <div>
+                    <div className="ps-cap">{tr('Оренда на місяць')}</div>
+                    <div className="ps-price"><span className="skel dl-price-skel" />&nbsp;</div>
+                  </div>
+                </div>
+                {shape.utils && <div className="dl-sub"><span className="skel dl-price-skel" />&nbsp;</div>}
+              </div>
             ) : null}
             <div className="ps-facts dl-facts">
               <div className="ps-fact">
-                <b>{totals.dbs}</b>
+                <b>{pending ? '—' : totals.dbs}</b>
                 <span><IconDatabase size={12} />{pluralUk(totals.dbs, tr('база'), tr('бази'), tr('баз'))}</span>
               </div>
               <div className="ps-fact">
-                <b>{totals.props}</b>
+                <b>{pending ? '—' : totals.props}</b>
                 <span><IconBuilding size={12} />{objectsWord(totals.props)}</span>
               </div>
               <div className="ps-fact">
-                <b>{totals.occupied}</b>
+                <b>{pending ? '—' : totals.occupied}</b>
                 <span><IconKey size={12} />{tr('зайнято')}</span>
               </div>
               <div className="ps-fact">
-                <b style={{ color: 'var(--ok-fg)' }}>{totals.free}</b>
+                <b style={{ color: 'var(--ok-fg)' }}>{pending ? '—' : totals.free}</b>
                 <span><IconCircleCheck size={12} color="var(--ok-fg)" />{tr('вільно')}</span>
               </div>
             </div>

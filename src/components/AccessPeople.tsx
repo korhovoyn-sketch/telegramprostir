@@ -54,7 +54,11 @@ const SLOTS: Array<{ x: number; y: number; s: number; dx: number; dy: number; d:
   { x: 80, y: 38, s: 26, dx: 4, dy: 3, d: -1.7, t: 6.9 },
 ]
 
-export default function AccessPeople({ dbs, ownerId }: { dbs: Array<{ id: string; name: string }>; ownerId: string | undefined }) {
+/**
+ * `onCount` — для хоста, що резервує місце під орбіту ДО відповіді: орбіта вища
+ * за колонку суми, і її поява без резерву зсувала вміст «Моїх баз» на 15px.
+ */
+export default function AccessPeople({ dbs, ownerId, onCount }: { dbs: Array<{ id: string; name: string }>; ownerId: string | undefined; onCount?: (n: number) => void }) {
   const { navigate } = useAppSlice('navigate')
   const [people, setPeople] = useState<Person[]>([])
   const [open, setOpen] = useState(false)
@@ -90,9 +94,10 @@ export default function AccessPeople({ dbs, ownerId }: { dbs: Array<{ id: string
         push(r.guest_user_id, { key: `g${r.id}`, name: r.guest_name || tr('Гість'), kind: 'guest', dbId: r.db_id, propertyId: r.property_id })
       }
       setPeople(out)
+      onCount?.(out.length)
     })
     return () => { alive = false }
-  }, [ownerId, idsKey])
+  }, [ownerId, idsKey, onCount])
 
   const dbName = useMemo(() => new Map(dbs.map((d) => [d.id, d.name])), [dbs])
 

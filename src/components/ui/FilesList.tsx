@@ -232,12 +232,15 @@ export default function FilesList({ propertyId, isOwner }: FilesListProps) {
                   </div>
                 )}
                 {/* Progress bar */}
-                <div style={{ marginTop: 'var(--g1-5)', height: 3, borderRadius: 2, background: 'var(--glass-2)' }}>
+                {/* scaleX, а не width: рух ширини перераховує лейаут щокадру (той самий
+                    фікс, що й у `progressFill`); трек клiпає, тож кути смуги не важать. */}
+                <div style={{ marginTop: 'var(--g1-5)', height: 3, borderRadius: 2, background: 'var(--glass-2)', overflow: 'hidden' }}>
                   <div style={{
-                    height: '100%', borderRadius: 2,
+                    height: '100%',
                     background: 'linear-gradient(90deg,#7AB3FF,#a78bfa)',
-                    width: `${Math.round((uploadProgress.done / uploadProgress.total) * 100)}%`,
-                    transition: 'width .25s ease',
+                    transform: `scaleX(${uploadProgress.total ? uploadProgress.done / uploadProgress.total : 0})`,
+                    transformOrigin: 'left center',
+                    transition: 'transform .25s ease',
                   }} />
                 </div>
               </div>

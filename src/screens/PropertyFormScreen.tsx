@@ -13,6 +13,7 @@ import Header from '@/components/ui/Header'
 import RetryState from '@/components/ui/RetryState'
 import SkeletonLoader from '@/components/ui/SkeletonLoader'
 import Toggle from '@/components/ui/Toggle'
+import AutoTextarea from '@/components/ui/AutoTextarea'
 import { IconRuler, IconLayers, IconLayoutGrid, IconActivity, IconBuilding, IconCurrencyDollar, IconBolt, IconCarGarage, IconFile, IconUser, IconKey, IconMapPin, IconEdit, IconFolder, IconChevronRight, IconTrash, IconCheck, IconPlus, IconAlertTriangle } from '@/components/Icons'
 import { UTILITY_META } from '@/lib/utilityMeta'
 import FilesList from '@/components/ui/FilesList'
@@ -1056,15 +1057,12 @@ export default function PropertyFormScreen() {
         {/* Description */}
         <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconFile size={14} color="var(--violet)" />{tr('Опис')}</span></div>
         <div className="glass-s" style={{ margin: '0 var(--g3) var(--g4)', borderRadius: 'var(--r-md)', padding: 'var(--g2-5) 14px' }}>
-          <textarea
-            aria-label={tr('Опис обʼєкта')}
-            className="fr-textarea"
+          <AutoTextarea
+            ariaLabel={tr('Опис обʼєкта')}
             placeholder={tr('Додатковий опис обʼєкту...')}
             value={description}
-            onChange={e => setDescription(e.target.value)}
-            rows={4}
+            onChange={setDescription}
             maxLength={2000}
-            style={{ resize: 'none' }}
           />
         </div>
 

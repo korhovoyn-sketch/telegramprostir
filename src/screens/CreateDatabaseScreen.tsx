@@ -134,17 +134,20 @@ export default function CreateDatabaseScreen() {
 
         {/* Type selection */}
         <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconLayoutGrid size={14} color="var(--violet)" />{tr('Тип нерухомості')}</span></div>
-        <div className="type-grid">
+        <div className="type-grid" role="radiogroup" aria-label={tr('Тип нерухомості')}>
           {TYPES().map((t) => (
-            <div
+            <button
+              type="button"
               key={t.id}
+              role="radio"
+              aria-checked={type === t.id}
               className={`type-card ${type === t.id ? 'sel' : ''}`}
               onClick={() => { hapticSelection(); setType(t.id) }}
             >
               <GlassDbIcon type={t.id} color={t.neon} size={32} />
-              <div className="type-n">{t.label}</div>
-              <div className="type-s">{t.desc}</div>
-            </div>
+              <span className="type-n">{t.label}</span>
+              <span className="type-s">{t.desc}</span>
+            </button>
           ))}
         </div>
 
@@ -152,7 +155,8 @@ export default function CreateDatabaseScreen() {
         <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconAdjustments size={14} color="#fb923c" />{tr('Колір мітки')}</span></div>
         <div className="color-row" role="radiogroup" aria-label={tr('Колір мітки')}>
           {COLOR_NAMES.map((c) => (
-            <div
+            <button
+              type="button"
               key={c}
               role="radio"
               aria-checked={color === c}
@@ -167,7 +171,7 @@ export default function CreateDatabaseScreen() {
                   <IconCheck size={16} color="var(--t1)" />
                 </span>
               )}
-            </div>
+            </button>
           ))}
         </div>
 

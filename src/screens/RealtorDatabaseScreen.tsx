@@ -179,9 +179,9 @@ export default function RealtorDatabaseScreen() {
             { id: 'occupied', label: tr('Зайнято ({0})', counts.occupied) },
             { id: 'for_sale', label: tr('Продаж ({0})', counts.for_sale) },
           ] as { id: 'all' | 'free' | 'occupied' | 'for_sale'; label: string }[]).filter(t => t.id === 'all' || counts[t.id as keyof typeof counts] > 0).map((t) => (
-            <div key={t.id} className={`seg-b ${tab === t.id ? 'on' : ''}`} onClick={() => { hapticSelection(); setTab(t.id) }}>
+            <button type="button" key={t.id} aria-pressed={tab === t.id} className={`seg-b ${tab === t.id ? 'on' : ''}`} onClick={() => { hapticSelection(); setTab(t.id) }}>
               {t.label}
-            </div>
+            </button>
           ))}
         </div>
 

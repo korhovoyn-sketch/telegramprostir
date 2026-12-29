@@ -180,3 +180,66 @@ test('незнайомець за посиланням /v: бачить огол
   await expect(body).not.toContainText('ТОВ «Орендар»')
   await expect(body).not.toContainText('31.12.2026')
 })
+
+// Опис пишуть абзацами: Enter у полі — це перенос, який мусить дожити до екрана.
+// `.descr-t` не мав `white-space: pre-wrap`, тож абзаци зливались в один, а
+// посилання без пробілів (найчастіше, що вставляють в опис) лізло за екран.
+test('опис: абзаци й довге посилання доходять до запису і показуються як введено', async ({ page }) => {
+  const sent = await roundTrip(page)
+  const URL_ = 'https://example.com/dovge-posylannya-bez-probiliv-0123456789-0123456789-0123456789'
+  const text = `Перший абзац — «лапки» й апостроф: пʼять.\n\nДругий абзац.\n${URL_}`
+  await page.getByLabel('Назва обʼєкта').fill('Офіс 888')
+  await page.getByLabel('Опис обʼєкта').fill(`  ${text}  `)
+  await page.locator('.mbtn').click()
+
+  await expect.poll(() => sent.length, { timeout: 15_000 }).toBe(1)
+  expect(sent[0].description, 'пробіли на краях обрізано, переноси всередині — ні').toBe(text)
+
+  await expect(page.getByPlaceholder('Пошук обʼєкту...')).toBeVisible({ timeout: 15_000 })
+  await page.locator('.obj-card', { hasText: 'Офіс 888' }).locator('.obj-t').click()
+  const d = page.locator('.descr-t')
+  await expect(d).toBeVisible({ timeout: 15_000 })
+  const m = await d.evaluate((el) => ({
+    ws: getComputedStyle(el).whiteSpace,
+    lines: Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)),
+    overflow: el.scrollWidth - el.clientWidth,
+    right: el.getBoundingClientRect().right,
+    vw: window.innerWidth,
+  }))
+  expect(m.ws).toBe('pre-wrap')
+  // 3 абзацні рядки + порожній між ними + посилання, що переноситься, — щонайменше 5.
+  expect(m.lines, 'абзаци не злились в один рядок').toBeGreaterThanOrEqual(5)
+  expect(m.overflow, 'посилання не вилазить за блок').toBeLessThanOrEqual(0)
+  expect(m.right).toBeLessThanOrEqual(m.vw)
+})
+
+// Поле опису було фіксованим на 4 рядки: довгий текст гортали всередині коробки
+// 96px на сторінці, що сама гортається, а вставка понад 2000 символів мовчки
+// обрізалась. Тепер поле росте до стелі й показує лічильник біля межі.
+test('опис: поле росте з текстом до стелі, а біля межі показує лічильник', async ({ page }) => {
+  await roundTrip(page)
+  const ta = page.getByLabel('Опис обʼєкта')
+  const h0 = await ta.evaluate((el) => el.getBoundingClientRect().height)
+  await ta.fill(Array.from({ length: 8 }, (_, i) => `Рядок ${i + 1}`).join('\n'))
+  const h1 = await ta.evaluate((el) => el.getBoundingClientRect().height)
+  expect(h1, 'поле виросло під 8 рядків').toBeGreaterThan(h0 + 40)
+  await expect(page.locator('.ta-count')).toHaveCount(0)
+
+  await ta.fill('А'.repeat(1700))
+  await expect(page.locator('.ta-count')).toContainText('1 700 з 2 000'.replace(/ /g, '\u00a0'))
+  const capped = await ta.evaluate((el) => ({ h: el.getBoundingClientRect().height, vh: window.innerHeight, scroll: el.scrollHeight > el.clientHeight }))
+  expect(capped.h, 'стеля — 40% екрана').toBeLessThanOrEqual(capped.vh * 0.4 + 1)
+  expect(capped.scroll, 'понад стелю гортається саме поле').toBe(true)
+
+  // Вставка довшого за межу: поле бере 2000, і лічильник це показує, а не мовчить.
+  await ta.fill('')
+  await ta.focus()
+  await page.keyboard.insertText('Б'.repeat(2500))
+  await expect(ta).toHaveValue('Б'.repeat(2000))
+  await expect(page.locator('.ta-count.full')).toBeVisible()
+
+  // Видалили текст — поле повертається до початкової висоти, а не лишається високим.
+  await ta.fill('')
+  const h2 = await ta.evaluate((el) => el.getBoundingClientRect().height)
+  expect(Math.abs(h2 - h0)).toBeLessThanOrEqual(1)
+})

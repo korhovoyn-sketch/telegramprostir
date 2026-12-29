@@ -5,7 +5,7 @@
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 
-:root{
+:root{--ap-h:64px;
   /* Застосунок темний (рішення власника, `themeParams` свідомо не читаються) —
      але ПЛАТФОРМІ ми цього не казали, і вона малювала СВІТЛУ клавіатуру поверх
      темного скла: яскрава плита з різким темним швом по краю замість
@@ -621,7 +621,7 @@ button.row{width:100%;font:inherit;color:inherit;text-align:left}
    UISegmentedControl Apple має 32pt; смуга розтягнута на всю ширину, тож по
    горизонталі запас великий. Записано в `TAP_DEBT` з цією ж причиною.
    Радіус 10 = 12 у `.seg` мінус її падінг 2 — концентричність, а не збіг. */
-.seg-b{flex:1;display:flex;align-items:center;justify-content:center;min-height:34px;padding:0 var(--g1);text-align:center;font-size:var(--fs-cap2);font-weight:var(--fw-semi);color:var(--t3);border-radius:var(--rc-in);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;transition:background .24s var(--ease),color .24s var(--ease),box-shadow .24s var(--ease),transform var(--dur-xs) var(--ease-out)}
+.seg-b{border:none;background:transparent;font-family:inherit;flex:1;display:flex;align-items:center;justify-content:center;min-height:34px;padding:0 var(--g1);text-align:center;font-size:var(--fs-cap2);font-weight:var(--fw-semi);color:var(--t3);border-radius:var(--rc-in);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;transition:background .24s var(--ease),color .24s var(--ease),box-shadow .24s var(--ease),transform var(--dur-xs) var(--ease-out)}
 .seg-b.on{background:var(--glass-3);color:var(--t1);box-shadow:var(--shadow-seg-on)}
 
 /* ── FORM GROUP ── */
@@ -685,7 +685,11 @@ button.row{width:100%;font:inherit;color:inherit;text-align:left}
 .fr-i::placeholder{color:var(--t4)}
 /* Unit label — Caption 1 */
 .fr-u{font-size:var(--fs-cap1);color:var(--t2);flex-shrink:0;min-width:32px;text-align:right}
-.fr-textarea{min-height:96px;padding:var(--g3) var(--pad-card);resize:vertical;font-family:inherit;background:transparent;border:none;outline:none;font-size:var(--fs-call);color:var(--t1);width:100%;line-height:var(--lh-norm)}
+.fr-textarea{min-height:96px;padding:var(--g3) var(--pad-card);resize:none;font-family:inherit;background:transparent;border:none;outline:none;font-size:var(--fs-call);color:var(--t1);width:100%;line-height:var(--lh-norm)}
+/* Росте з текстом (AutoTextarea), стеля — щоб каретка не пішла під клавіатуру разом із полем. */
+.auto-ta{max-height:40vh;overflow-y:auto;overscroll-behavior:contain;display:block}
+.ta-count{padding:0 var(--pad-card) var(--g2);text-align:right;font-size:var(--fs-cap1);color:var(--t3);font-variant-numeric:tabular-nums}
+.ta-count.full{color:var(--warn-fg)}
 .fr-seg{display:flex;background:var(--glass-2);border-radius:var(--rc-out);padding:var(--rc-pad);gap:2px;width:100%;border:var(--bd)}
 /* Сегмент — <button>, не <div>: інакше перемикач недосяжний з клавіатури, а в
    модалці його не бачить і фокус-пастка. Звідси скидання UA-стилів кнопки. */
@@ -1296,8 +1300,11 @@ button.obj-price:active{transform:scale(.94)}
 /* «Хто має доступ» у картці-зведенні «Мої бази»: аватари орбітою праворуч
    від суми (референс власника), тап — шит зі списком команди й гостей. */
 .dl-top{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--g3)}
+/* Висота орбіти аватарок — і резерв під неї, поки люди з доступом ще вантажаться (інакше рядок стрибав на 15px). */
+.dl-top.has-access{min-height:var(--ap-h)}
+.dl-price-skel{display:inline-block;width:120px;height:.8em;vertical-align:middle;border-radius:var(--r-xs)}
 .ap-btn{display:flex;flex-direction:column;align-items:center;gap:var(--g1);flex-shrink:0;min-width:44px;min-height:44px;padding:0;background:none;border:none;color:var(--t3);font-family:inherit;cursor:pointer;transition:transform var(--dur-md) var(--ease-spr)}
-.ap-orbit{display:block;position:relative;width:108px;height:64px}
+.ap-orbit{display:block;position:relative;width:108px;height:var(--ap-h)}
 /* Аватар — скляна краплина: тон напівпрозорий, крізь нього видно картку;
    обідок світліший зверху-зліва, як у решти скла. Без блюру фону:
    блюр на елементі, що рухається щокадру, — та сама патологія WebKit, через яку
@@ -1342,7 +1349,7 @@ button.obj-price:active{transform:scale(.94)}
    і назва типу («Приватне») падала на 4.39:1. Текст тут уже --t1, тобто чисто
    білий — підняти його нікуди, лікується лише ґрунт. Той самий прийом, що вже
    підняв .obj-tot-l/v/sub. */
-.type-card{padding:14px;border-radius:var(--r-md);display:flex;flex-direction:column;gap:7px;cursor:pointer;background:var(--glass-card);border:var(--bd);transition:background var(--dur-sm) var(--ease),border-color var(--dur-sm) var(--ease),box-shadow var(--dur-sm) var(--ease),transform var(--dur-xs) ease,filter var(--dur-xs) ease,opacity var(--dur-xs) ease;position:relative;overflow:hidden}
+.type-card{font-family:inherit;color:inherit;text-align:left;width:100%;padding:14px;border-radius:var(--r-md);display:flex;flex-direction:column;gap:7px;cursor:pointer;background:var(--glass-card);border:var(--bd);transition:background var(--dur-sm) var(--ease),border-color var(--dur-sm) var(--ease),box-shadow var(--dur-sm) var(--ease),transform var(--dur-xs) ease,filter var(--dur-xs) ease,opacity var(--dur-xs) ease;position:relative;overflow:hidden}
 .type-card.sel{border:.5px solid rgba(120,180,255,.55);background:rgba(34,158,217,.18);box-shadow:0 0 0 2px rgba(34,158,217,.18) inset}
 @media (hover: hover){.type-card:hover:not(.sel){background:var(--glass-2);transform:translateY(-1px)}}
 .type-card:active{transform:scale(.97)}
@@ -1354,8 +1361,11 @@ button.obj-price:active{transform:scale(.94)}
 
 /* ── COLOR PICKER ── */
 .color-row{display:flex;gap:9px;padding:0 var(--g3) var(--g3);flex-wrap:wrap}
-.color-c{width:40px;height:40px;border-radius:50%;border:2px solid transparent;position:relative;cursor:pointer;transition:transform .15s var(--ease)}
+.color-c{padding:0;width:40px;height:40px;border-radius:50%;border:2px solid transparent;position:relative;cursor:pointer;transition:transform .15s var(--ease)}
 .color-c.sel{border-color:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.2)}
+/* Зона дотику 46px при видимих 40 (inset -5px: ::after міряється від бокса БЕЗ рамки 2px). Зазор між кружечками 9px, тож розширення по 3px за рамку не краде тап у сусіда,
+   а предок нічого не клiпає. Борг став видимим, коли кружечки стали кнопками (до того їх не бачив жоден замір). */
+.color-c::after{content:'';position:absolute;inset:-5px;border-radius:50%}
 @media (hover: hover){.color-c:hover{transform:scale(1.1)}}
 .color-c:active{transform:scale(.92)}
 
@@ -2429,7 +2439,8 @@ svg.ico{overflow:visible}
 /* ── DESCRIPTION ── */
 .descr{margin:0 var(--g3) var(--g3);padding:14px var(--pad-card);border-radius:var(--r-lg)}
 /* Description body — Subhead Regular, relaxed line height for readability */
-.descr-t{font-size:var(--fs-sub);color:var(--t1);line-height:var(--lh-relax)}
+/* pre-wrap: опис пишуть абзацами (Enter у полі), і без нього вони зливались в один. */
+.descr-t{font-size:var(--fs-sub);color:var(--t1);line-height:var(--lh-relax);white-space:pre-wrap;overflow-wrap:anywhere}
 .descr-t b{color:var(--t1);font-weight:var(--fw-semi)}
 
 /* ── FEATURES GRID (object detail) ── */
