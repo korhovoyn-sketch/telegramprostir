@@ -76,7 +76,7 @@ test('після прокрутки каретку перевиставлено 
   expect([res.start, res.end, res.value]).toEqual([1, 1, '123'])
 })
 
-test('підкладка під клавіатурою — рівно на її висоту і за краєм без неї', async ({ page }) => {
+test('підкладка під клавіатурою — рівно на її висоту, без неї нульова', async ({ page }) => {
   await atNewObject(page)
   const veil = page.locator('.kb-veil')
   const geo = () => page.evaluate(() => {
@@ -86,12 +86,20 @@ test('підкладка під клавіатурою — рівно на її 
   })
   await expect(veil).toHaveCount(1)
   let g = await geo()
-  expect(g.top, 'без клавіатури підкладка мусить бути за нижнім краєм').toBeGreaterThanOrEqual(g.rootBottom)
+  expect(g.top, 'без клавіатури підкладка мусить бути нульової висоти').toBe(g.rootBottom)
+  // Оболонка має overflow:hidden: шар, що виходить за її край, дає ПРИХОВАНУ прокрутку, і
+  // scrollIntoView прокручує всю оболонку разом із шапкою (спіймано orientation.spec).
+  const overflow = () => page.evaluate(() => {
+    const r = document.getElementById('app-root')!
+    return r.scrollHeight - r.clientHeight
+  })
+  expect(await overflow(), 'оболонка дістала приховану прокрутку').toBe(0)
   await page.evaluate(() => document.documentElement.style.setProperty('--keyboard-h', '300px'))
   await page.waitForTimeout(400)
   g = await geo()
   expect(g.top).toBe(g.rootBottom - 300)
   expect(g.bg).toBe('rgb(6, 5, 14)')
+  expect(await overflow(), 'з клавіатурою оболонка дістала приховану прокрутку').toBe(0)
   // Плаваюча первинна дія лишається НАД підкладкою (вона піднімається над клавіатурою).
   const z = await page.evaluate(() => {
     const zi = (sel: string) => { const el = document.querySelector(sel); return el ? Number(getComputedStyle(el).zIndex) : NaN }

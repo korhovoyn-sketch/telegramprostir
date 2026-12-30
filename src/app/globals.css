@@ -437,11 +437,13 @@ body{
    ставала блакитною, а по її заокруглених кутах світилась смуга (знімок
    власника, 12/2026). Шар рівно на висоту клавіатури і того ж кольору, що
    нативний хром (#06050e), тож видимий фон над клавіатурою не змінюється
-   («фон не перемальовується під клавіатуру» лишається правдою). Рухається
-   `transform`-ом разом із підйомом `--keyboard-h`; без клавіатури — за нижнім
-   краєм. Там, де клієнт клавіатуру не звітує (`--keyboard-h` = 0), шару немає. */
-.kb-veil{position:absolute;left:0;right:0;bottom:0;height:100%;background:#06050e;pointer-events:none;
-  z-index:var(--z-scrim);transform:translateY(calc(100% - var(--keyboard-h,0px)));transition:transform var(--dur-sm) ease-out}
+   («фон не перемальовується під клавіатуру» лишається правдою). Росте
+   ВИСОТОЮ рівно `--keyboard-h`, а НЕ зсувом за нижній край: `#app-root` має `overflow:hidden`, і шар,
+   що висить під ним, дає оболонці приховану прокрутку — `scrollIntoView` тоді прокручував УСЮ оболонку
+   разом із шапкою (спіймав `orientation.spec`). Там, де клієнт клавіатуру не звітує (`--keyboard-h` = 0),
+   шару немає. */
+.kb-veil{position:absolute;left:0;right:0;bottom:0;height:var(--keyboard-h,0px);background:#06050e;pointer-events:none;
+  z-index:var(--z-scrim);transition:height var(--dur-sm) ease-out}
 .body{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-bottom:calc(80px + var(--safe-bottom) + var(--keyboard-h,0px));transition:padding-bottom var(--dur-sm) ease-out;position:relative;z-index:var(--z-above)}
 .body::-webkit-scrollbar{display:none}
 /* Floating TabBar top edge at 76px; FAB (48px at 90px from bottom = top at 138px) needs more clearance */
