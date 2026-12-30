@@ -279,10 +279,6 @@ export default function PropertyDetailScreen() {
     navigate('photo-upload', { propertyId: property!.id, files })
   }
 
-  // Контурна дія прозора (рішення власника): вміст під нею читався б крізь підпис, тож поки
-  // вона є, прокрутка закінчується НАД нею (`.fb-dock`), і під кнопкою лишається лише фон.
-  const hasFab = (isOwner && (property.status === 'free' || property.status === 'occupied'))
-    || (property.owner_id === user?.id && property.status === 'for_sale')
 
   return (
     <div className="scr bg-blue">
@@ -301,7 +297,7 @@ export default function PropertyDetailScreen() {
         ) : <div className="hdr-sp" />}
       />
 
-      <div className={`body${hasFab ? ' fb-dock' : ''}`} style={{ animation: 'cascadeIn .2s ease both' }}>
+      <div className="body" style={{ animation: 'cascadeIn .2s ease both' }}>
         {/* Hero */}
         <div
           className={`obj-hero${photos.length > 0 ? '' : ' empty'}`}
@@ -616,7 +612,7 @@ export default function PropertyDetailScreen() {
           </>
         )}
 
-        <div style={{ height: hasFab ? 0 : 100 }} />
+        <div style={{ height: 100 }} />
       </div>
 
       {isOwner && property.status === 'free' && (
