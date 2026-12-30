@@ -23,6 +23,21 @@ export async function controlFit(page: Page): Promise<{ checked: number; problem
       + '[role=button], [role=radio], [role=tab], [role=switch], [role=checkbox]'
     const vw = window.innerWidth
     const problems: string[] = []
+    const flowWidth = (box: Element) => {
+      // Ширина ВМІСТУ в потоці. Декорація з position:absolute (відблиск, що
+      // оббігає контур `.fb-line`) лейаут підпису не штовхає, але Range по
+      // selectNodeContents рахує її бокс — і гард «бачив» вилазіння, якого немає.
+      let l = Infinity, r = -Infinity
+      for (const n of Array.from(box.childNodes)) {
+        if (n instanceof Element && /^(absolute|fixed)$/.test(getComputedStyle(n).position)) continue
+        const rg = document.createRange()
+        rg.selectNode(n)
+        const b = rg.getBoundingClientRect()
+        if (!b.width && !b.height) continue
+        l = Math.min(l, b.left); r = Math.max(r, b.right)
+      }
+      return r > l ? r - l : 0
+    }
     const shown = (el: Element) => {
       const r = el.getBoundingClientRect()
       if (r.width < 2 || r.height < 2) return false
@@ -94,10 +109,7 @@ export async function controlFit(page: Page): Promise<{ checked: number; problem
           }
         }
         if (cs.overflowX === 'visible' && (el.textContent ?? '').trim()) {
-          const range = document.createRange()
-          range.selectNodeContents(el)
-          const tr = range.getBoundingClientRect()
-          range.detach()
+          const tr = { width: flowWidth(el) }
           const k = el.offsetWidth ? r.width / el.offsetWidth : 1
           const inner = (el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) * k
           if (tr.width > inner + 1 && el.clientWidth > 0) problems.push(`${id}: текст вилазить за контрол (${Math.round(tr.width)} > ${Math.round(inner)})`)
