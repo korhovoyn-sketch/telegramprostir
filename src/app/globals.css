@@ -432,6 +432,18 @@ body{
 .hdr-pill:active{transform:scale(.96)}
 
 /* ── BODY ── */
+/* ПІДКЛАДКА ПІД КЛАВІАТУРУ. Клавіатура iOS напівпрозора й розмиває те, що під
+   нею, а під нею — низ градієнта екрана, який СВІТЛІШАЄ донизу: клавіатура
+   ставала блакитною, а по її заокруглених кутах світилась смуга (знімок
+   власника, 12/2026). Шар рівно на висоту клавіатури і того ж кольору, що
+   нативний хром (#06050e), тож видимий фон над клавіатурою не змінюється
+   («фон не перемальовується під клавіатуру» лишається правдою). Росте
+   ВИСОТОЮ рівно `--keyboard-h`, а НЕ зсувом за нижній край: `#app-root` має `overflow:hidden`, і шар,
+   що висить під ним, дає оболонці приховану прокрутку — `scrollIntoView` тоді прокручував УСЮ оболонку
+   разом із шапкою (спіймав `orientation.spec`). Там, де клієнт клавіатуру не звітує (`--keyboard-h` = 0),
+   шару немає. */
+.kb-veil{position:absolute;left:0;right:0;bottom:0;height:var(--keyboard-h,0px);background:#06050e;pointer-events:none;
+  z-index:var(--z-scrim);transition:height var(--dur-sm) ease-out}
 .body{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-bottom:calc(80px + var(--safe-bottom) + var(--keyboard-h,0px));transition:padding-bottom var(--dur-sm) ease-out;position:relative;z-index:var(--z-above)}
 .body::-webkit-scrollbar{display:none}
 /* Floating TabBar top edge at 76px; FAB (48px at 90px from bottom = top at 138px) needs more clearance */
@@ -659,6 +671,12 @@ button.row{width:100%;font:inherit;color:inherit;text-align:left}
 
 /* ── FORM GROUP ── */
 .fg{margin:0 var(--g3) var(--g3);border-radius:var(--r-md);overflow:hidden}
+/* ПОЛЕ ЕКРАНА — і для блоків, народжених у шитах. `.fld-row`, `.sheet-group` і
+   список `.fold-mng` жили в модалках, де поле давав сам шит; після переїзду на
+   повноекранні маршрути вони лягли прямо в `.body` без відступу й стояли впритул
+   до країв (знімок власника, «Здати в оренду», 12/2026), поруч із `.fg`, що має
+   свої 12px. Гард — `screen-gutter.spec.ts`. */
+.body > :is(.fld-row,.fold-mng,.sheet-group){margin-inline:var(--g3)}
 .fr{display:flex;align-items:center;padding:var(--g3) var(--pad-card);border-bottom:.5px solid rgba(255,255,255,.08);gap:var(--g2-5);min-height:var(--input-h)}
 /* Підказка ПІД рядком поля: попередження, що не блокує збереження (дублікат
    назви). Не `.fr`, бо це не рядок вводу — немає ні мінімальної висоти, ні
@@ -1135,7 +1153,7 @@ button.obj-price:active{transform:scale(.94)}
    (0,1,0), тобто на телефоні діє він, а від 680px — колонка. `align-self` тут
    НЕ годиться: `stretch` скасовує `align-items:center` батька, і блок ставав
    правильної ширини, але притиснутий до лівого краю. */
-.photo-queue{width:100%}
+.photo-queue{width:calc(100% - 2 * var(--g3))}
 /* Фото — така сама «паряща» поверхня, як картки під ним: відступ екрана,
    радіус --r-lg і мʼяка тінь. Від краю до краю з різким нижнім обрізом воно
    читалось як вставка з іншої системи (відгук власника). Порожній герой
@@ -1676,16 +1694,22 @@ button.notif-i{width:100%;background:none;font:inherit;color:inherit;text-align:
   box-shadow:var(--shadow-glass-btn)}
 
 /* Плаваюча дія екрана обʼєкта («Здати в оренду», «Звільнити обʼєкт»,
-   «Поділитись») — КОНТУР, а не заливка (рішення власника 12/2026: тонована
-   заливка «не в нашому стилі»). Колір дії несуть рамка, іконка й підпис.
-   Backdrop від `.btn-glass` лишається свідомо: кнопка ВИСИТЬ над прокрутним
-   вмістом, і без затемнення під нею підпис лягав би просто на текст карток;
-   brightness(.52) тримає AA для тонованого підпису на найсвітлішому низу
-   градієнта. Блок мусить іти ПІСЛЯ `.btn-glass.ok/.err/.info`. */
-.btn-glass.fb-line{border-width:1.5px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08);--fb-c:var(--info-fg)}
+   «Поділитись») — ЛИШЕ КОНТУР (рішення власника 12/2026: тонована заливка «не в
+   нашому стилі», а затемнений backdrop на пристрої теж читався як заливка).
+   Жодного фону, блюру чи затемнення під кнопкою; колір дії несуть рамка й
+   іконка. Підпис — білий із мʼякою темною тінню: тонований підпис (#ffacac,
+   #a4f0c1) на найсвітлішому низу градієнта дає 2–3:1. Лінза кнопку обходить
+   (liquidLens.ts). Блок мусить іти ПІСЛЯ `.btn-glass.ok/.err/.info`. */
+.btn-glass.fb-line{border-width:1.5px;box-shadow:none;--fb-c:var(--info-fg);
+  backdrop-filter:none;-webkit-backdrop-filter:none;text-shadow:0 1px 2px rgba(6,5,14,.55),0 0 12px rgba(6,5,14,.45)}
 .btn-glass.fb-line.ok{--fb-c:var(--ok-fg)}
 .btn-glass.fb-line.err{--fb-c:var(--err-fg)}
-.btn-glass.fb-line,.btn-glass.fb-line.ok,.btn-glass.fb-line.err,.btn-glass.fb-line.info{background:transparent;color:var(--fb-c);border-color:color-mix(in srgb,var(--fb-c) 72%,transparent)}
+.btn-glass.fb-line,.btn-glass.fb-line.ok,.btn-glass.fb-line.err,.btn-glass.fb-line.info{background:transparent;color:var(--t1);border-color:color-mix(in srgb,var(--fb-c) 80%,transparent)}
+/* Контурна дія прозора: вміст під нею читався б крізь підпис («Додати фото» під «Звільнити обʼєкт» —
+   кадр бейслайна). Маска-затухання на `.body` не годиться — вона робить його коренем backdrop, і скло
+   карток перестає бачити фон екрана. Тож прокрутка просто закінчується над кнопкою (46 + 14 + 14). */
+.body.fb-dock{margin-bottom:calc(74px + var(--safe-bottom));padding-bottom:var(--g4)}
+.fb-line .fb-ico{color:var(--fb-c);filter:drop-shadow(0 1px 3px rgba(6,5,14,.5))}
 .fb-ico{display:inline-flex;animation:fbIco .55s var(--ease-spr) .12s backwards;transition:transform var(--dur-xs) var(--ease-out)}
 .fb-line:active .fb-ico{transform:scale(.86) rotate(-8deg)}
 @keyframes fbIco{from{transform:scale(.3) rotate(-35deg);opacity:0}}

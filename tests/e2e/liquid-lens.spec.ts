@@ -13,16 +13,31 @@ async function atDetail(page: import('@playwright/test').Page) {
   await OWNER_SCREENS.find((s) => s.label === 'property-detail')!.go(page)
   await expect(page.locator('.ps-act').first()).toBeVisible()
 }
+// Скляна первинна кнопка. На екрані обʼєкта плаваюча дія — КОНТУР без скла
+// (`.fb-line`), тож рецепт лінзи перевіряється на формі оренди.
+async function atRent(page: import('@playwright/test').Page) {
+  await ownerFixtures(page)
+  await OWNER_SCREENS.find((s) => s.label === 'rent-property')!.go(page)
+  await expect(page.locator('.mbtn').first()).toBeVisible()
+}
 
 test.describe('Chromium', () => {
   test.use({ userAgent: ANDROID })
   test('кнопки отримують лінзу, і фільтр зберігає яскравість CSS-рецепта', async ({ page }) => {
     await atDetail(page)
-    const cta = page.locator('.fbtn, .btn-glass').first()
-    await expect(cta).toHaveAttribute('data-lens', /lens-\d+/)
     // Чипи дій (адреса, платежі, гості) свідомо БЕЗ лінзи: заломлення по краю
-    // читалось як обідок, а власник просив чипи без жодної обводки.
+    // читалось як обідок, а власник просив чипи без жодної обводки. Контурна
+    // плаваюча дія — теж: ні скла, ні backdrop.
+    await page.waitForTimeout(300)
     expect(await page.locator('.ps-act[data-lens]').count()).toBe(0)
+    const line = page.locator('.fbtn.fb-line').first()
+    await expect(line).toBeVisible()
+    expect(await line.getAttribute('data-lens')).toBeNull()
+    expect(await line.evaluate((e) => getComputedStyle(e).backdropFilter)).toBe('none')
+
+    await atRent(page)
+    const cta = page.locator('.mbtn').first()
+    await expect(cta).toHaveAttribute('data-lens', /lens-\d+/)
     const id = await cta.getAttribute('data-lens')
     // brightness(.52) первинної кнопки мусить дожити до фільтра: інакше лінза
     // освітлить ґрунт під білим підписом і контраст впаде нижче AA.
@@ -33,9 +48,9 @@ test.describe('Chromium', () => {
 })
 
 test('WebKit-клієнт (iPhone) лишається на CSS-рецепті без лінзи', async ({ page }) => {
-  await atDetail(page)
+  await atRent(page)
   await page.waitForTimeout(300)
   expect(await page.locator('[data-lens]').count()).toBe(0)
-  const bf = await page.locator('.fbtn, .btn-glass').first().evaluate((e) => getComputedStyle(e).backdropFilter)
+  const bf = await page.locator('.mbtn').first().evaluate((e) => getComputedStyle(e).backdropFilter)
   expect(bf).toContain('blur(')
 })

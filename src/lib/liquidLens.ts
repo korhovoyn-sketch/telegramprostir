@@ -11,7 +11,9 @@
 // saturate, brightness), і лише додає зсув біля краю. Інакше лінза змінила б
 // контраст підпису — а він на первинній кнопці стоїть на межі AA.
 
-const LENS_SELECTOR = '.fbtn,.mbtn,.btn-glass'
+// Контурна плаваюча дія (`.fb-line`) — без заливки й без скла взагалі (рішення
+// власника): лінза повернула б їй backdrop, який там свідомо знято.
+const LENS_SELECTOR = '.fbtn:not(.fb-line),.mbtn,.btn-glass:not(.fb-line)'
 const NS = 'http://www.w3.org/2000/svg'
 
 interface Recipe { blur: number; saturate: number; brightness: number }
