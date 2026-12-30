@@ -111,7 +111,16 @@ export function installKeyboardAssist(): () => void {
     }
 
     const active = document.activeElement
-    if (isTextEntry(active)) active.blur()
+    if (!isTextEntry(active)) return
+    active.blur()
+    // Офіційний шлях — `hideKeyboard()` (Bot API 9.1): клієнт iOS на `web_app_hide_keyboard`
+    // робить нативне `endEditing(true)` (Telegram-iOS, WebAppController.swift). JS-`blur()` у
+    // WKWebView клавіатуру ховає не завжди, тож він лишається запасом для старших клієнтів.
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const tg = window.Telegram?.WebApp as any
+      if (typeof tg?.hideKeyboard === 'function' && tg.isVersionAtLeast?.('9.1')) tg.hideKeyboard()
+    } catch { /* старий клієнт */ }
   }
 
   let settleTimer = 0

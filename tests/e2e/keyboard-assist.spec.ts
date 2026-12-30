@@ -41,8 +41,16 @@ test('тап повз поле знімає фокус — клавіатура 
   // Chromium знімає фокус на mousedown сам, а WKWebView — ні: тап по порожньому
   // місцю лишає поле у фокусі. Голий `click` без mousedown відтворює саме iOS —
   // інакше тест проходив би й без обробника (фальсифіковано: так і було).
+  await page.evaluate(() => {
+    const w = window as unknown as { __hk: number, Telegram: { WebApp: Record<string, unknown> } }
+    w.__hk = 0
+    w.Telegram.WebApp.hideKeyboard = () => { w.__hk++ }
+    w.Telegram.WebApp.isVersionAtLeast = (v: string) => parseFloat(v) <= 9.1
+  })
   await page.locator('.over', { hasText: 'Площа' }).first().dispatchEvent('click')
   await expect.poll(() => activeLabel(page)).toBe('BODY')
+  // Клієнт 9.1+ ховає клавіатуру ОФІЦІЙНИМ методом (нативне endEditing у Telegram iOS).
+  expect(await page.evaluate(() => (window as unknown as { __hk: number }).__hk)).toBe(1)
   // Тап по самому полю фокус НЕ знімає (антивакуум: обробник не глушить усе підряд).
   await field.click()
   await page.waitForTimeout(150)
