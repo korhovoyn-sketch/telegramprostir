@@ -1705,6 +1705,10 @@ button.notif-i{width:100%;background:none;font:inherit;color:inherit;text-align:
 .btn-glass.fb-line.ok{--fb-c:var(--ok-fg)}
 .btn-glass.fb-line.err{--fb-c:var(--err-fg)}
 .btn-glass.fb-line,.btn-glass.fb-line.ok,.btn-glass.fb-line.err,.btn-glass.fb-line.info{background:transparent;color:var(--t1);border-color:color-mix(in srgb,var(--fb-c) 80%,transparent)}
+/* Контурна дія прозора: вміст під нею читався б крізь підпис («Додати фото» під «Звільнити обʼєкт» —
+   кадр бейслайна). Маска-затухання на `.body` не годиться — вона робить його коренем backdrop, і скло
+   карток перестає бачити фон екрана. Тож прокрутка просто закінчується над кнопкою (46 + 14 + 14). */
+.body.fb-dock{margin-bottom:calc(74px + var(--safe-bottom));padding-bottom:var(--g4)}
 .fb-line .fb-ico{color:var(--fb-c);filter:drop-shadow(0 1px 3px rgba(6,5,14,.5))}
 .fb-ico{display:inline-flex;animation:fbIco .55s var(--ease-spr) .12s backwards;transition:transform var(--dur-xs) var(--ease-out)}
 .fb-line:active .fb-ico{transform:scale(.86) rotate(-8deg)}
