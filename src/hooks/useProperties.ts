@@ -208,7 +208,19 @@ export function useProperties(dbId?: string) {
   }, [dbId, userId, showToast])
 
   const loadSingleProperty = useCallback(async (propertyId: string) => {
-    setLoading(true)
+    // Той самий SWR, що й у списку: екран обʼєкта перемонтовується на кожному вході, і без цього
+    // щоразу стояв на спінері, доки не доїде запит — після «Зберегти» це ~2 с порожнього екрана
+    // (запис власника), хоча свіжий рядок уже лежить у кеші списку бази (його туди пише мутація).
+    let painted = propertiesRef.current.some((p) => p.id === propertyId)
+    if (!painted && userId && dbId) {
+      const cached = readSnapshot<Property[]>(`props:${dbId}`, userId)?.find((p) => p.id === propertyId)
+      if (cached) {
+        fullListDbIdRef.current = null
+        setProperties([{ ...cached, _stale: true }])
+        painted = true
+      }
+    }
+    if (!painted) setLoading(true)
     setError(null)
     try {
       const primary = await supabase
@@ -252,7 +264,7 @@ export function useProperties(dbId?: string) {
     } finally {
       setLoading(false)
     }
-  }, [showToast])
+  }, [showToast, userId, dbId])
 
   const createProperty = useCallback(async (
     payload: Omit<Property, 'id' | 'owner_id' | 'created_at' | 'updated_at' | 'photos'>

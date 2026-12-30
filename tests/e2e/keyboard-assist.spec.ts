@@ -146,6 +146,7 @@ test('діагностика клавіатури — рівно один зап
  */
 test('стиснення webview (iOS 9.6): клавіатура не рахується вдруге, екран не чорніє', async ({ page }) => {
   await atNewObject(page)
+  const vhBefore = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--tg-vh').trim())
   await page.getByLabel('Корисна площа, м²').focus()
   const KB = 300
   await page.evaluate(() => {
@@ -185,10 +186,15 @@ test('стиснення webview (iOS 9.6): клавіатура не рахує
   expect(st.shrunk).toBe(true)
   expect(st.veilH, 'підкладка накриває вміст — лише затухання низу').toBeLessThanOrEqual(28)
   expect(st.bg, 'під кутами клавіатури — темний фон, а не світлий низ градієнта').toBe('#06050e')
-  // Клавіатура пішла — колір низу екрана повертається.
+  // Клавіатура ховається: клієнт розтягує webview одразу, а звіт про висоту запізнюється — оболонка
+  // мусить повернути повну висоту САМА, інакше під нею ~0.4 с світиться чорний фон (запис власника).
+  await page.evaluate(() => { (document.activeElement as HTMLElement).blur() })
+  await page.waitForTimeout(60)
+  const vhNow = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--tg-vh').trim())
+  expect(vhNow, 'до звіту Telegram оболонка лишилась стиснутою').toBe(vhBefore)
+  // Тепер доходить звіт — і колір низу екрана повертається.
   await page.evaluate((kb) => {
     const w = window as unknown as { __kbSim: (v: number, i: number) => void, __tgViewportStable: (h: number) => void }
-    ;(document.activeElement as HTMLElement).blur()
     const h = window.innerHeight + kb
     w.__kbSim(h, h)
     w.__tgViewportStable(h)

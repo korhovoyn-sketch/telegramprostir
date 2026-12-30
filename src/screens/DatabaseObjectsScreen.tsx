@@ -1,5 +1,7 @@
 'use client'
 
+import { prefetchOnIdle } from '@/lib/prefetch'
+import { loadPropertyDetail, loadPropertyForm } from '@/lib/screenLoaders'
 import { Fragment, useEffect, useState, useMemo, useRef } from 'react'
 import { useAppStore, useAppSlice } from '@/store/appStore'
 import { recordDbView } from '@/lib/viewTracking'
@@ -232,6 +234,9 @@ export default function DatabaseObjectsScreen() {
   useEffect(() => {
     if (screenParams.dbId) loadProperties(screenParams.dbId)
   }, [screenParams.dbId, loadProperties, resyncTick])
+
+  // Куди звідси йдуть — їхній код наперед (див. `lib/prefetch.ts`).
+  useEffect(() => prefetchOnIdle([loadPropertyDetail, loadPropertyForm]), [])
 
   useEffect(() => {
     if (screenParams.dbId) loadFolders(screenParams.dbId)

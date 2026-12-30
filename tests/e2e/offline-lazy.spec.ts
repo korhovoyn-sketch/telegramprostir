@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { setup, openDb } from './helpers/ownerFixtures'
+import { setup } from './helpers/ownerFixtures'
 
 /**
  * ЕКРАН, ЯКИЙ ЩЕ НЕ ЗАВАНТАЖЕНО, ВІДКРИТО БЕЗ МЕРЕЖІ.
@@ -11,9 +11,23 @@ import { setup, openDb } from './helpers/ownerFixtures'
  * тобто все зникало, і вийти можна було лише перезапуском Mini App.
  * Тепер завантаження чекає на звʼязок (`whenOnline` у page.tsx).
  */
+// Сусідні екрани тепер підвантажуються наперед (`lib/prefetch.ts`, на idle) — тож «ще не завантажений
+// екран» буває лише там, де idle не настав (повільний пристрій, тап одразу після входу). Саме цей
+// стан і відтворюємо: idle-колбеки не спрацьовують. Підміна — на живій сторінці, бо `page.clock`
+// харнесу ставить власний `requestIdleCallback` пізніше за будь-який init-скрипт.
+async function noIdle(page: import('@playwright/test').Page) {
+  await page.evaluate(() => {
+    (window as unknown as { requestIdleCallback: () => number }).requestIdleCallback = () => 0
+  })
+}
+
 test('офлайн: тап по обʼєкту не перезавантажує застосунок, а з мережею екран відкривається сам', async ({ page, context }) => {
   await setup(page, null)
-  await openDb(page)
+  await page.goto('/')
+  await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
+  await noIdle(page)
+  await page.getByText('БЦ Рубін').first().click()
+  await expect(page.locator('.obj-card').first()).toBeVisible({ timeout: 10_000 })
   let reloaded = false
   page.on('framenavigated', (f) => { if (f === page.mainFrame()) reloaded = true })
 
@@ -33,7 +47,11 @@ test('офлайн: тап по обʼєкту не перезавантажує
 
 test('офлайн: Назад із заглушки недовантаженого екрана повертає до списку', async ({ page, context }) => {
   await setup(page, null)
-  await openDb(page)
+  await page.goto('/')
+  await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
+  await noIdle(page)
+  await page.getByText('БЦ Рубін').first().click()
+  await expect(page.locator('.obj-card').first()).toBeVisible({ timeout: 10_000 })
   await context.setOffline(true)
   await page.locator('.obj-t', { hasText: 'Офіс 102' }).click()
   await expect(page.locator('.scr-wait')).toBeVisible({ timeout: 5000 })
