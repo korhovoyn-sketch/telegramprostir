@@ -139,12 +139,17 @@ export default function PropertyFormScreen() {
     landlordName, leaseStartDate, leaseEndDate, address, utilities, folderId,
   }
   // Чернетка РЕДАГУВАННЯ (створення має власну, нижче). Готова, коли форму
-  // заповнено зі СВІЖОГО рядка — з кешу версія може бути старою, і чернетка
-  // відкинулась би як «рядок змінили», хоч його ніхто не чіпав.
+  // заповнено зі СВІЖОГО рядка. Кеш — лише якщо завантаження завершилось, а
+  // рядок ТАК і лишився кешованим (мережа впала). Саме `editLoadDone` не
+  // годиться: він стає true на кадр раніше, ніж форма перезаповниться свіжим
+  // рядком, — і чернетка відновлювалась за СТАРОЮ версією, затираючи новіші
+  // дані з іншого пристрою (спіймав CI, локально гонка не відтворювалась).
+  const editDraftReady = isEdit && prefilledRef.current !== null
+    && (!prefilledStaleRef.current || (editLoadDone && !!existing?._stale))
   const editDraft = useFormDraft({
     id: isEdit && user && editId ? `${user.id}:prop-edit:${editId}` : null,
     values: formValues,
-    ready: isEdit && prefilledRef.current !== null && (!prefilledStaleRef.current || editLoadDone),
+    ready: editDraftReady,
     base: baselineRef.current ?? null,
     apply: (v) => {
       setName(v.name); setFloor(v.floor); setStatus(v.status); setAreaUseful(v.areaUseful)
