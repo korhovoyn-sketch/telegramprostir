@@ -25,6 +25,10 @@ setReauthHandler(silentReauth)
 
 /** Мусить дорівнювати --bg у globals.css (нативний хром Telegram — не CSS). */
 const TG_CHROME_BG = '#040408'
+// Клавіатура відкрита в режимі стиснення webview (див. `applyKeyboardHeight`) — сигнал для
+// кольору фону Telegram під її заокругленими кутами.
+const KB_SHRUNK_EVENT = 'ps-kb-shrunk'
+const KB_EDGE_BG = '#06050e'
 
 const screenFallback = (
   <div className="scr scr-wait" style={{ alignItems: 'center', justifyContent: 'center' }}>
@@ -211,8 +215,32 @@ export default function Page() {
     let predicted = 0
     let confirmTimer = 0
     let blurTimer = 0
+    // Висота оболонки, виставлена ЗАРАЗ (`--tg-vh`), і чи клавіатура відкрита в режимі СТИСНЕННЯ.
+    let curVh = 0
+    let kbShrunk = false
+    /**
+     * `--keyboard-h` — лише та частина клавіатури, якої лейаут ЩЕ НЕ віддав.
+     *
+     * Telegram iOS 9.6 СТИСКАЄ webview, але міняє `viewportStableHeight` і `viewportHeight` РАЗОМ
+     * (заміряно на пристрої, `kb_geometry` 30.12.2026: 719 → 391 обидва), тож детектор стиснення
+     * (`layoutShrunkByKeyboard`) мовчить. А `visualViewport` встигає змінитись ДО `innerHeight`:
+     * у ту мить `innerHeight − vv.height` = 328, і далі цю цифру не перераховував ніхто — подій
+     * `visualViewport` більше не було, бо його висота вже не мінялась. Оболонка стиснулась на 328 і
+     * зверху ще 328 «підйому»: темна підкладка й відступ під полями зʼїли весь видимий екран
+     * (запис власника). Тому стиснення лейауту для цієї ширини (`bgH − curVh`) ВІДНІМАЄТЬСЯ від
+     * будь-якого сигналу — хоч застряглого, хоч передбаченого з кешу.
+     */
     function applyKeyboardHeight() {
-      document.documentElement.style.setProperty('--keyboard-h', `${Math.max(tgKbH, vvKbH)}px`)
+      const raw = Math.max(tgKbH, vvKbH)
+      const shrink = bgH > 0 && curVh > 0 ? Math.max(0, bgH - curVh) : 0
+      document.documentElement.style.setProperty('--keyboard-h', `${Math.max(0, raw - shrink)}px`)
+      const shrunk = shrink > 100 && opensKeyboard(document.activeElement)
+      if (shrink > 100) markShrinkMode()
+      if (shrunk !== kbShrunk) {
+        kbShrunk = shrunk
+        document.documentElement.classList.toggle('kb-shrunk', shrunk)
+        window.dispatchEvent(new Event(KB_SHRUNK_EVENT))
+      }
     }
     // Ширина вікна в момент останнього звіту Telegram про висоту.
     let tgReportW = window.innerWidth
@@ -249,7 +277,7 @@ export default function Page() {
       const vh = reported > 0 ? Math.min(stable, innerH)
         : rotated ? innerH
         : (stable > 0 ? stable : innerH)
-      if (vh > 0) document.documentElement.style.setProperty('--tg-vh', `${vh}px`)
+      if (vh > 0) { document.documentElement.style.setProperty('--tg-vh', `${vh}px`); curVh = vh }
       // Фон екрана — градієнти у відсотках від висоти екрана. Коли клавіатура
       // СТИСКАЄ webview, вони перемальовувались під нову висоту: світла пляма
       // знизу стрибала вгору, «фон змінюється, коли вводиш» (запис власника,
@@ -291,7 +319,7 @@ export default function Page() {
       // нього) і поповнює кеш для наступних відкриттів. Поріг 100px відсікає
       // дрібні ресайзи, які WebKit шле з інших причин — рядок підказок,
       // автодоповнення: закешувати їх означало б підіймати шит на 40px.
-      if (vvKbH > 100) { predicted = 0; clearTimeout(confirmTimer); writeKbCache(vvKbH) }
+      if (vvKbH > 100) { predicted = 0; clearTimeout(confirmTimer); if (!isShrinkMode()) writeKbCache(vvKbH) }
       applyKeyboardHeight()
       // Висоту оболонки перечитуємо ТУТ ТАКОЖ: resize вʼюпорта приходить уже
       // після того, як лейаут осів, тобто це єдиний сигнал, який виправляє
@@ -332,6 +360,27 @@ export default function Page() {
         return (JSON.parse(raw) as Record<string, number>)[kbCacheKey()] ?? 0
       } catch { return 0 }
     }
+    // Клієнт, що СТИСКАЄ webview, передбачати не можна: підйом із кешу там — подвійний. Кеш у
+    // такого клієнта наповнюється хибно (мить, коли `visualViewport` уже змінився, а
+    // `innerHeight` ще ні), тож памʼятаємо сам РЕЖИМ для цієї ширини й кешем не користуємось.
+    const KB_MODE_KEY = 'kb_mode_v1'
+    function isShrinkMode(): boolean {
+      try { return (JSON.parse(localStorage.getItem(KB_MODE_KEY) ?? '{}') as Record<string, string>)[String(window.innerWidth)] === 'shrink' } catch { return false }
+    }
+    function markShrinkMode() {
+      if (isShrinkMode()) return
+      try {
+        const map = JSON.parse(localStorage.getItem(KB_MODE_KEY) ?? '{}') as Record<string, string>
+        map[String(window.innerWidth)] = 'shrink'
+        localStorage.setItem(KB_MODE_KEY, JSON.stringify(map))
+        const raw = localStorage.getItem(KB_CACHE_KEY)
+        if (raw) {
+          const cache = JSON.parse(raw) as Record<string, number>
+          for (const k of Object.keys(cache)) if (k.startsWith(`${window.innerWidth}x`)) delete cache[k]
+          localStorage.setItem(KB_CACHE_KEY, JSON.stringify(cache))
+        }
+      } catch { /* приватний режим */ }
+    }
     function writeKbCache(px: number) {
       try {
         const raw = localStorage.getItem(KB_CACHE_KEY)
@@ -364,7 +413,7 @@ export default function Page() {
       const cached = readKbCache()
       // Кеш порожній (перший фокус на цьому пристрої) або клієнт стискає лейаут
       // — поведінка лишається сьогоднішньою.
-      if (cached <= 0 || layoutShrunkByKeyboard()) return
+      if (cached <= 0 || layoutShrunkByKeyboard() || isShrinkMode()) return
       if (vvKbH > 0) return                      // клавіатура вже відкрита
       predicted = cached
       vvKbH = cached
@@ -396,13 +445,21 @@ export default function Page() {
       }, 0)
     }
 
+    // `innerHeight` доїжджає ПІСЛЯ `visualViewport` — тож на ресайзі вікна висоту клавіатури з
+    // вʼюпорта треба перерахувати теж: інакше лишається значення з тієї проміжної миті.
+    function onWindowResize() {
+      const vv = window.visualViewport
+      if (vv && predicted <= 0) vvKbH = Math.max(0, Math.round(window.innerHeight - vv.height))
+      applyViewportHeight()
+    }
+
     document.addEventListener('focusin', onFocusIn)
     document.addEventListener('focusout', onFocusOut)
     window.visualViewport?.addEventListener('resize', applyKeyboardFromVV)
     // Telegram не надсилає viewportChanged на кожну зміну лейаута (поворот,
     // згортання клавіатури «своїм» шляхом), а `#app-root` живе на --tg-vh —
     // без цього слухача будь-яка пропущена подія лишає порожню смугу.
-    window.addEventListener('resize', applyViewportHeight)
+    window.addEventListener('resize', onWindowResize)
 
     return () => {
       tgAny.offEvent?.('viewportChanged', onViewportChanged)
@@ -415,7 +472,8 @@ export default function Page() {
       clearTimeout(confirmTimer)
       clearTimeout(blurTimer)
       window.visualViewport?.removeEventListener('resize', applyKeyboardFromVV)
-      window.removeEventListener('resize', applyViewportHeight)
+      window.removeEventListener('resize', onWindowResize)
+      document.documentElement.classList.remove('kb-shrunk')
     }
   }, [])
 
@@ -494,6 +552,34 @@ export default function Page() {
     mo.observe(document.getElementById('app-root') ?? document.body, { childList: true, subtree: true })
     return () => mo.disconnect()
   }, [screen, navKey])
+
+  /**
+   * Поки клавіатура стискає webview, під її заокругленими кутами видно ФОН TELEGRAM, а не наш
+   * екран. Колір низу градієнта (#5480dc) світився там синіми кутами (знімки власника), бо над
+   * клавіатурою тоді не низ градієнта, а його середина. Тож на час клавіатури — темний фон і
+   * затухання низу оболонки в той самий колір (`html.kb-shrunk .kb-veil`): шву немає ні з
+   * якого боку. Після клавіатури повертається колір низу екрана — інакше чорна рамка
+   * довкола нижньої смуги (попередній знімок власника).
+   */
+  useEffect(() => {
+    const tg = window.Telegram?.WebApp
+    if (!tg) return
+    const onShrunk = () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const tgAny = tg as any
+      let color = KB_EDGE_BG
+      if (!document.documentElement.classList.contains('kb-shrunk')) {
+        const el = document.querySelector('#app-root .scr[class*="bg-"]:not(.scr-wait)') as HTMLElement | null
+        color = (el ? getComputedStyle(el).getPropertyValue('--bg-end').trim() : '') || KB_EDGE_BG
+      }
+      try {
+        tgAny.setBackgroundColor?.(color)
+        tgAny.setBottomBarColor?.(color)
+      } catch { /* старий клієнт */ }
+    }
+    window.addEventListener(KB_SHRUNK_EVENT, onShrunk)
+    return () => window.removeEventListener(KB_SHRUNK_EVENT, onShrunk)
+  }, [])
 
   // BackButton: show/hide independently of handler registration
   useEffect(() => {

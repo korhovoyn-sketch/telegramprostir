@@ -444,6 +444,10 @@ body{
    шару немає. */
 .kb-veil{position:absolute;left:0;right:0;bottom:0;height:var(--keyboard-h,0px);background:#06050e;pointer-events:none;
   z-index:var(--z-scrim);transition:height var(--dur-sm) ease-out}
+/* Клієнт, що СТИСКАЄ webview (Telegram iOS 9.6): `--keyboard-h` там 0, а під заокругленими кутами
+   клавіатури видно фон Telegram, який на цей час темний (page.tsx, `KB_EDGE_BG`). Низ оболонки
+   затухає в той самий колір — інакше межа вебвʼю читалась би смугою над клавіатурою. */
+html.kb-shrunk .kb-veil{height:28px;background:linear-gradient(to bottom,rgba(6,5,14,0),#06050e)}
 .body{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-bottom:calc(80px + var(--safe-bottom) + var(--keyboard-h,0px));transition:padding-bottom var(--dur-sm) ease-out;position:relative;z-index:var(--z-above)}
 .body::-webkit-scrollbar{display:none}
 /* Floating TabBar top edge at 76px; FAB (48px at 90px from bottom = top at 138px) needs more clearance */

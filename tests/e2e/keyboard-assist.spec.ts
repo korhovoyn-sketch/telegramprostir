@@ -128,3 +128,72 @@ test('діагностика клавіатури — рівно один зап
   // Введене значення в діагностику не потрапляє.
   expect(ctx).not.toContain('47')
 })
+
+/**
+ * Telegram iOS 9.6 СТИСКАЄ webview і міняє stable/current висоту РАЗОМ (заміряно `kb_geometry`
+ * на пристрої: 719 → 391 обидва), а `visualViewport` змінюється РАНІШЕ за `innerHeight`. У ту
+ * мить `innerHeight − vv.height` давав 328, і ця цифра застрягала: оболонка вже стиснута, а
+ * `--keyboard-h` ще 328 — підкладка й відступ зʼїдали весь видимий екран (запис власника).
+ * Послідовність подій відтворено рівно в тому порядку, що на пристрої.
+ */
+test('стиснення webview (iOS 9.6): клавіатура не рахується вдруге, екран не чорніє', async ({ page }) => {
+  await atNewObject(page)
+  await page.getByLabel('Корисна площа, м²').focus()
+  const KB = 300
+  await page.evaluate(() => {
+    const w = window as unknown as Record<string, unknown>
+    let vvh = window.innerHeight
+    let ih = window.innerHeight
+    Object.defineProperty(window.visualViewport!, 'height', { configurable: true, get: () => vvh })
+    Object.defineProperty(window, 'innerHeight', { configurable: true, get: () => ih })
+    w.__kbSim = (v: number, i: number) => { vvh = v; ih = i }
+  })
+  // 1) клавіатура їде: visualViewport уже менший, innerHeight ще повний.
+  await page.evaluate((kb) => {
+    const sim = (window as unknown as { __kbSim: (v: number, i: number) => void }).__kbSim
+    sim(window.innerHeight - kb, window.innerHeight)
+    window.visualViewport!.dispatchEvent(new Event('resize'))
+  }, KB)
+  // 2) webview стиснувся: innerHeight і висота від Telegram — обидві на новій висоті.
+  await page.evaluate((kb) => {
+    const w = window as unknown as { __kbSim: (v: number, i: number) => void, __tgViewportStable: (h: number) => void }
+    const h = window.innerHeight - kb
+    w.__kbSim(h, h)
+    w.__tgViewportStable(h)
+    window.dispatchEvent(new Event('resize'))
+  }, KB)
+  await page.waitForTimeout(400)
+  const st = await page.evaluate(() => {
+    const cs = getComputedStyle(document.documentElement)
+    const veil = document.querySelector('.kb-veil')!.getBoundingClientRect()
+    return {
+      kb: cs.getPropertyValue('--keyboard-h').trim(),
+      shrunk: document.documentElement.classList.contains('kb-shrunk'),
+      veilH: Math.round(veil.height),
+      bg: (window as unknown as { __tgBgColor?: string }).__tgBgColor,
+    }
+  })
+  expect(st.kb, 'клавіатуру вже віддав лейаут — віднімати її вдруге не можна').toBe('0px')
+  expect(st.shrunk).toBe(true)
+  expect(st.veilH, 'підкладка накриває вміст — лише затухання низу').toBeLessThanOrEqual(28)
+  expect(st.bg, 'під кутами клавіатури — темний фон, а не світлий низ градієнта').toBe('#06050e')
+  // Клавіатура пішла — колір низу екрана повертається.
+  await page.evaluate((kb) => {
+    const w = window as unknown as { __kbSim: (v: number, i: number) => void, __tgViewportStable: (h: number) => void }
+    ;(document.activeElement as HTMLElement).blur()
+    const h = window.innerHeight + kb
+    w.__kbSim(h, h)
+    w.__tgViewportStable(h)
+    window.dispatchEvent(new Event('resize'))
+  }, KB)
+  await page.waitForTimeout(500)
+  const after = await page.evaluate(() => ({
+    shrunk: document.documentElement.classList.contains('kb-shrunk'),
+    bg: (window as unknown as { __tgBgColor?: string }).__tgBgColor,
+  }))
+  expect(after.shrunk).toBe(false)
+  expect(after.bg).not.toBe('#06050e')
+  // Режим запамʼятовано: наступний фокус не підіймає з кешу (кеш у такого клієнта хибний).
+  const mode = await page.evaluate(() => localStorage.getItem('kb_mode_v1'))
+  expect(mode).toContain('shrink')
+})
