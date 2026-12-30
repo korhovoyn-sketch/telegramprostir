@@ -52,6 +52,21 @@ async function probe(page: Page): Promise<string[]> {
       return cs.visibility !== 'hidden' && cs.display !== 'none'
     }
     const label = (el: Element) => (el.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 40)
+    const flowWidth = (box: Element) => {
+      // Ширина ВМІСТУ в потоці. Декорація з position:absolute (відблиск, що
+      // оббігає контур `.fb-line`) лейаут підпису не штовхає, але Range по
+      // selectNodeContents рахує її бокс — і гард «бачив» вилазіння, якого немає.
+      let l = Infinity, r = -Infinity
+      for (const n of Array.from(box.childNodes)) {
+        if (n instanceof Element && /^(absolute|fixed)$/.test(getComputedStyle(n).position)) continue
+        const rg = document.createRange()
+        rg.selectNode(n)
+        const b = rg.getBoundingClientRect()
+        if (!b.width && !b.height) continue
+        l = Math.min(l, b.left); r = Math.max(r, b.right)
+      }
+      return r > l ? r - l : 0
+    }
 
     // Заголовок хедера.
     const t = document.querySelector<HTMLElement>('.hdr-t')
@@ -88,9 +103,7 @@ async function probe(page: Page): Promise<string[]> {
         // Схований FAB стоїть зі `scale`: Range віддає візуальні розміри, а
         // падінги лейаутні, тож масштаб знімаємо відношенням боксів.
         const scale = el.offsetWidth ? rect.width / el.offsetWidth : 1
-        const range = document.createRange()
-        range.selectNodeContents(el)
-        const need = range.getBoundingClientRect().width / (scale || 1)
+        const need = flowWidth(el) / (scale || 1)
         if (need === 0) return
         const avail = el.clientWidth - parseFloat(cs.paddingLeft || '0') - parseFloat(cs.paddingRight || '0')
         if (need > avail + 1) out.push(`${kind} «${label(el)}» вилазить на ${Math.round(need - avail)}px`)

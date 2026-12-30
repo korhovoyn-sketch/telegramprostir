@@ -106,6 +106,21 @@ interface Spill { cls: string; label: string; text: number; box: number }
  */
 const labelSpill = (page: Page) => page.evaluate((): Spill[] => {
   const out: Spill[] = []
+  const flowWidth = (box: Element) => {
+    // Ширина ВМІСТУ в потоці. Декорація з position:absolute (відблиск, що
+    // оббігає контур `.fb-line`) лейаут підпису не штовхає, але Range по
+    // selectNodeContents рахує її бокс — і гард «бачив» вилазіння, якого немає.
+    let l = Infinity, r = -Infinity
+    for (const n of Array.from(box.childNodes)) {
+      if (n instanceof Element && /^(absolute|fixed)$/.test(getComputedStyle(n).position)) continue
+      const rg = document.createRange()
+      rg.selectNode(n)
+      const b = rg.getBoundingClientRect()
+      if (!b.width && !b.height) continue
+      l = Math.min(l, b.left); r = Math.max(r, b.right)
+    }
+    return r > l ? r - l : 0
+  }
   // `.acc-act` доданий після реального пропуску: три текстові підписи в рядку
   // доступів вилазили за свої кнопки на 22–31px при 375px, і жоден гард цього
   // не бачив — перевірка стояла лише на трьох селекторах вище. Знайшлось оком
@@ -116,10 +131,7 @@ const labelSpill = (page: Page) => page.evaluate((): Spill[] => {
     if (r.width < 4 || r.height < 4) return
     const cs = getComputedStyle(e)
     if (cs.visibility === 'hidden' || cs.display === 'none') return
-    const range = document.createRange()
-    range.selectNodeContents(e)
-    const tr = range.getBoundingClientRect()
-    range.detach()
+    const tr = { width: flowWidth(e) }
     // Обидві величини — у ЛЕЙАУТНИХ пікселях. Схована плаваюча кнопка
     // (`fab-off`) стоїть зі `scale:.94`, а Range і бокс віддають ВІЗУАЛЬНІ
     // розміри, тоді як падінги — лейаутні. Віднімати одне від другого

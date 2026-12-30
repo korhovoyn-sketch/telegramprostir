@@ -139,7 +139,7 @@ const FloatingButton = forwardRef<HTMLButtonElement, FloatingButtonProps>(
         // (`getByLabel`) виникли ще для іконкових .fab без підпису і лишились
         // не мігрованими на getByRole/getByText — обидва шляхи мають працювати.
         aria-label={label}
-        className={`btn-glass fbtn ${TONE[variant]}${compact ? ' compact' : ''}${raised ? ' raised' : ''}${hidden ? ' fab-off' : ''}`}
+        className={`btn-glass fbtn fb-line ${TONE[variant]}${compact ? ' compact' : ''}${raised ? ' raised' : ''}${hidden ? ' fab-off' : ''}`}
         onClick={onClick}
         disabled={disabled}
         aria-busy={disabled}
@@ -152,7 +152,11 @@ const FloatingButton = forwardRef<HTMLButtonElement, FloatingButtonProps>(
         inert={hidden || undefined}
         aria-hidden={hidden || undefined}
       >
-        {icon}
+        {/* Відблиск, що оббігає контур. Кільце — окремий вузол із маскою, а
+            обертається його дитина: інакше крутилась би сама маска, а
+            анімація кута градієнта (@property) перемальовувала б кнопку щокадру. */}
+        <span className="fb-ring" aria-hidden="true"><span className="fb-ring-g" /></span>
+        <span className="fb-ico">{icon}</span>
         {label}
       </button>
     )
