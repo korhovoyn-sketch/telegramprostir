@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { setup, openDb } from './helpers/ownerFixtures'
+import { ALL_GROUPS } from './helpers/screens'
 
 /**
  * «НАЗАД» ПОСЕРЕД ФОРМИ НЕ ГУБИТЬ ВВЕДЕНЕ МОВЧКИ.
@@ -123,4 +124,63 @@ test('відгук: набраний текст — питає і шапка, і
   await expect.poll(closing).toBe(true)
   await headerBack(page)
   await expect(sheet(page)).toBeVisible()
+})
+
+// ── Друга хвиля: решта екранів, де є що набрати ──────────────────────────────
+async function atStep(page: Page, role: string, label: string) {
+  const g = ALL_GROUPS.find((x) => x.role === role)!
+  const step = g.screens.find((s) => s.label === label)
+  if (!step) throw new Error(`немає кроку ${label}`)
+  await g.fixtures(page)
+  await step.go(page)
+}
+
+for (const c of [
+  { role: 'owner', step: 'folder-manage', field: 'Назва нової папки', value: 'Склад' },
+  { role: 'owner', step: 'folder-picker', field: 'Назва нової папки', value: 'Склад' },
+  { role: 'owner', step: 'db-picker', field: /Назва нової бази/, value: 'Нова' },
+  { role: 'realtor', step: 'qr-scanner', field: 'Код запрошення', value: 'abc123def456' },
+]) {
+  test(`${c.step}: набране — питає; порожнє — ні`, async ({ page }) => {
+    await atStep(page, c.role, c.step)
+    const box = page.getByLabel(c.field).first()
+    await box.fill(c.value)
+    await tgBack(page)
+    await expect(sheet(page)).toBeVisible()
+    await sheet(page).getByRole('button', { name: 'Скасувати' }).click()
+    await expect(box).toHaveValue(c.value)
+    await box.fill('')
+    await tgBack(page)
+    await expect(sheet(page)).toHaveCount(0)
+    await expect(box).toHaveCount(0, { timeout: 5000 })
+  })
+}
+
+test('імпорт: обраний і не імпортований файл — питає', async ({ page }) => {
+  await atStep(page, 'owner', 'import-objects')
+  await page.locator('input[type="file"]').setInputFiles({
+    name: 'obj.csv', mimeType: 'text/csv', buffer: Buffer.from('Назва,Поверх\nОфіс 201,2\n', 'utf-8'),
+  })
+  await expect(page.getByText('obj.csv')).toBeVisible({ timeout: 10_000 })
+  await headerBack(page)
+  await expect(sheet(page)).toBeVisible()
+})
+
+test('профіль: email, набраний і покинутий згортанням Mini App (без blur), — зберігається', async ({ page }) => {
+  const patches: Record<string, unknown>[] = []
+  await atStep(page, 'owner', 'profile')
+  await page.route('**/rest/v1/users**', (r) => {
+    if (r.request().method() === 'PATCH') patches.push(JSON.parse(r.request().postData() ?? '{}'))
+    return r.fallback()
+  })
+  const email = page.getByLabel('Email')
+  await email.fill('owner@example.com')
+  await expect(email).toBeFocused()
+  // Свайп униз / перемикання застосунку: фокус лишається, вебвʼю ховається.
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' })
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  await expect.poll(() => patches.some((b) => b.email === 'owner@example.com'), { timeout: 5000 }).toBe(true)
+  await expect(email).toBeFocused()
 })

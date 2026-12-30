@@ -44,22 +44,57 @@ function createSupabaseClient(): SBClient {
 // TCP-зʼєднання «висить», і браузер чекає хвилину й довше (WKWebView — 60 с,
 // Android WebView буває й більше). Увесь цей час кнопка крутить спінер, а форма
 // заблокована, хоч тост «Зʼєднання втрачено» вже давно показано. Межа повертає
-// звичайну помилку зʼєднання з усім введеним на місці. Лише PostgREST: файли й
-// фото у сховище на повільному звʼязку законно вантажаться довше, а вхід
-// (auth, edge) має власні таймаути. Гард — `network-drop.spec.ts`.
+// звичайну помилку зʼєднання з усім введеним на місці. PostgREST — фіксовані
+// 30 с; завантаження у сховище — бюджет за розміром (`uploadBudgetMs`), бо
+// великий файл на повільному звʼязку законно довший; auth і edge — без межі тут.
+// Гарди — `network-drop.spec.ts`, `upload-interrupt.spec.ts`.
 export const REST_TIMEOUT_MS = 30_000
 
-function timedFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+/**
+ * Завантаження фото у сховище — той самий бюджет, що в документів
+ * (`usePropertyFiles`): 15 с + секунда на кожні 50 КБ. Свідомо ПОВІЛЬНА межа:
+ * вбиває мертве зʼєднання, а не повільне. Без неї завислий аплоуд крутив «0%»
+ * без кінця — заміряно 45 с, жодної помилки й жодного виходу, крім «Назад».
+ */
+function uploadBudgetMs(body: BodyInit): number {
+  let bytes = 0
+  if (typeof Blob !== 'undefined' && body instanceof Blob) bytes = body.size
+  else if (typeof FormData !== 'undefined' && body instanceof FormData) {
+    body.forEach((v) => { if (typeof v !== 'string') bytes += v.size })
+  }
+  return 15_000 + Math.ceil(bytes / (50 * 1024)) * 1000
+}
+
+async function timedFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const href = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
   const AS = typeof AbortSignal !== 'undefined' ? AbortSignal as typeof AbortSignal & {
     timeout?: (ms: number) => AbortSignal
     any?: (signals: AbortSignal[]) => AbortSignal
   } : undefined
-  if (!href.includes('/rest/v1/') || !AS?.timeout) return fetch(input, init)
-  const limit = AS.timeout(REST_TIMEOUT_MS)
+  if (!AS?.timeout) return fetch(input, init)
+  let ms: number
+  if (href.includes('/rest/v1/')) ms = REST_TIMEOUT_MS
+  else if (href.includes('/storage/v1/object/') && init?.body) ms = uploadBudgetMs(init.body)
+  else return fetch(input, init)
+  const limit = AS.timeout(ms)
   const signal = init?.signal ? (AS.any ? AS.any([init.signal, limit]) : init.signal) : limit
-  return fetch(input, { ...init, signal })
+  const res = await fetch(input, { ...init, signal })
+  if (res.status !== 401 || !reauthHandler || !href.includes('/rest/v1/')) return res
+  // Прострочений JWT посеред роботи: тихо входимо знову і повторюємо РІВНО раз
+  // з новим токеном. Без цього запит падав «Спробуйте ще раз» безкінечно —
+  // повторювати не було сенсу, токен лишався той самий.
+  const body = await res.clone().text().catch(() => '')
+  if (!/PGRST30[13]|JWT expired|jwt expired|invalid JWT/i.test(body)) return res
+  const token = await reauthHandler()
+  if (!token) return res
+  const headers = new Headers(init?.headers)
+  headers.set('Authorization', `Bearer ${token}`)
+  return fetch(input, { ...init, headers, signal: AS.timeout(ms) })
 }
+
+let reauthHandler: (() => Promise<string | null>) | null = null
+/** Реєструє тихий повторний вхід (useAuth). Окремо, бо useAuth імпортує цей модуль. */
+export function setReauthHandler(fn: () => Promise<string | null>): void { reauthHandler = fn }
 
 let _supabase: SBClient | undefined
 

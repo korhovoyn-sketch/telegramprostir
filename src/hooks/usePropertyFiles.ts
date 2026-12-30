@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useRef, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import { assertAffected } from '@/lib/dbWrite'
 import { humanizeDbError } from '@/lib/utils'
@@ -22,6 +22,11 @@ export function usePropertyFiles(propertyId: string | undefined) {
   // помилка запиту малювала «Файли ще не додані», і власник міг залити договір,
   // який уже там лежить. Причому мовчки — навіть тоста не було.
   const [loadError, setLoadError] = useState(false)
+  // Вихід з екрана посеред партії зупиняє її (після підтвердження в FilesList):
+  // доти цикл жив у замиканні після розмонтування, файли вантажились мовчки, а
+  // повернутий екран обʼєкта їх не показував. Поточний файл доходить до кінця.
+  const cancelledRef = useRef(false)
+  useEffect(() => { cancelledRef.current = false; return () => { cancelledRef.current = true } }, [])
 
   const fetchFiles = useCallback(async () => {
     if (!propertyId) return
@@ -142,6 +147,7 @@ export function usePropertyFiles(propertyId: string | undefined) {
       const userToken = session.access_token
 
       for (let i = 0; i < valid.length; i++) {
+        if (cancelledRef.current) break
         const { file, mime } = valid[i]
         if (currentCount >= MAX_FILES) {
           fail(tr('Максимум {0} файлів на обʼєкт', MAX_FILES))
@@ -275,6 +281,8 @@ export function usePropertyFiles(propertyId: string | undefined) {
       // ОДИН тост на всю партію — і на прийомі, і на завантаженні.
       flush()
     }
+    // Зупинене виходом — не «помилка»: решту людина свідомо скасувала.
+    if (cancelledRef.current) return { uploaded, failed: 0 }
     return { uploaded, failed: picked.length - uploaded }
   }, [propertyId, files.length])
 

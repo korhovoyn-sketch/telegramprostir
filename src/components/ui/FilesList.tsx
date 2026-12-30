@@ -11,6 +11,8 @@ import RetryState from '@/components/ui/RetryState'
 import { IconFile, IconPlus, IconTrash, IconEye } from '@/components/Icons'
 import type { PropertyFile } from '@/types'
 import { tr } from '@/lib/i18n'
+import { useLeaveConfirm } from '@/lib/leaveGuard'
+import { useClosingConfirmation } from '@/hooks/useTelegram'
 
 interface FilesListProps {
   propertyId: string
@@ -115,6 +117,14 @@ export default function FilesList({ propertyId, isOwner }: FilesListProps) {
   }
 
   const canUpload = isOwner && files.length < maxFiles && !uploading
+  // Вихід з обʼєкта посеред завантаження документів — спершу питання; після
+  // згоди хук зупиняє партію. Гард — `upload-interrupt.spec.ts`.
+  useLeaveConfirm(uploading, () => ({
+    title: tr('Файли ще завантажуються'),
+    message: tr('Збережені лишаться, решта не завантажиться.'),
+    confirmLabel: tr('Зупинити'),
+  }))
+  useClosingConfirmation(uploading)
 
   // Той САМИЙ предикат, що й у завантажувача (`lib/fileType`). Доти вони були
   // різні, і застосунок суперечив сам собі: зона приймала .docx по розширенню,

@@ -308,7 +308,12 @@ export function IconRefresh(p: IconProps) {
   return <Icon {...p}><path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/></Icon>
 }
 export function IconWifiOff(p: IconProps) {
-  return <Icon {...p}><line x1="3" y1="3" x2="21" y2="21"/><path d="M10.584 10.587a4 4 0 0 0 4.828 4.828"/><path d="M6.343 12.343a8 8 0 0 1 10.362 -.346"/><path d="M3.515 9.515a12 12 0 0 1 3.544 -2.544m3.what 2a12 12 0 0 1 9.441 2.547"/><path d="M12 18l.01 0"/></Icon>
+  // Контур був зламаний описом «m3.what» — парсер SVG зупинявся на ньому, і
+  // верхня дуга офлайн-плашки не малювалась.
+  return <Icon {...p}><path d="M12 18l.01 0"/><path d="M9.172 15.172a4 4 0 0 1 5.656 0"/><path d="M6.343 12.343a7.963 7.963 0 0 1 3.864 -2.14m4.163 .155a7.965 7.965 0 0 1 3.287 2"/><path d="M3.515 9.515a12 12 0 0 1 3.544 -2.455m3.101 -.92a12 12 0 0 1 10.325 3.374"/><path d="M3 3l18 18"/></Icon>
+}
+export function IconInfo(p: IconProps) {
+  return <Icon {...p}><circle cx="12" cy="12" r="9"/><path d="M12 8h.01"/><path d="M11 12h1v4h1"/></Icon>
 }
 export function IconKey(p: IconProps) {
   return <Icon {...p}><circle cx="8" cy="15" r="4"/><line x1="11.314" y1="11.314" x2="20" y2="2.686"/><line x1="18" y1="5" x2="20" y2="7"/><line x1="15" y1="8" x2="17" y2="6"/></Icon>

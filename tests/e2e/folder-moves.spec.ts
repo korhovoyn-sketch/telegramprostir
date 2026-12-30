@@ -30,10 +30,12 @@ const FOLDERS = [
 ]
 
 /** Бекенд зі станом: PATCH справді переносить рядки, а наступний список — повільний. */
-async function setup(page: Page, opts: { failPatch?: boolean } = {}) {
+async function setup(page: Page, opts: { failPatch?: boolean; lang?: 'en' } = {}) {
   const rows = [prop(1, { folder_id: FA }), prop(2, { folder_id: FA }), prop(3, {})]
   const patches: { ids: string[]; body: Record<string, unknown> }[] = []
-  await setupApp(page, { user: USER })
+  const mutated = { folders: false }
+  // Мова на ВХОДІ — з профілю акаунта (див. CLAUDE.md «Мова СТАРТУ»), тож ps_lang мало.
+  await setupApp(page, { user: opts.lang ? { ...USER, language_code: opts.lang } : USER })
   await page.route('**/rest/v1/databases**', (r) => {
     const url = decodeURIComponent(r.request().url())
     const one = DBS.find((d) => url.includes(`id=eq.${d.id}`)) ?? DBS[0]
@@ -52,7 +54,7 @@ async function setup(page: Page, opts: { failPatch?: boolean } = {}) {
       return jsonRoute(r, ids.map((id) => ({ id })), 200)
     }
     // Список після мутації — повільний: на екрані мусить бути вже правильний КЕШ.
-    if (patches.length) await new Promise((res) => setTimeout(res, 5000))
+    if (patches.length || mutated.folders) await new Promise((res) => setTimeout(res, 5000))
     if (url.includes('order=sort_order.desc')) return jsonRoute(r, [])
     const dbId = url.match(/db_id=eq\.([0-9a-f-]+)/)?.[1]
     if ((req.headers()['accept'] ?? '').includes('object')) {
@@ -60,7 +62,20 @@ async function setup(page: Page, opts: { failPatch?: boolean } = {}) {
     }
     return jsonRoute(r, rows.filter((p) => !dbId || p.db_id === dbId))
   })
-  await page.route('**/rest/v1/property_folders**', (r) => jsonRoute(r, FOLDERS))
+  const folders = [...FOLDERS]
+  await page.route('**/rest/v1/property_folders**', (r) => {
+    const req = r.request()
+    if (req.method() === 'DELETE') {
+      const id = decodeURIComponent(req.url()).match(/id=eq\.([0-9a-f-]+)/)?.[1]
+      const i = folders.findIndex((f) => f.id === id)
+      if (i >= 0) folders.splice(i, 1)
+      // FK ON DELETE SET NULL — сервер сам відʼєднує обʼєкти.
+      for (const row of rows) if (row.folder_id === id) row.folder_id = null
+      mutated.folders = true
+      return jsonRoute(r, [{ id }])
+    }
+    return jsonRoute(r, folders)
+  })
   await page.addInitScript(() => localStorage.setItem('ob_v1', JSON.stringify(['owner-fab', 'obj-fab', 'realtor-qr', 'col-fab'])))
   return { rows, patches }
 }
@@ -177,4 +192,48 @@ test('форма: «Без папки» знімає обʼєкт з папки 
   await page.getByRole('button', { name: 'Зберегти зміни' }).click()
   await expect.poll(() => patches.length, { timeout: 10_000 }).toBe(1)
   expect(patches[0].body.folder_id).toBeNull()
+})
+
+test('видалення папки з обʼєктами: після повернення вони одразу в «Без папки», секції папки немає', async ({ page }) => {
+  await setup(page)
+  await openDb(page)
+  await page.getByLabel('Меню бази').click()
+  await page.getByText('Папки', { exact: true }).click()
+  await expect(page.getByText('Групуйте обʼєкти бази')).toBeVisible({ timeout: 10_000 })
+  await page.locator('.fold-mng-row', { hasText: 'Перший поверх' }).getByRole('button', { name: 'Видалити' }).click()
+  const ask = page.locator('.modal', { hasText: 'Видалити папку «Перший поверх»?' })
+  await expect(ask).toContainText('2 обʼєкти залишаться в базі, але без папки.')
+  await ask.getByRole('button', { name: 'Видалити', exact: true }).click()
+  await expect(page.locator('.fold-mng-row', { hasText: 'Перший поверх' })).toHaveCount(0, { timeout: 5000 })
+  await page.getByRole('button', { name: 'Назад' }).first().click()
+  await expect(page.getByText('Всі (3)')).toBeVisible()
+  // Список обʼєктів ще не перезавантажився (5 с): на екрані КЕШ зі старим folder_id.
+  await expect.poll(() => counts(page), { timeout: 3000 }).toEqual({ 'Другий поверх': 0, 'Без папки': 3 })
+  expect(await sectionOf(page, 'Офіс 101')).toBe('Без папки')
+})
+
+test('пошук серед папок: лише секції зі збігом, лічильник — від знайденого, порожні папки сховані', async ({ page }) => {
+  await setup(page)
+  await openDb(page)
+  await page.getByPlaceholder(/Пошук обʼєкта/).fill('101')
+  await expect.poll(() => counts(page), { timeout: 3000 }).toEqual({ 'Перший поверх': 1 })
+  await page.getByPlaceholder(/Пошук обʼєкта/).fill('')
+  await expect.poll(() => counts(page), { timeout: 3000 }).toEqual({ 'Перший поверх': 2, 'Другий поверх': 0, 'Без папки': 1 })
+})
+
+test('англійською: зняти з папки — тост і секція перекладені, групування те саме', async ({ page }) => {
+  await setup(page, { lang: 'en' })
+  await page.goto('/')
+  await expect(page.getByText('My databases')).toBeVisible({ timeout: 20_000 })
+  await page.getByText('БЦ Рубін').first().click()
+  await expect(page.getByText('All (3)')).toBeVisible({ timeout: 15_000 })
+  await page.getByLabel('Database menu').click()
+  await page.getByText('Select units', { exact: true }).click()
+  await page.locator('.obj-card', { hasText: 'Офіс 101' }).locator('.obj-t').click()
+  await page.getByRole('button', { name: /To folder/ }).click()
+  await page.locator('.sheet-row', { hasText: 'No folder' }).click()
+  await expect(page.getByText('1 unit with no folder')).toBeVisible({ timeout: 10_000 })
+  await expect.poll(() => sectionOf(page, 'Офіс 101'), { timeout: 2000 }).toBe('No folder')
+  const cyr = await page.locator('.fold-hd-name').allTextContents()
+  expect(cyr.filter((t) => /Без папки/.test(t))).toEqual([])
 })

@@ -21,9 +21,38 @@ import { tr } from '@/lib/i18n'
  * BackButton). Програмний `back()` після успішного збереження йде повз — інакше
  * збережена форма питала б «вийти без збереження?». Гард — `leave-guard.spec.ts`.
  */
-let active: { dirty: () => boolean } | null = null
+interface LeaveCopy { title: string; message: string; confirmLabel: string }
+interface Entry { dirty: () => boolean; copy?: () => LeaveCopy; discard?: () => void }
+// НАБІР, а не один «активний»: на одному екрані їх буває кілька — форма
+// редагування і вкладений у неї список документів зі своїм гардом
+// завантаження. Поки гард був один, той, що реєструвався останнім (документи,
+// «не вантажимо»), мовчки вимикав гард форми — «Назад» знову губив правки.
+const entries = new Set<Entry>()
 
-export function useLeaveGuard(values: unknown, enabled = true): void {
+/**
+ * Те саме питання для ПРОЦЕСУ, а не для введеного: поки `when` істинне (напр.
+ * йде завантаження), вихід спершу питає своїми словами.
+ */
+export function useLeaveConfirm(when: boolean, copy: () => LeaveCopy): void {
+  const whenRef = useRef(when)
+  whenRef.current = when
+  const copyRef = useRef(copy)
+  copyRef.current = copy
+  useEffect(() => {
+    const entry: Entry = { dirty: () => whenRef.current, copy: () => copyRef.current() }
+    entries.add(entry)
+    return () => { entries.delete(entry) }
+  }, [])
+}
+
+/**
+ * `opts.forceDirty` — зміни, які людина не вводила в цьому відкритті, але вони
+ * не збережені (відновлена чернетка). `opts.onDiscard` — свідомий вихід без
+ * збереження: чернетку треба прибрати, інакше покинуте повернулось би знову.
+ */
+export function useLeaveGuard(values: unknown, enabled = true, opts: { forceDirty?: boolean; onDiscard?: () => void } = {}): void {
+  const optsRef = useRef(opts)
+  optsRef.current = opts
   const baseline = useRef<string | null>(null)
   const touched = useRef(false)
   const current = useRef('')
@@ -37,26 +66,38 @@ export function useLeaveGuard(values: unknown, enabled = true): void {
   useEffect(() => {
     if (!enabled) return
     const touch = (e: Event) => {
-      if ((e.target as Element | null)?.closest?.('.body')) touched.current = true
+      // `.scr`, а не `.body`: сканер QR і вибір ролі будують лейаут без `.body`.
+      if ((e.target as Element | null)?.closest?.('.scr')) touched.current = true
     }
-    document.addEventListener('input', touch, true)
-    document.addEventListener('click', touch, true)
-    const entry = { dirty: () => touched.current && baseline.current !== null && current.current !== baseline.current }
-    active = entry
+    // `drop` — файл, перетягнутий у зону імпорту чи фото, не дає ні кліку, ні input.
+    const kinds = ['input', 'click', 'drop'] as const
+    for (const k of kinds) document.addEventListener(k, touch, true)
+    const entry: Entry = {
+      dirty: () => !!optsRef.current.forceDirty
+        || (touched.current && baseline.current !== null && current.current !== baseline.current),
+      discard: () => optsRef.current.onDiscard?.(),
+    }
+    entries.add(entry)
     return () => {
-      document.removeEventListener('input', touch, true)
-      document.removeEventListener('click', touch, true)
-      if (active === entry) active = null
+      for (const k of kinds) document.removeEventListener(k, touch, true)
+      entries.delete(entry)
     }
   }, [enabled])
 }
 
 export function guardedLeave(proceed: () => void): void {
-  if (!active?.dirty()) { proceed(); return }
-  void confirmAction({
+  const dirty = [...entries].filter((e) => e.dirty())
+  if (dirty.length === 0) { proceed(); return }
+  // Процес, що йде (завантаження), важливіший за незбережені поля: його слова — першими.
+  const lead = dirty.find((e) => e.copy) ?? dirty[0]
+  const copy = lead.copy?.() ?? {
     title: tr('Вийти без збереження?'),
     message: tr('Внесені зміни буде втрачено.'),
     confirmLabel: tr('Вийти'),
-    destructive: true,
-  }).then((ok) => { if (ok) proceed() })
+  }
+  void confirmAction({ ...copy, destructive: true }).then((ok) => {
+    if (!ok) return
+    for (const e of dirty) e.discard?.()
+    proceed()
+  })
 }

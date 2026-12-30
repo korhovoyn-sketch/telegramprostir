@@ -96,6 +96,47 @@ function persistSession(access_token: string, refresh_token: string): void {
   try { cloudStorage()?.setItem?.(SESSION_KEY, payload, () => {}) } catch { /* unsupported */ }
 }
 
+/**
+ * ТИХИЙ ПОВТОРНИЙ ВХІД — сесія протухла посеред роботи, а людина нічого не
+ * робила не так. Найчастіше так: Telegram згорнули на годину, а refresh-токен
+ * за цей час уже витратив інший пристрій (CloudStorage спільна, повторне
+ * використання сервер відкликає). Доти це давало SIGNED_OUT → `navigateRoot
+ * ('welcome')` посеред форми — разом з усім введеним, — а запит із простроченим
+ * JWT падав «Спробуйте ще раз» без кінця. initData у вебвʼю живий, тож сесію
+ * можна відновити без людини й без переходу з екрана. Один запит на всіх
+ * (`inflight`): кілька запитів, що впали разом, чекають той самий вхід.
+ * Гард — `session-resume.spec.ts`.
+ */
+let _reauthInflight: Promise<string | null> | null = null
+export function silentReauth(): Promise<string | null> {
+  if (_reauthInflight) return _reauthInflight
+  _reauthInflight = (async () => {
+    try {
+      const initData = typeof window !== 'undefined' ? window.Telegram?.WebApp?.initData : undefined
+      const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+      const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+      if (!initData || !url || !anon) return null
+      const AS = AbortSignal as typeof AbortSignal & { timeout?: (ms: number) => AbortSignal }
+      const res = await fetch(`${url}/functions/v1/telegram-auth`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${anon}`, apikey: anon },
+        body: JSON.stringify({ initData }),
+        signal: AS.timeout?.(15_000),
+      })
+      if (!res.ok) return null
+      const body = await res.json() as { access_token?: string; refresh_token?: string }
+      if (!body.access_token || !body.refresh_token) return null
+      await supabase.auth.setSession({ access_token: body.access_token, refresh_token: body.refresh_token })
+      persistSession(body.access_token, body.refresh_token)
+      return body.access_token
+    } catch {
+      return null
+    }
+  })()
+  void _reauthInflight.finally(() => { setTimeout(() => { _reauthInflight = null }, 0) })
+  return _reauthInflight
+}
+
 function persistProfile(user: User): void {
   const payload = JSON.stringify(user)
   try { localStorage.setItem(PROFILE_KEY, payload) } catch { /* quota */ }
@@ -151,8 +192,24 @@ export function useAuth() {
         }, 0)
       } else if (event === 'SIGNED_OUT') {
         if (_intentionalLogout) { _intentionalLogout = false; return }
-        useAppStore.getState().setUser(null)
-        useAppStore.getState().navigateRoot('welcome')
+        // Спершу тихий вхід через initData — людина лишається на своєму екрані з
+        // усім введеним. Welcome — лише коли й він не вдався. setTimeout — з тієї
+        // ж причини, що й вище: колбек тримає замок GoTrue, а setSession його бере.
+        // Лише посеред роботи: на старті (сплеш, Welcome) вхід і так іде своїм
+        // шляхом, і два паралельні setSession сплітаються на замку GoTrue.
+        const st = useAppStore.getState()
+        if (!st.user || ['splash', 'welcome', 'role-select', 'profile-setup'].includes(st.screen)) {
+          st.setUser(null)
+          st.navigateRoot('welcome')
+          return
+        }
+        setTimeout(() => {
+          void silentReauth().then((token) => {
+            if (token) return
+            useAppStore.getState().setUser(null)
+            useAppStore.getState().navigateRoot('welcome')
+          })
+        }, 0)
       }
     })
     return subscription

@@ -15,6 +15,8 @@ import { tr } from '@/lib/i18n'
 import { useClosingConfirmation } from '@/hooks/useTelegram'
 import { useOwnerCurrency } from '@/hooks/useOwnerCurrency'
 import { useLeaveGuard } from '@/lib/leaveGuard'
+import { useFormDraft } from '@/lib/formDraft'
+import { useAppStore } from '@/store/appStore'
 
 /**
  * Повноекранна форма «Здати в оренду» — заміна останнього `<Modal>` із полями
@@ -49,7 +51,19 @@ export default function RentPropertyScreen() {
   const [leaseEnd, setLeaseEnd] = useState('')
   const [saving, setSaving] = useState(false)
   const [prefilled, setPrefilled] = useState(false)
-  useLeaveGuard({ tenantName, rentRate, utilitiesRate, leaseStart, leaseEnd })
+  const uid = useAppStore((s) => s.user?.id)
+  const draft = useFormDraft({
+    id: uid && propertyId ? `${uid}:rent:${propertyId}` : null,
+    values: { tenantName, rentRate, utilitiesRate, leaseStart, leaseEnd },
+    // Після префілу ставок з обʼєкта — інакше він затер би відновлене.
+    ready: prefilled,
+    base: property?.updated_at ?? null,
+    apply: (v) => {
+      setTenantName(v.tenantName); setRentRate(v.rentRate); setUtilitiesRate(v.utilitiesRate)
+      setLeaseStart(v.leaseStart); setLeaseEnd(v.leaseEnd)
+    },
+  })
+  useLeaveGuard({ tenantName, rentRate, utilitiesRate, leaseStart, leaseEnd }, true, { forceDirty: draft.restored, onDiscard: draft.discard })
 
   // Ставки успадковуються від обʼєкта — але лише ОДИН раз, інакше кожен
   // перерендер затирав би те, що користувач уже набрав.
@@ -124,6 +138,7 @@ export default function RentPropertyScreen() {
     }, { silent: true, errorTitle: tr('Не вдалося здати в оренду') })
     setSaving(false)
     if (!ok) return
+    draft.clear()
     hapticNotify('success')
     showToast({ type: 'success', title: tr('Обʼєкт здано в оренду') })
     back()
@@ -134,6 +149,15 @@ export default function RentPropertyScreen() {
       <Header title={tr('Здати в оренду')} subtitle={property.name} onBack={back} />
 
       <div className="body has-flow-cta" onFocusCapture={scrollFocusedIntoView}>
+        {draft.restored && (
+          <div className="draft-note" role="status">
+            <span className="draft-note-t">
+              {tr('Чернетку відновлено')}
+              <span className="draft-note-s">{tr('Незбережені зміни з минулого разу')}</span>
+            </span>
+            <button type="button" className="draft-note-act" onClick={draft.discard}>{tr('Скасувати зміни')}</button>
+          </div>
+        )}
         <div className="fld-row">
           <div className="fld">
             <div className="fld-l"><IconUser size={12} />{tr('Орендар')}</div>

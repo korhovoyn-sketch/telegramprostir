@@ -11,6 +11,7 @@ import { hapticNotify } from '@/lib/telegram'
 import { scrollFocusedIntoView } from '@/lib/utils'
 import type { User } from '@/types'
 import { tr } from '@/lib/i18n'
+import { useLeaveGuard } from '@/lib/leaveGuard'
 
 const SubscribeSchema = z.array(z.object({
   db_id: z.guid().nullable(),
@@ -49,6 +50,7 @@ export default function QRScannerScreen() {
   const [scanning, setScanning] = useState(false)
   const [manualToken, setManualToken] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  useLeaveGuard({ token: manualToken.trim() })
   const canSubmit = !submitting && manualToken.trim().length > 0
 
   async function subscribeByToken(token: string) {

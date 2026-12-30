@@ -10,6 +10,7 @@ import { IconFolder, IconInbox, IconPlus } from '@/components/Icons'
 import { objectsWord, scrollFocusedIntoView } from '@/lib/utils'
 import { offlineGuard } from '@/lib/offline'
 import { tr } from '@/lib/i18n'
+import { useLeaveGuard } from '@/lib/leaveGuard'
 
 /**
  * Повноекранний вибір папки для пакетного переміщення — заміна колишньої
@@ -36,6 +37,7 @@ export default function FolderPickerScreen() {
 
   const [newName, setNewName] = useState('')
   const [busy, setBusy] = useState(false)
+  useLeaveGuard({ newName: newName.trim() })
 
   async function pick(folderId: string | null) {
     if (busy || offlineGuard()) return

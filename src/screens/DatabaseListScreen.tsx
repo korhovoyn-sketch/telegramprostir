@@ -2,7 +2,7 @@
 
 import { StatusBadge } from '@/components/ui/Badge'
 import { useEffect, useState, useMemo, useRef } from 'react'
-import { useAppSlice } from '@/store/appStore'
+import { useAppSlice, useAppStore } from '@/store/appStore'
 import RetryState from '@/components/ui/RetryState'
 import { hapticImpact } from '@/lib/telegram'
 import { useDatabases } from '@/hooks/useDatabases'
@@ -64,7 +64,9 @@ export default function DatabaseListScreen() {
   const [propSearching, setPropSearching] = useState(false)
   const [propError, setPropError] = useState(false)
 
-  useEffect(() => { loadDatabases() }, [loadDatabases])
+  // Звʼязок повернувся — тихо доганяємо сервер (кеш уже на екрані, скелетона не буде).
+  const resyncTick = useAppStore((s) => s.resyncTick)
+  useEffect(() => { loadDatabases() }, [loadDatabases, resyncTick])
 
   // Debounced cross-db property search when query ≥ 3 chars
   const userId = user?.id

@@ -13,6 +13,7 @@ import { sanitizeDecimal, objectsWord, hasArea, STATUS_LABELS } from '@/lib/util
 import { IconFile, IconCheck, IconBan, IconLayoutGrid } from '@/components/Icons'
 import type { Property, PropertyStatus } from '@/types'
 import { tr } from '@/lib/i18n'
+import { useLeaveGuard } from '@/lib/leaveGuard'
 
 /**
  * Рівно те, що приймає `createProperties`. Тип названий, а не приліплений
@@ -222,6 +223,8 @@ export default function ImportObjectsScreen() {
   const [rows, setRows] = useState<string[][] | null>(null)
   const [mapping, setMapping] = useState<(Field | null)[]>([])
   const [fileName, setFileName] = useState('')
+  // Обраний файл і зіставлені колонки, ще не імпортовані, — це робота, яку «Назад» губив мовчки.
+  useLeaveGuard({ fileName, mapping })
 
   const headers = rows?.[0] ?? []
   const body = useMemo(() => rows?.slice(1) ?? [], [rows])

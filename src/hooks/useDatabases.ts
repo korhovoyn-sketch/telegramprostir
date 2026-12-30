@@ -82,6 +82,9 @@ export function dbMonthlyUtils(props: DbPropRow[], dbType: string | undefined): 
 
 export function useDatabases() {
   const [loading, setLoading] = useState(false)
+  // Запис — окремий прапорець (той самий урок, що в useProperties): `finally`
+  // тихого завантаження списку, що доїхав посеред створення, гасив би спінер.
+  const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const { setDatabases, databases, showToast, backThenReplace, navigateVia } = useAppSlice('setDatabases', 'databases', 'showToast', 'backThenReplace', 'navigateVia')
   const userId = useAppStore((s) => s.user?.id)
@@ -241,7 +244,7 @@ export function useDatabases() {
     opts?: { navigate?: boolean },
   ): Promise<Database | null> => {
     if (!userId) return null
-    setLoading(true)
+    setSaving(true)
     try {
       // Ретрай без `landlord_name` — той самий, що вже стояв на ЧИТАННІ списку
       // баз. Без нього бекенд без 064 не давав створити ЖОДНОЇ бази.
@@ -270,12 +273,12 @@ export function useDatabases() {
       showToast({ type: 'error', title: tr('Помилка'), subtitle: humanizeDbError(e) })
       return null
     } finally {
-      setLoading(false)
+      setSaving(false)
     }
   }, [userId, databases, setDatabases, showToast, navigateVia])
 
   const updateDatabase = useCallback(async (id: string, payload: Partial<Database>) => {
-    setLoading(true)
+    setSaving(true)
     try {
       // `.single()` уже сам падає, коли рядків нуль (PGRST116), тож окремий
       // assertAffected тут зайвий — мовчазного провалу на цьому шляху немає.
@@ -298,12 +301,12 @@ export function useDatabases() {
       showToast({ type: 'error', title: tr('Помилка'), subtitle: humanizeDbError(e) })
       return false
     } finally {
-      setLoading(false)
+      setSaving(false)
     }
   }, [databases, setDatabases, showToast])
 
   const deleteDatabase = useCallback(async (id: string) => {
-    setLoading(true)
+    setSaving(true)
     try {
       // ПОРЯДОК ТУТ — ЧАСТИНА КОНТРАКТУ, не стильова дрібниця.
       //
@@ -368,9 +371,9 @@ export function useDatabases() {
     } catch (e) {
       showToast({ type: 'error', title: tr('Помилка'), subtitle: humanizeDbError(e) })
     } finally {
-      setLoading(false)
+      setSaving(false)
     }
   }, [databases, setDatabases, showToast, backThenReplace])
 
-  return { loading, error, databases, loadDatabases, createDatabase, updateDatabase, deleteDatabase }
+  return { loading: loading || saving, error, databases, loadDatabases, createDatabase, updateDatabase, deleteDatabase }
 }

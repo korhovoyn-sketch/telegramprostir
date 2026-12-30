@@ -10,6 +10,8 @@ import Header from '@/components/ui/Header'
 import { humanizeDbError } from '@/lib/utils'
 import { IconCheck, IconX, IconAlertTriangle } from '@/components/Icons'
 import { tr } from '@/lib/i18n'
+import { useLeaveConfirm } from '@/lib/leaveGuard'
+import { useClosingConfirmation } from '@/hooks/useTelegram'
 
 /* eslint-disable @next/next/no-img-element */
 
@@ -81,6 +83,25 @@ export default function PhotoUploadScreen() {
   if (overLimit > 0) skipReasons.push(tr('Понад межу {0} фото: {1}', MAX_PHOTOS, overLimit))
   const skipReason = skipReasons.join(' · ')
   const overallPct = total > 0 ? Math.round((doneCount / total) * 100) : 0
+  const inFlight = total > 0 && !done
+
+  // ВИХІД ПОСЕРЕД ПАРТІЇ. Доти «Назад» знімав екран, а черга жила далі в
+  // замиканні: фото вантажились мовчки, без підсумку, а екран обʼєкта,
+  // завантажений раніше, їх не показував — людина додавала їх удруге. Тепер
+  // вихід питає, і після згоди черга ЗУПИНЯЄТЬСЯ (уже збережені лишаються).
+  // Гард — `upload-interrupt.spec.ts`.
+  useLeaveConfirm(inFlight, () => ({
+    title: tr('Фото ще завантажуються'),
+    message: tr('Збережені лишаться, решта не завантажиться.'),
+    confirmLabel: tr('Зупинити'),
+  }))
+  useClosingConfirmation(inFlight)
+  const cancelledRef = useRef(false)
+  // Перший рядок — не зайвий: StrictMode у dev знімає й ставить ефекти двічі,
+  // і без повернення в false черга зупинялась би на старті.
+  useEffect(() => { cancelledRef.current = false; return () => { cancelledRef.current = true } }, [])
+  const existingRef = useRef(0)
+  const runRef = useRef<((idxs: number[]) => Promise<void>) | null>(null)
 
   // Auto-navigate back 1.5s after all uploads finish
   const backedRef = useRef(false)
@@ -99,12 +120,24 @@ export default function PhotoUploadScreen() {
         ? { type: 'error', title: tr('{0} фото завантажено', doneCount), subtitle: skipReason }
         : { type: 'success', title: tr('{0} фото завантажено', doneCount) })
     }
+    // Із помилками НЕ йдемо самі: доти екран за 1.5 с повертав до обʼєкта, і
+    // невдачу людина бачила хіба мигцем. Лишаємось — з «Повторити» і «Готово».
+    if (errorCount > 0) return
     const timer = setTimeout(() => {
       backedRef.current = true
       back()
     }, 1500)
     return () => clearTimeout(timer)
-  }, [done, doneCount, skipped, skipReason, showToast, back])
+  }, [done, doneCount, errorCount, skipped, skipReason, showToast, back])
+
+  function retryFailed() {
+    if (offlineGuard(tr('Завантаження фото недоступне офлайн'))) return
+    const failed = queue.flatMap((x, i) => (x.status === 'error' ? [i] : []))
+    if (failed.length === 0) return
+    toastedRef.current = false
+    setQueue((q) => q.map((x) => (x.status === 'error' ? { ...x, status: 'pending', errorMsg: undefined } : x)))
+    void runRef.current?.(failed)
+  }
 
   // Гард від подвійного старту черги: StrictMode у dev проганяє mount-ефекти
   // двічі — без гарда КОЖНЕ фото вантажилось двома копіями (два файли в
@@ -131,16 +164,14 @@ export default function PhotoUploadScreen() {
       return
     }
     if (offlineGuard(tr('Завантаження фото недоступне офлайн'))) { back(); return }
-    let idx = 0
-    // Скільки фото в обʼєкта ВЖЕ є — щоб продовжити нумерацію, а не почати
-    // спочатку. Читаємо один раз перед чергою; помилка тут не критична —
-    // фолбек 0 повертає стару (гіршу, але робочу) поведінку.
-    let existingCount = 0
+    // Скільки фото в обʼєкта ВЖЕ є (`existingRef`) — щоб продовжити нумерацію,
+    // а не почати спочатку. Читаємо один раз перед чергою; помилка тут не
+    // критична — фолбек 0 повертає стару (гіршу, але робочу) поведінку.
 
-    async function uploadNext() {
-      if (idx >= Math.min(files.length, limitRef.current)) return
-
-      const currentIdx = idx
+    // Послідовно, по одному; повтор невдалих іде тим самим шляхом.
+    async function runSequence(idxs: number[]) {
+      for (const currentIdx of idxs) {
+      if (cancelledRef.current || currentIdx >= Math.min(files.length, limitRef.current)) return
       setQueue((q) => q.map((x, i) => i === currentIdx ? { ...x, status: 'uploading', progress: 10 } : x))
 
       // Shared pipeline (lib/photoUpload) handles compress → path → upload →
@@ -150,7 +181,7 @@ export default function PhotoUploadScreen() {
         // партія давала другий знімок із `sort_order = 0`, тобто нічию з чинною
         // обкладинкою. І галерея, і `get_public_property_preview` сортують саме
         // по ньому, тож обкладинка на /v могла мовчки помінятись.
-        const path = await uploadPropertyPhoto(propertyId, files[currentIdx], existingCount + currentIdx)
+        const path = await uploadPropertyPhoto(propertyId, files[currentIdx], existingRef.current + currentIdx)
         setQueue((q) => q.map((x, i) => i === currentIdx
           ? { ...x, status: 'done', progress: 100, path } : x))
       } catch (e) {
@@ -159,10 +190,9 @@ export default function PhotoUploadScreen() {
           ? { ...x, status: 'error', progress: 0, errorMsg: msg } : x))
         showToast({ type: 'error', title: tr('Помилка завантаження'), subtitle: msg })
       }
-
-      idx++
-      uploadNext()
+      }
     }
+    runRef.current = runSequence
 
     // Підрахунок наявних фото — РІВНО ОДИН раз і ПЕРЕД чергою.
     // Попередня версія цього блоку опинилась усередині `uploadNext`, після
@@ -177,14 +207,14 @@ export default function PhotoUploadScreen() {
           .from('property_photos')
           .select('id', { count: 'exact', head: true })
           .eq('property_id', propertyId)
-        existingCount = count ?? 0
+        existingRef.current = count ?? 0
       } catch {
         // Фолбек 0 — стара (гірша, але робоча) нумерація. Черга мусить
         // стартувати в будь-якому разі.
       }
       // Той самий лічильник тепер тримає і МЕЖУ. Обрізаємо чергу, а не
       // відмовляємо цілком: із пʼяти обраних три можуть законно влізти.
-      const room = Math.max(0, MAX_PHOTOS - existingCount)
+      const room = Math.max(0, MAX_PHOTOS - existingRef.current)
       if (files.length > room) {
         setQueue((q) => q.slice(0, room))
         setRoomCut(files.length - room)
@@ -207,7 +237,7 @@ export default function PhotoUploadScreen() {
           return
         }
       }
-      uploadNext()
+      void runSequence(files.map((_, i) => i))
     })()
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -242,7 +272,9 @@ export default function PhotoUploadScreen() {
           }}>
             {done ? (
               <span className="icon-check-pop">
-                <IconCheck size={26} color="var(--ok-bright)" />
+                {doneCount === 0
+                  ? <IconX size={26} color="var(--err-fg)" />
+                  : <IconCheck size={26} color="var(--ok-bright)" />}
               </span>
             ) : (
               <>
@@ -356,9 +388,14 @@ export default function PhotoUploadScreen() {
           ))}
         </div>
 
+        {done && errorCount > 0 && (
+          <button className="mbtn mbtn-flow" onClick={retryFailed}>
+            {tr('Повторити ({0})', errorCount)}
+          </button>
+        )}
         {(done || nothingToUpload) && (
           <button
-            className="mbtn mbtn-flow"
+            className={done && errorCount > 0 ? 'skip-btn' : 'mbtn mbtn-flow'}
             onClick={back}
           >
             {nothingToUpload ? tr('Назад') : tr('Готово')}

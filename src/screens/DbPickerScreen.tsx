@@ -12,6 +12,7 @@ import { objectsWord, scrollFocusedIntoView } from '@/lib/utils'
 import { offlineGuard } from '@/lib/offline'
 import type { Database } from '@/types'
 import { tr } from '@/lib/i18n'
+import { useLeaveGuard } from '@/lib/leaveGuard'
 
 /**
  * Повноекранний вибір бази-приймача для пакетного переносу — заміна колишньої
@@ -41,6 +42,7 @@ export default function DbPickerScreen() {
 
   const [newName, setNewName] = useState('')
   const [busy, setBusy] = useState(false)
+  useLeaveGuard({ newName: newName.trim() })
 
   async function move(target: Database) {
     if (busy || offlineGuard()) return

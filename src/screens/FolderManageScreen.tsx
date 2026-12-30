@@ -13,6 +13,7 @@ import { confirmAction } from '@/lib/confirm'
 import { offlineGuard } from '@/lib/offline'
 import type { PropertyFolder } from '@/types'
 import { tr } from '@/lib/i18n'
+import { useLeaveGuard } from '@/lib/leaveGuard'
 
 /**
  * Повноекранне керування папками — заміна колишньої `<Modal>` (фаза 4
@@ -45,6 +46,9 @@ export default function FolderManageScreen() {
   const [creating, setCreating] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editName, setEditName] = useState('')
+  // Вхід у перейменування сам по собі — не зміна: питаємо, лише якщо назву справді правлено.
+  const editingOrig = folders.find((f) => f.id === editingId)?.name
+  useLeaveGuard({ newName: newName.trim(), edit: editingId && editName.trim() !== editingOrig ? editName.trim() : null })
 
   async function handleCreate() {
     const name = newName.trim()
