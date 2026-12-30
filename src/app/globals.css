@@ -411,6 +411,10 @@ body{
    тримає стартову позицію там, де вона була. Інакше вміст обрізався по лінії під шапкою, і смуга
    градієнта над нею читалась як фон за кнопками. `scroll-padding-top` — щоб поле, до якого
    прокручує фокус, не ставало під шапку. */
+/* Вміст тепер іде ПІД шапку — тож порожня частина шапки не сміє красти тапи в нього (спіймано
+   замірами тап-зон: контрол під шапкою мав 31px фактичної зони). Дотики ловлять лише кнопки. */
+.hdr{pointer-events:none}
+.hdr > :not(.hdr-t):not(.hdr-sp){pointer-events:auto}
 .hdr + .body{margin-top:calc(-1 * (var(--hdr-h) + var(--safe-top)));padding-top:calc(var(--hdr-h) + var(--safe-top));scroll-padding-top:calc(var(--hdr-h) + var(--safe-top) + var(--g2))}
 .hdr-back{display:flex;align-items:center;gap:var(--g1);padding:7px var(--g3) 7px var(--g2-5);color:var(--t1);font-size:var(--fs-note);font-weight:500;background:none;border:none;cursor:pointer;transition:transform var(--dur-xs),filter var(--dur-sm),opacity .15s}
 .hdr-back:active{transform:scale(.92)}

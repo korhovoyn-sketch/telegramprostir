@@ -25,13 +25,20 @@ async function headerState(page: Page) {
     let under = true
     let firstTop = Infinity
     if (isBody) {
+      // Стартова позиція — на початку прокрутки (кроки обходу самі прокручують до свого блоку).
+      body!.scrollTop = 0
       under = body!.getBoundingClientRect().top <= hdr.getBoundingClientRect().top + 1
       for (const c of Array.from(body!.children) as HTMLElement[]) {
         const r = c.getBoundingClientRect()
         if (r.height > 0 && getComputedStyle(c).position !== 'absolute') { firstTop = r.top; break }
       }
     }
+    // Порожня частина шапки не перехоплює тап по вмісту під нею.
+    const r = hdr.getBoundingClientRect()
+    const mid = document.elementFromPoint(r.left + r.width / 2, r.top + r.height - 3)
+    const steals = !!mid && hdr.contains(mid) && !mid.closest('button,a,[role],input')
     return {
+      steals,
       scrim: paints(pb) || paints(pa),
       fill: hs.backgroundColor !== 'rgba(0, 0, 0, 0)' || hs.backgroundImage !== 'none',
       isBody, under, firstTop, hdrBottom: hdr.getBoundingClientRect().bottom,
@@ -52,6 +59,7 @@ for (const group of ALL_GROUPS) {
       if (!st) continue
       if (st.scrim) problems.push(`${step.label}: шапка має затемнення/лінію`)
       if (st.fill) problems.push(`${step.label}: шапка має заливку`)
+      if (st.steals) problems.push(`${step.label}: порожня частина шапки перехоплює тапи`)
       if (!st.isBody) continue
       withBody++
       if (!st.under) problems.push(`${step.label}: вміст не заходить під шапку — обрізається по лінії`)
