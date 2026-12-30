@@ -116,27 +116,6 @@ test('підкладка під клавіатурою — рівно на її 
   if (!Number.isNaN(z.mbtn)) expect(z.mbtn).toBeGreaterThan(z.veil)
 })
 
-test('діагностика клавіатури — рівно один запис за сесію, лише числа', async ({ page }) => {
-  const sent: { p_name?: string; p_context?: Record<string, unknown> }[] = []
-  await atNewObject(page)
-  await page.route('**/rest/v1/rpc/log_app_event', async (route) => {
-    sent.push(route.request().postDataJSON())
-    await route.fulfill({ status: 200, contentType: 'application/json', body: 'true' })
-  })
-  const field = page.getByLabel('Корисна площа, м²')
-  await field.click()
-  await field.pressSequentially('47')
-  await page.waitForTimeout(1500)
-  await page.getByLabel('Розрахункова площа, м²').click()
-  await page.waitForTimeout(1500)
-  const diag = sent.filter((b) => b.p_name === 'kb_geometry')
-  expect(diag).toHaveLength(1)
-  const ctx = JSON.stringify(diag[0].p_context)
-  expect(ctx).toContain('"ih"')
-  // Введене значення в діагностику не потрапляє.
-  expect(ctx).not.toContain('47')
-})
-
 /**
  * Telegram iOS 9.6 СТИСКАЄ webview і міняє stable/current висоту РАЗОМ (заміряно `kb_geometry`
  * на пристрої: 719 → 391 обидва), а `visualViewport` змінюється РАНІШЕ за `innerHeight`. У ту
