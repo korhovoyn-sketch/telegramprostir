@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { useAppStore } from '@/store/appStore'
 import { hapticNotify, layoutShrunkByKeyboard, telegramSafeArea } from '@/lib/telegram'
@@ -18,6 +18,8 @@ import SplashScreen from '@/screens/SplashScreen'
 import { tr } from '@/lib/i18n'
 import { installLiquidLens } from '@/lib/liquidLens'
 import { installKeyboardAssist } from '@/lib/keyboardAssist'
+import { installKeepWarm } from '@/lib/keepWarm'
+import { loadPropertyDetail, loadPropertyForm, loadRentProperty, loadPaymentCalendar, loadPhotoUpload, readyScreen, type ScreenLoader } from '@/lib/screenLoaders'
 import type { ScreenName } from '@/types'
 
 // Прострочений JWT посеред роботи → тихий вхід через initData і повтор запиту.
@@ -36,6 +38,21 @@ const screenFallback = (
   </div>
 )
 
+/**
+ * Лінивий екран, якого код могли підвантажити НАПЕРЕД (`lib/screenLoaders.ts`): готовий рендериться
+ * напряму, повз лінивий компонент — той призупиняється на першому рендері навіть із готовим кодом, а
+ * показану заглушку React тримає щонайменше 300 мс. Вибір — РАЗ на монтування (`useState`), інакше
+ * екран перемонтувався б посеред роботи, щойно лінивий доїде.
+ */
+function prefetchableScreen(load: ScreenLoader) {
+  const Lazy = dynamic(() => whenOnline(load), { loading: () => screenFallback })
+  function Screen() {
+    const [Ready] = useState(() => readyScreen(load.key))
+    return Ready ? <Ready /> : <Lazy />
+  }
+  return Screen
+}
+
 const WelcomeScreen = dynamic(() => whenOnline(() => import('@/screens/WelcomeScreen')), { loading: () => screenFallback })
 const RoleSelectScreen = dynamic(() => whenOnline(() => import('@/screens/RoleSelectScreen')), { loading: () => screenFallback })
 const ProfileSetupScreen = dynamic(() => whenOnline(() => import('@/screens/ProfileSetupScreen')), { loading: () => screenFallback })
@@ -43,8 +60,8 @@ const EmptyStateScreen = dynamic(() => whenOnline(() => import('@/screens/EmptyS
 const DatabaseListScreen = dynamic(() => whenOnline(() => import('@/screens/DatabaseListScreen')), { loading: () => screenFallback })
 const CreateDatabaseScreen = dynamic(() => whenOnline(() => import('@/screens/CreateDatabaseScreen')), { loading: () => screenFallback })
 const DatabaseObjectsScreen = dynamic(() => whenOnline(() => import('@/screens/DatabaseObjectsScreen')), { loading: () => screenFallback })
-const PropertyFormScreen = dynamic(() => whenOnline(() => import('@/screens/PropertyFormScreen')), { loading: () => screenFallback })
-const PropertyDetailScreen = dynamic(() => whenOnline(() => import('@/screens/PropertyDetailScreen')), { loading: () => screenFallback })
+const PropertyFormScreen = prefetchableScreen(loadPropertyForm)
+const PropertyDetailScreen = prefetchableScreen(loadPropertyDetail)
 const SharingAnalyticsScreen = dynamic(() => whenOnline(() => import('@/screens/SharingAnalyticsScreen')), { loading: () => screenFallback })
 const ExportScreen = dynamic(() => whenOnline(() => import('@/screens/ExportScreen')), { loading: () => screenFallback })
 const ImportObjectsScreen = dynamic(() => whenOnline(() => import('@/screens/ImportObjectsScreen')), { loading: () => screenFallback })
@@ -53,7 +70,7 @@ const RealtorDatabaseScreen = dynamic(() => whenOnline(() => import('@/screens/R
 const CollectionsScreen = dynamic(() => whenOnline(() => import('@/screens/CollectionsScreen')), { loading: () => screenFallback })
 const ProfileScreen = dynamic(() => whenOnline(() => import('@/screens/ProfileScreen')), { loading: () => screenFallback })
 const NotificationsScreen = dynamic(() => whenOnline(() => import('@/screens/NotificationsScreen')), { loading: () => screenFallback })
-const PhotoUploadScreen = dynamic(() => whenOnline(() => import('@/screens/PhotoUploadScreen')), { loading: () => screenFallback })
+const PhotoUploadScreen = prefetchableScreen(loadPhotoUpload)
 const PhotoGalleryScreen = dynamic(() => whenOnline(() => import('@/screens/PhotoGalleryScreen')), { loading: () => screenFallback })
 const QRScannerScreen = dynamic(() => whenOnline(() => import('@/screens/QRScannerScreen')), { loading: () => screenFallback })
 const GuestDatabaseScreen = dynamic(() => whenOnline(() => import('@/screens/GuestDatabaseScreen')), { loading: () => screenFallback })
@@ -61,7 +78,7 @@ const GuestHomeScreen = dynamic(() => whenOnline(() => import('@/screens/GuestHo
 const ManageGuestsScreen = dynamic(() => whenOnline(() => import('@/screens/ManageGuestsScreen')), { loading: () => screenFallback })
 const TeamScreen = dynamic(() => whenOnline(() => import('@/screens/TeamScreen')), { loading: () => screenFallback })
 const SharedCollectionScreen = dynamic(() => whenOnline(() => import('@/screens/SharedCollectionScreen')), { loading: () => screenFallback })
-const PaymentCalendarScreen = dynamic(() => whenOnline(() => import('@/screens/PaymentCalendarScreen')), { loading: () => screenFallback })
+const PaymentCalendarScreen = prefetchableScreen(loadPaymentCalendar)
 const PaymentScheduleScreen = dynamic(() => whenOnline(() => import('@/screens/PaymentScheduleScreen')), { loading: () => screenFallback })
 const PaymentConfirmScreen = dynamic(() => whenOnline(() => import('@/screens/PaymentConfirmScreen')), { loading: () => screenFallback })
 const PaymentDueScreen = dynamic(() => whenOnline(() => import('@/screens/PaymentDueScreen')), { loading: () => screenFallback })
@@ -69,7 +86,7 @@ const CreateInviteScreen = dynamic(() => whenOnline(() => import('@/screens/Crea
 const FolderManageScreen = dynamic(() => whenOnline(() => import('@/screens/FolderManageScreen')), { loading: () => screenFallback })
 const DbPickerScreen = dynamic(() => whenOnline(() => import('@/screens/DbPickerScreen')), { loading: () => screenFallback })
 const FolderPickerScreen = dynamic(() => whenOnline(() => import('@/screens/FolderPickerScreen')), { loading: () => screenFallback })
-const RentPropertyScreen = dynamic(() => whenOnline(() => import('@/screens/RentPropertyScreen')), { loading: () => screenFallback })
+const RentPropertyScreen = prefetchableScreen(loadRentProperty)
 const TenancyArchiveScreen = dynamic(() => whenOnline(() => import('@/screens/TenancyArchiveScreen')), { loading: () => screenFallback })
 const DbActivityScreen = dynamic(() => whenOnline(() => import('@/screens/DbActivityScreen')), { loading: () => screenFallback })
 const DeleteAccountScreen = dynamic(() => whenOnline(() => import('@/screens/DeleteAccountScreen')), { loading: () => screenFallback })
@@ -438,6 +455,14 @@ export default function Page() {
       blurTimer = window.setTimeout(() => {
         predicted = 0
         vvKbH = 0
+        // Клієнт, що стискає webview, на сховання клавіатури розтягує його ОДРАЗУ, а звіт про висоту
+        // доходить пізніше — оболонка ~0.4 с лишалась стиснутою, і під нею світився чорний фон
+        // сторінки (до 35% екрана; запис власника 30.12.2026, тричі за 27 с). Повертаємо повну
+        // висоту для цієї ширини наперед: клавіатура, що зʼїжджає, якраз її й відкриває.
+        if (kbShrunk && bgH > 0) {
+          document.documentElement.style.setProperty('--tg-vh', `${bgH}px`)
+          curVh = bgH
+        }
         applyKeyboardHeight()
         // Клавіатура могла лишитись (клієнт не сховав її, фокус пішов у
         // нефокусований контрол) — перечитуємо ЖИВИЙ вʼюпорт і вертаємо правду.
@@ -500,6 +525,8 @@ export default function Page() {
   // Закрити клавіатуру тапом повз поле, фокус поля тапом по його рядку, каретка
   // після прокрутки — див. lib/keyboardAssist.ts. Гард — `keyboard-assist.spec.ts`.
   useEffect(() => installKeyboardAssist(), [])
+  // Зʼєднання з базою не встигають охолонути, поки застосунок відкритий — див. `lib/keepWarm.ts`.
+  useEffect(() => (userId ? installKeepWarm(userId) : undefined), [userId])
 
   // BackButton: register handler once (back is a stable Zustand function)
   useEffect(() => {

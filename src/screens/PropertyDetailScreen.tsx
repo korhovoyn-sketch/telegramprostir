@@ -1,5 +1,7 @@
 'use client'
 
+import { prefetchOnIdle } from '@/lib/prefetch'
+import { loadRentProperty, loadPropertyForm, loadPaymentCalendar, loadPhotoUpload } from '@/lib/screenLoaders'
 import { leaseLevel, leaseRemaining } from '@/components/ui/LeaseTrack'
 import { cloneElement, useEffect, useRef, useState, type ReactElement } from 'react'
 import { useAppSlice } from '@/store/appStore'
@@ -60,6 +62,9 @@ export default function PropertyDetailScreen() {
     if (screenParams.propertyId) loadSingleProperty(screenParams.propertyId)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [screenParams.propertyId])
+
+  // Куди звідси йдуть — їхній код наперед (див. `lib/prefetch.ts`).
+  useEffect(() => prefetchOnIdle([loadRentProperty, loadPropertyForm, loadPaymentCalendar, loadPhotoUpload]), [])
 
   // Тип бази беремо зі стору, АЛЕ його наповнює лише `DatabaseListScreen` —
   // на холодному вході по deep-лінку (`prop_`, гість, редактор) стор порожній,

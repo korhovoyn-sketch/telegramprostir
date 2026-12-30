@@ -65,8 +65,13 @@ function uploadBudgetMs(body: BodyInit): number {
   return 15_000 + Math.ceil(bytes / (50 * 1024)) * 1000
 }
 
+// Час останнього запиту до PostgREST — за ним `lib/keepWarm.ts` вирішує, чи зʼєднання вже охололи.
+let lastRestAt = 0
+export function msSinceRest(): number { return lastRestAt ? Date.now() - lastRestAt : Infinity }
+
 async function timedFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const href = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+  if (href.includes('/rest/v1/')) lastRestAt = Date.now()
   const AS = typeof AbortSignal !== 'undefined' ? AbortSignal as typeof AbortSignal & {
     timeout?: (ms: number) => AbortSignal
     any?: (signals: AbortSignal[]) => AbortSignal

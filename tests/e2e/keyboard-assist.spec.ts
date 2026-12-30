@@ -116,27 +116,6 @@ test('підкладка під клавіатурою — рівно на її 
   if (!Number.isNaN(z.mbtn)) expect(z.mbtn).toBeGreaterThan(z.veil)
 })
 
-test('діагностика клавіатури — рівно один запис за сесію, лише числа', async ({ page }) => {
-  const sent: { p_name?: string; p_context?: Record<string, unknown> }[] = []
-  await atNewObject(page)
-  await page.route('**/rest/v1/rpc/log_app_event', async (route) => {
-    sent.push(route.request().postDataJSON())
-    await route.fulfill({ status: 200, contentType: 'application/json', body: 'true' })
-  })
-  const field = page.getByLabel('Корисна площа, м²')
-  await field.click()
-  await field.pressSequentially('47')
-  await page.waitForTimeout(1500)
-  await page.getByLabel('Розрахункова площа, м²').click()
-  await page.waitForTimeout(1500)
-  const diag = sent.filter((b) => b.p_name === 'kb_geometry')
-  expect(diag).toHaveLength(1)
-  const ctx = JSON.stringify(diag[0].p_context)
-  expect(ctx).toContain('"ih"')
-  // Введене значення в діагностику не потрапляє.
-  expect(ctx).not.toContain('47')
-})
-
 /**
  * Telegram iOS 9.6 СТИСКАЄ webview і міняє stable/current висоту РАЗОМ (заміряно `kb_geometry`
  * на пристрої: 719 → 391 обидва), а `visualViewport` змінюється РАНІШЕ за `innerHeight`. У ту
@@ -146,6 +125,7 @@ test('діагностика клавіатури — рівно один зап
  */
 test('стиснення webview (iOS 9.6): клавіатура не рахується вдруге, екран не чорніє', async ({ page }) => {
   await atNewObject(page)
+  const vhBefore = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--tg-vh').trim())
   await page.getByLabel('Корисна площа, м²').focus()
   const KB = 300
   await page.evaluate(() => {
@@ -185,10 +165,15 @@ test('стиснення webview (iOS 9.6): клавіатура не рахує
   expect(st.shrunk).toBe(true)
   expect(st.veilH, 'підкладка накриває вміст — лише затухання низу').toBeLessThanOrEqual(28)
   expect(st.bg, 'під кутами клавіатури — темний фон, а не світлий низ градієнта').toBe('#06050e')
-  // Клавіатура пішла — колір низу екрана повертається.
+  // Клавіатура ховається: клієнт розтягує webview одразу, а звіт про висоту запізнюється — оболонка
+  // мусить повернути повну висоту САМА, інакше під нею ~0.4 с світиться чорний фон (запис власника).
+  await page.evaluate(() => { (document.activeElement as HTMLElement).blur() })
+  await page.waitForTimeout(60)
+  const vhNow = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--tg-vh').trim())
+  expect(vhNow, 'до звіту Telegram оболонка лишилась стиснутою').toBe(vhBefore)
+  // Тепер доходить звіт — і колір низу екрана повертається.
   await page.evaluate((kb) => {
     const w = window as unknown as { __kbSim: (v: number, i: number) => void, __tgViewportStable: (h: number) => void }
-    ;(document.activeElement as HTMLElement).blur()
     const h = window.innerHeight + kb
     w.__kbSim(h, h)
     w.__tgViewportStable(h)
