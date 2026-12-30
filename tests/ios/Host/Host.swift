@@ -190,6 +190,10 @@ final class HostController: UIViewController, WKScriptMessageHandler {
         let plan = ProcessInfo.processInfo.environment["KB_NAV"] ?? ""
         let planJson = (try? JSONSerialization.data(withJSONObject: plan.split(separator: "|").map(String.init))).flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
         ucc.addUserScript(WKUserScript(source: "window.__navPlan = \(planJson);" + Self.navScript, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+        for name in (ProcessInfo.processInfo.environment["KB_PATCH"] ?? "").split(separator: ",").map(String.init) {
+            guard let src = Self.patches[name] else { continue }
+            ucc.addUserScript(WKUserScript(source: src, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+        }
         ucc.addUserScript(WKUserScript(source: Self.selectionScript, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
         conf.userContentController = ucc
         conf.allowsInlineMediaPlayback = true
@@ -368,6 +372,36 @@ final class HostController: UIViewController, WKScriptMessageHandler {
     private static let selectionScript = #"""
     (function(){ var css='*{-webkit-touch-callout:none;} :not(input):not(textarea):not([contenteditable="true"]){-webkit-user-select:none;}'; var s=document.createElement('style'); s.appendChild(document.createTextNode(css)); (document.head||document.getElementsByTagName('head')[0]).appendChild(s); })();
     """#
+    // Експерименти поверх ГОТОВОЇ збірки (KB_PATCH=lite,slack,…): перевірити гіпотезу про рушій, не
+    // перезбираючи застосунок. `lite` знімає блюр і анімації — на раннері без GPU вебпроцес інакше
+    // відповідає за 300 мс замість 20, і дефекти, що залежать від порядку подій, ховаються.
+    private static func css(_ c: String) -> String {
+        "(function(){var s=document.createElement('style');s.textContent=\(String(reflecting: c));document.head.appendChild(s);})();"
+    }
+    private static let patches: [String: String] = [
+        "lite": css("*,*::before,*::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important}"),
+        "slack": css("html.kb-shrunk body{min-height:calc(100vh + 80px)!important}"),
+        "bigdoc": css("body{min-height:1000px!important}"),
+        "trick": #"""
+        document.addEventListener('mousedown', function(e){
+          var el = e.target && e.target.closest && e.target.closest('input,textarea');
+          if (!el || el === document.activeElement) return;
+          var old = el.style.transform; el.style.transform = 'translateY(-2000px)';
+          requestAnimationFrame(function(){ el.style.transform = old; });
+        }, true);
+        """#,
+        "nudge": #"""
+        document.addEventListener('focusin', function(){
+          if (!document.documentElement.classList.contains('kb-shrunk')) return;
+          setTimeout(function(){ document.body.style.minHeight = 'calc(100vh + 1px)'; requestAnimationFrame(function(){ requestAnimationFrame(function(){ document.body.style.minHeight = ''; }); }); }, 350);
+        }, true);
+        """#,
+        "reset": #"""
+        (function(){ var back = function(){ if (window.scrollY !== 0 || (window.visualViewport && window.visualViewport.pageTop !== 0)) window.scrollTo(0, 0); };
+          document.addEventListener('scroll', function(e){ if (e.target === document) back(); }, true);
+          if (window.visualViewport) window.visualViewport.addEventListener('scroll', back); })();
+        """#,
+    ]
     /// Дійти до потрібного екрана без тапів: тапи XCUITest лишаються лише для полів і клавіатури.
     private static let navScript = #"""
     (function(){ var plan = window.__navPlan || []; var i = 0;

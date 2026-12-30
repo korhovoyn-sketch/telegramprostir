@@ -13,6 +13,7 @@ final class KeyboardUITests: XCTestCase {
     private func open(_ nav: String, until label: String) {
         app = XCUIApplication()
         app.launchEnvironment["KB_NAV"] = nav
+        app.launchEnvironment["KB_PATCH"] = ProcessInfo.processInfo.environment["KB_PATCH"] ?? ""
         app.launch()
         XCTAssertTrue(field(label).waitForExistence(timeout: 90), "екран не відкрився: \(label)")
         pause(1.2)
@@ -65,6 +66,19 @@ final class KeyboardUITests: XCTestCase {
         tap(field("Орендна ставка")); pause(1.6)
         tap(field("Орендар")); pause(1.4)
         tapAt(app.frame.width * 0.5, app.frame.height * 0.50); pause(1.8)
+    }
+
+    /// Лише перемикання клавіатур: літерна ↔ цифрова, у верхній і нижній половині видимої частини.
+    func testSwitch() {
+        open("БЦ Рубін|Офіс 102|@Редагувати обʼєкт", until: "Назва обʼєкта")
+        tap(field("Адреса")); pause(1.5)
+        drag(fromY: app.frame.height * 0.45, toY: app.frame.height * 0.45 - 170); pause(0.9)
+        tap(field("Корисна площа, м²")); pause(1.4)
+        type("4"); pause(0.6)
+        tap(field("Розрахункова площа, м²")); pause(1.0)
+        tap(field("Орендодавець")); pause(1.3)
+        tap(field("Корисна площа, м²")); pause(1.4)
+        tapAt(6, app.frame.height * 0.42); pause(1.4)
     }
 
     /// Довга форма: поле внизу екрана (його накриває клавіатура), прокрутка, багаторядкове поле, «Зберегти».
