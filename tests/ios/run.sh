@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# Один пристрій × одна збірка: зібрати хост, пройти сценарії в симуляторі, зняти відео, віддати журнал.
+#   DEVICE="iPhone 17e" OS="26.5" WEB=out-head bash tests/ios/run.sh
+# Відео й журнал друкуються в лог завдання (base64 між маркерами): сховище артефактів із робочого
+# середовища Claude недоступне, а логи — доступні. Розпаковує tests/ios/fetch.py.
+set -uo pipefail
+cd "$(dirname "$0")"
+ROOT=$(cd ../.. && pwd)
+: "${DEVICE:?}" "${OS:?}" "${WEB:?}"
+TESTS=${TESTS:-"testRent testEdit"}
+OUT=${OUT:-/tmp/kb-$RANDOM}; mkdir -p "$OUT"
+step() { echo "::group::$1"; }
+end() { echo "::endgroup::"; }
+
+step "симулятор"
+xcodebuild -version
+UDID=$(xcrun simctl list devices available -j | DEVICE="$DEVICE" OS="$OS" python3 -c '
+import json,os,sys
+d=json.load(sys.stdin)["devices"]; os_=os.environ["OS"]; name=os.environ["DEVICE"]
+for rt,devs in sorted(d.items(), reverse=True):
+    v=rt.split("iOS-")[-1].replace("-",".") if "iOS-" in rt else ""
+    if not (v==os_ or v.startswith(os_+".")): continue
+    for x in devs:
+        if x["name"]==name: print(x["udid"]); sys.exit()
+')
+if [ -z "$UDID" ]; then
+  RT=$(xcrun simctl list runtimes -j | OS="$OS" python3 -c 'import json,os,sys
+for r in json.load(sys.stdin)["runtimes"]:
+    if r.get("isAvailable") and r["identifier"].split(".")[-1].startswith("iOS") and (r["version"]==os.environ["OS"] or r["version"].startswith(os.environ["OS"]+".")): print(r["identifier"]); break')
+  UDID=$(xcrun simctl create kb "$DEVICE" "$RT") || { xcrun simctl list devicetypes; xcrun simctl list runtimes; exit 1; }
+fi
+echo "UDID=$UDID"
+defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+PREFS="$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data/Library/Preferences"
+mkdir -p "$PREFS"
+# Українська клавіатура, як у власника; без підказки «проведіть пальцем» при першому показі.
+defaults write "$PREFS/.GlobalPreferences.plist" AppleLanguages -array uk-UA en-US
+defaults write "$PREFS/.GlobalPreferences.plist" AppleLocale -string uk_UA
+defaults write "$PREFS/.GlobalPreferences.plist" AppleKeyboards -array "uk_UA@sw=Ukrainian;hw=Automatic" "en_US@sw=QWERTY;hw=Automatic" "emoji@sw=Emoji"
+defaults write "$PREFS/com.apple.keyboard.preferences.plist" DidShowContinuousPathIntroduction -bool true
+defaults write "$PREFS/com.apple.Preferences.plist" UIKeyboardDidShowInternationalInfoIntroduction -bool true
+xcrun simctl boot "$UDID" || true
+end
+
+step "збірка хоста"
+if ! command -v xcodegen >/dev/null; then
+  curl -sSL -o "$OUT/xg.zip" https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip && unzip -q "$OUT/xg.zip" -d "$OUT/xg"
+  XG="$OUT/xg/xcodegen/bin/xcodegen"
+else XG=xcodegen; fi
+"$XG" generate --quiet
+xcrun simctl bootstatus "$UDID" -b | tail -2
+xcodebuild build-for-testing -project KbHost.xcodeproj -scheme KbHost -destination "id=$UDID" -derivedDataPath "$OUT/dd" > "$OUT/build.log" 2>&1
+RC=$?; grep -E "error:|BUILD|TEST BUILD" "$OUT/build.log" | head -40
+[ $RC -eq 0 ] || { tail -40 "$OUT/build.log"; exit 1; }
+end
+
+step "сценарії"
+node mock-server.mjs "$ROOT/$WEB" 3000 "$OUT/kb.log" & SRV=$!
+sleep 1
+for T in $TESTS; do
+  : > "$OUT/kb.log"
+  xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/$T.mov" > "$OUT/rec.log" 2>&1 & REC=$!
+  sleep 2
+  xcodebuild test-without-building -project KbHost.xcodeproj -scheme KbHost -destination "id=$UDID" -derivedDataPath "$OUT/dd" \
+    -only-testing:"KbUITests/KeyboardUITests/$T" 2>&1 | grep -E "t = |error|failed|passed|Test Case" | tail -60
+  sleep 1
+  kill -INT $REC; wait $REC 2>/dev/null
+  cp "$OUT/kb.log" "$OUT/$T.log"
+  ls -la "$OUT/$T.mov" "$OUT/$T.log"
+done
+kill $SRV
+end
+
+step "відео"
+python3 -m venv "$OUT/v" && "$OUT/v/bin/pip" -q install imageio-ffmpeg 2>&1 | tail -1
+FF=$("$OUT/v/bin/python" -c 'import imageio_ffmpeg as f; print(f.get_ffmpeg_exe())')
+for T in $TESTS; do
+  "$FF" -v error -y -i "$OUT/$T.mov" -vf "scale=390:-2" -fps_mode passthrough -c:v libx264 -preset slow -crf 27 -pix_fmt yuv420p -an "$OUT/$T.mp4"
+  ls -la "$OUT/$T.mp4"
+done
+end
+
+TAG="$(echo "${DEVICE}_${OS}_${WEB}" | tr ' ()' '___')"
+for T in $TESTS; do
+  for f in "$OUT/$T.mp4" "$OUT/$T.log.gz"; do
+    [ "${f##*.}" = gz ] && gzip -9 -c "$OUT/$T.log" > "$f"
+    echo "<<<FILE $TAG/$(basename "$f")"
+    base64 < "$f" | fold -w 3000
+    echo ">>>FILE"
+  done
+done

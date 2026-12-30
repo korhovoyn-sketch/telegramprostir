@@ -1,0 +1,74 @@
+name: iOS keyboard
+
+# Клавіатура на СПРАВЖНЬОМУ WebKit. e2e ганяється в Chromium, а поведінку клавіатури iPhone визначають
+# WebKit, UIKit і контейнер Telegram — жодного з них там немає. Саме в цю сліпу зону тричі поспіль
+# прослизав дефект, який бачив лише власник на пристрої. Тут — симулятори iPhone різних моделей і
+# версій iOS, хост із логікою вебвʼю Telegram (tests/ios/Host) і тапи по справжніх полях.
+#
+# Кожен пристрій ганяє ДВІ збірки: `out-main` (те, що зараз у проді) і `out-head` (гілка) — без цього
+# не видно, чи фікс лікує те, що було, чи міряє щось інше.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths: ['tests/ios/**', '.github/workflows/ios-keyboard.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-kb-${{ github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    name: збірки main і гілки
+    runs-on: ubuntu-24.04
+    env:
+      # Мок-сервер живе на тому ж порту, що й сторінка: симулятор бачить localhost раннера.
+      NEXT_PUBLIC_SUPABASE_URL: http://localhost:3000
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: test-anon-key
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run build && mv out out-head
+      - run: |
+          git worktree add /tmp/main origin/main
+          ln -s "$PWD/node_modules" /tmp/main/node_modules
+          (cd /tmp/main && npm run build) && mv /tmp/main/out out-main
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web
+          path: |
+            out-head/
+            out-main/
+          retention-days: 3
+
+  ios:
+    name: ${{ matrix.device }} · iOS ${{ matrix.os }} · ${{ matrix.web }}
+    needs: web
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: macos-26, xcode: '26.5', os: '26.5', device: 'iPhone 17e', web: out-main }
+          - { runner: xcode-27, xcode: '27.2', os: '27.2', device: 'iPhone 17e', web: out-main }
+          - { runner: macos-15, xcode: '16.4', os: '18.6', device: 'iPhone 16e', web: out-main }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@v4
+        with: { name: web }
+      - run: sudo xcode-select -s /Applications/Xcode_${{ matrix.xcode }}.app
+      - run: bash tests/ios/run.sh
+        env:
+          DEVICE: ${{ matrix.device }}
+          OS: ${{ matrix.os }}
+          WEB: ${{ matrix.web }}
