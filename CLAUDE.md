@@ -1934,9 +1934,13 @@ guard: `tests/unit/icon-system.test.ts`):
 паузою (`fbOrbit`, лише `transform/opacity` дитини під маскою кільця — кут градієнта через `@property`
 перемальовував би кнопку щокадру). Кільце — `position:absolute` усередині кнопки, тому гарди підпису (Range)
 міряють лише вміст у ПОТОЦІ (`flowWidth`), інакше бачили б вилазіння на 51px, якого немає.
-**Під прозорою кнопкою не може лежати вміст:** «Додати фото» читалось крізь «Звільнити обʼєкт» (кадр бейслайна).
-Поки кнопка є, `.body.fb-dock` закінчує прокрутку НАД нею. Маска-затухання на `.body` не годиться — вона робить
-його коренем backdrop, і скло карток перестає бачити фон. Гард — `fab-dock.spec.ts`.
+**Шапка й нижня дія — ЛИШЕ кнопки, вміст прокручується ПІД ними** (рішення власника 12/2026: «прибери фон за
+ними»). Окремого фону не було — фоном читалась смуга градієнта там, де вміст обрізався: по лінії під шапкою і над
+кнопкою (спроба `.body.fb-dock` «прокрутка закінчується над кнопкою» саме таку смугу й дала — забракована). Тому:
+у `.hdr` немає ні затемнення, ні лінії відблиску; `.hdr + .body` заходить під шапку з відступом зверху (старт
+вмісту не сховано) і `scroll-padding-top`; у кінці прокрутки останній блок стоїть над кнопкою (запас `.body`).
+Ціна, прийнята свідомо: посеред прокрутки підпис кнопки йде поверх вмісту. Маска-затухання на `.body` не
+годиться — вона робить його коренем backdrop, і скло карток перестає бачити фон. Гард — `floating-chrome.spec.ts`.
 **Кнопки:** `.btn-glass` + тон `ok|err|info` — дії застосунку (первинна і небезпечна в модалках; плаваюча
 `.fbtn` екрана обʼєкта бере той самий клас, але з `fb-line` — див. вище):
 напівпрозорий тонований шар, блюр, верхній відблиск, кольорове світіння.
@@ -2309,7 +2313,7 @@ Run every Edge Function and RLS policy touched through the OWASP Top-10 checklis
 Triggered by reports like "text/buttons are black", "gradient disappeared", "icon should be a different color". Walk every screen in `src/screens/` against the Design system quick reference above. Known root causes from past audits — rule these out before touching new code:
 
 - **Duplicate CSS variable definitions.** `--t1`/`--t2`/`--t3`/`--t4` (and other design tokens) must be defined exactly once, in `:root` in `globals.css`. A scoped block like `[data-tg-theme="light"] #app-root{--t1:#1a1a1a;...}` or a stray `.light-page{...}` class silently overrides text color to dark even when no component renders that class. Sanity check: `grep "  --t1:" src/app/globals.css` must return exactly one line. This exact bug recurred across a revert + a PR merge — re-check after any merge into the design CSS.
-- **Pseudo-element overlays carry gradients/shadows, not the base class.** `.hdr`, `.tabbar`, etc. have no background of their own by design (bare-icon aesthetic) — gradient scrims and specular highlights live in `::before`/`::after`. When a "gradient disappeared" or "shadow behind icons" report comes in, grep for `::before`/`::after` on that selector before editing the base rule, and check `git log -S".selector::before"` to see if it was stripped in an earlier redesign.
+- **Pseudo-element overlays carry gradients/shadows, not the base class.** `.hdr`, `.tabbar`, etc. have no background of their own by design (bare-icon aesthetic) — and since 12/2026 the `.hdr` scrim and hairline are removed ON PURPOSE (owner: "just the buttons", content scrolls under the header); don't restore them. Elsewhere gradient scrims and specular highlights live in `::before`/`::after`. When a "gradient disappeared" or "shadow behind icons" report comes in, grep for `::before`/`::after` on that selector before editing the base rule, and check `git log -S".selector::before"` to see if it was stripped in an earlier redesign.
 - **Screen backgrounds must use a `.bg-*` gradient class** (`.bg-purple`, `.bg-welcome`, `.bg-teal`, etc.), never an inline flat color or a `var(--tg-theme-*-bg-color, #hex)` fallback. The Telegram theme var is a single flat color and reads as "gradient missing" the moment Telegram doesn't inject it (outside Telegram, or before the SDK finishes loading on a cold start) — this is exactly what happened to `SplashScreen`.
 - **Money/currency figures and the dollar icon are green** (`var(--ok)` / `var(--ok-fg)` / `var(--ok-bg)` / `var(--ok-bd)`), not amber. Standardized across `DatabaseListScreen`, `DatabaseObjectsScreen`, `PropertyDetailScreen`, `PropertyFormScreen`, `PaymentCalendarScreen` — don't reintroduce `#c2820a` or `#fbbf24` for currency display (those amber tones stay reserved for non-money things like electricity/bolt icons and pending-status badges).
 - **No inline `rgba(...)`.** If a color repeats with no existing token, that's a signal a new semantic token belongs in `:root`, not another inline literal.

@@ -406,8 +406,12 @@ body{
    needs no glass/blur — just a soft top-down gradient scrim behind the icons,
    plus a thin top specular line, echoing the screen's own gradient. */
 .hdr{padding:calc(var(--g1) + var(--safe-top)) calc(var(--g3) + var(--safe-right)) var(--g1) calc(var(--g3) + var(--safe-left));display:flex;align-items:center;gap:var(--g2);flex-shrink:0;position:relative;z-index:var(--z-header);min-height:calc(var(--hdr-h) + var(--safe-top))}
-.hdr::before{content:'';position:absolute;left:0;right:0;top:0;bottom:-18px;background:linear-gradient(180deg,rgba(6,5,18,.38) 0%,rgba(6,5,18,.16) 60%,transparent 100%);pointer-events:none;z-index:var(--z-under)}
-.hdr::after{content:'';position:absolute;left:0;right:0;top:0;height:1.5px;background:linear-gradient(90deg,transparent 6%,rgba(255,255,255,.30) 50%,transparent 94%);pointer-events:none;z-index:var(--z-under)}
+/* Шапка — ЛИШЕ кнопки (рішення власника 12/2026): ні затемнення, ні лінії відблиску. Вміст
+   прокручується ПІД нею — `.body`, що йде одразу після шапки, заходить під неї, а відступ зверху
+   тримає стартову позицію там, де вона була. Інакше вміст обрізався по лінії під шапкою, і смуга
+   градієнта над нею читалась як фон за кнопками. `scroll-padding-top` — щоб поле, до якого
+   прокручує фокус, не ставало під шапку. */
+.hdr + .body{margin-top:calc(-1 * (var(--hdr-h) + var(--safe-top)));padding-top:calc(var(--hdr-h) + var(--safe-top));scroll-padding-top:calc(var(--hdr-h) + var(--safe-top) + var(--g2))}
 .hdr-back{display:flex;align-items:center;gap:var(--g1);padding:7px var(--g3) 7px var(--g2-5);color:var(--t1);font-size:var(--fs-note);font-weight:500;background:none;border:none;cursor:pointer;transition:transform var(--dur-xs),filter var(--dur-sm),opacity .15s}
 .hdr-back:active{transform:scale(.92)}
 /* Header title — Subhead Semibold (Apple navigation bar title tier) */
@@ -1709,10 +1713,6 @@ button.notif-i{width:100%;background:none;font:inherit;color:inherit;text-align:
 .btn-glass.fb-line.ok{--fb-c:var(--ok-fg)}
 .btn-glass.fb-line.err{--fb-c:var(--err-fg)}
 .btn-glass.fb-line,.btn-glass.fb-line.ok,.btn-glass.fb-line.err,.btn-glass.fb-line.info{background:transparent;color:var(--t1);border-color:color-mix(in srgb,var(--fb-c) 80%,transparent)}
-/* Контурна дія прозора: вміст під нею читався б крізь підпис («Додати фото» під «Звільнити обʼєкт» —
-   кадр бейслайна). Маска-затухання на `.body` не годиться — вона робить його коренем backdrop, і скло
-   карток перестає бачити фон екрана. Тож прокрутка просто закінчується над кнопкою (46 + 14 + 14). */
-.body.fb-dock{margin-bottom:calc(74px + var(--safe-bottom));padding-bottom:var(--g4)}
 .fb-line .fb-ico{color:var(--fb-c);filter:drop-shadow(0 1px 3px rgba(6,5,14,.5))}
 .fb-ico{display:inline-flex;animation:fbIco .55s var(--ease-spr) .12s backwards;transition:transform var(--dur-xs) var(--ease-out)}
 .fb-line:active .fb-ico{transform:scale(.86) rotate(-8deg)}
