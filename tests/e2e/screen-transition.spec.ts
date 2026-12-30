@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { ownerFixtures, OWNER_SCREENS } from './helpers/screens'
+import { ownerFixtures, OWNER_SCREENS, atDbList } from './helpers/screens'
 
 /**
  * ПЕРЕХІД МІЖ ЕКРАНАМИ — ОДИН РУХ.
@@ -99,11 +99,17 @@ test('«Вперед», «Назад» і вкладка: екран рухає�
 
 test('ледачий екран: заглушка нейтральна і не входить сама, екран входить ОДИН раз', async ({ page }) => {
   await ownerFixtures(page)
-  await OWNER_SCREENS.find((s) => s.label === 'db-objects')!.go(page)
+  // Екран бази в простої підвантажує код картки обʼєкта (lib/prefetch.ts) — тоді
+  // заглушки не буде зовсім. Тут потрібен саме НЕдовантажений екран, тож простій
+  // глушиться ДО входу в базу, а затримка чанка робить заглушку гарантовано видимою.
+  await atDbList(page)
+  await page.evaluate(() => {
+    (window as unknown as { requestIdleCallback: () => number }).requestIdleCallback = () => 0
+  })
+  await page.getByText('БЦ Рубін').first().click()
+  await expect(page.locator('.obj-card').first()).toBeVisible({ timeout: 15_000 })
   await page.waitForTimeout(600)
 
-  // Картку обʼєкта сплеш заздалегідь не тягне — тож її чанк піде мережею, і
-  // затримка робить заглушку гарантовано видимою.
   await page.route(/\/_next\/static\/chunks\/.+\.js/, async (r) => {
     await new Promise((res) => setTimeout(res, 700))
     await r.continue()
