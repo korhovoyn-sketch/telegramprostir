@@ -1259,5 +1259,7 @@
   "Збережені лишаться, решта не завантажиться.": "Saved ones stay; the rest won’t upload.",
   "Зупинити": "Stop",
   "Повторити ({0})": "Retry ({0})",
-  "Файли ще завантажуються": "Files are still uploading"
+  "Файли ще завантажуються": "Files are still uploading",
+  "Незбережені зміни з минулого разу": "Unsaved changes from last time",
+  "Скасувати зміни": "Discard changes"
 }

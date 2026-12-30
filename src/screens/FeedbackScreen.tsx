@@ -11,6 +11,8 @@ import { scrollFocusedIntoView } from '@/lib/utils'
 import { logAppEvent } from '@/lib/appEvents'
 import { getLang, tr } from '@/lib/i18n'
 import { useLeaveGuard } from '@/lib/leaveGuard'
+import { useFormDraft } from '@/lib/formDraft'
+import { useAppStore } from '@/store/appStore'
 import { useClosingConfirmation } from '@/hooks/useTelegram'
 
 const MAX = 2000
@@ -29,7 +31,14 @@ export default function FeedbackScreen() {
   const { back, showToast } = useAppSlice('back', 'showToast')
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
-  useLeaveGuard({ text })
+  const uid = useAppStore((s) => s.user?.id)
+  const draft = useFormDraft({
+    id: uid ? `${uid}:feedback` : null,
+    values: { text },
+    ready: true,
+    apply: (v) => setText(v.text),
+  })
+  useLeaveGuard({ text }, true, { forceDirty: draft.restored, onDiscard: draft.discard })
   // Свайп униз закриває Mini App разом із набраним відгуком — спершу питаємо.
   useClosingConfirmation(text.trim().length > 0)
 
@@ -44,6 +53,7 @@ export default function FeedbackScreen() {
       showToast({ type: 'error', title: tr('Не вдалося надіслати'), subtitle: tr('Спробуйте ще раз за хвилину') })
       return
     }
+    draft.clear()
     hapticNotify('success')
     showToast({ type: 'success', title: tr('Дякуємо!'), subtitle: tr('Повідомлення отримали') })
     back()
@@ -54,6 +64,15 @@ export default function FeedbackScreen() {
       <Header title={tr('Написати нам')} onBack={back} />
 
       <div className="body has-flow-cta" onFocusCapture={scrollFocusedIntoView}>
+        {draft.restored && (
+          <div className="draft-note" role="status">
+            <span className="draft-note-t">
+              {tr('Чернетку відновлено')}
+              <span className="draft-note-s">{tr('Незбережені зміни з минулого разу')}</span>
+            </span>
+            <button type="button" className="draft-note-act" onClick={draft.discard}>{tr('Скасувати зміни')}</button>
+          </div>
+        )}
         <div className="note-card glass-s">
           <IconMessage size={20} color="var(--info)" />
           <p>{tr('Що не працює або що покращити? Пишіть як є — ми читаємо кожне повідомлення. Відповімо в Telegram, якщо знадобиться уточнення.')}</p>

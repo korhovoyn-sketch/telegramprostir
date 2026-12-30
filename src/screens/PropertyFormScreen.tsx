@@ -23,6 +23,7 @@ import { tr, locale } from '@/lib/i18n'
 import { lsRemove } from '@/lib/localState'
 import { useClosingConfirmation } from '@/hooks/useTelegram'
 import { useLeaveGuard } from '@/lib/leaveGuard'
+import { useFormDraft } from '@/lib/formDraft'
 import { useOwnerCurrency } from '@/hooks/useOwnerCurrency'
 
 const PARKING_TYPES = (): { v: ParkingType; l: string }[] => ([
@@ -132,11 +133,32 @@ export default function PropertyFormScreen() {
   // N separate form visits.
   const [bulkRows, setBulkRows] = useState<{ name: string; areaUseful: string; areaTotal: string }[]>([])
   // Створення тримає чернетку (див. нижче), тож вихід звідти нічого не губить.
-  useLeaveGuard({
+  const formValues = {
     name, floor, status, areaUseful, areaTotal, areaBasis, rentType, rentRate, utilitiesRate,
     hasParking, parkingSpaces, parkingType, evCharger, description, salePrice, tenantName,
     landlordName, leaseStartDate, leaseEndDate, address, utilities, folderId,
-  }, isEdit || !!duplicateId)
+  }
+  // Чернетка РЕДАГУВАННЯ (створення має власну, нижче). Готова, коли форму
+  // заповнено зі СВІЖОГО рядка — з кешу версія може бути старою, і чернетка
+  // відкинулась би як «рядок змінили», хоч його ніхто не чіпав.
+  const editDraft = useFormDraft({
+    id: isEdit && user && editId ? `${user.id}:prop-edit:${editId}` : null,
+    values: formValues,
+    ready: isEdit && prefilledRef.current !== null && (!prefilledStaleRef.current || editLoadDone),
+    base: baselineRef.current ?? null,
+    apply: (v) => {
+      setName(v.name); setFloor(v.floor); setStatus(v.status); setAreaUseful(v.areaUseful)
+      setAreaTotal(v.areaTotal); setAreaBasis(v.areaBasis); setRentType(v.rentType); setRentRate(v.rentRate)
+      setUtilitiesRate(v.utilitiesRate); setHasParking(v.hasParking); setParkingSpaces(v.parkingSpaces)
+      setParkingType(v.parkingType); setEvCharger(v.evCharger); setDescription(v.description)
+      setSalePrice(v.salePrice); setTenantName(v.tenantName); setLandlordName(v.landlordName)
+      setLeaseStartDate(v.leaseStartDate); setLeaseEndDate(v.leaseEndDate); setAddress(v.address)
+      setUtilities(v.utilities); setFolderId(v.folderId)
+      // Відновлене — уже «правка людини»: свіжий рядок не сміє її затерти.
+      touchedRef.current = true
+    },
+  })
+  useLeaveGuard(formValues, isEdit || !!duplicateId, { forceDirty: editDraft.restored, onDiscard: editDraft.discard })
 
   useEffect(() => {
     setBulkRows(prev => {
@@ -500,6 +522,7 @@ export default function PropertyFormScreen() {
         },
       })
       if (!ok) return
+      editDraft.clear()
       hapticNotify('success')
       // Повертаємось РІВНО туди, звідки відкрили форму.
       // • з екрана обʼєкта → backThenReplace: знімає попередній (той самий)
@@ -621,6 +644,17 @@ export default function PropertyFormScreen() {
         onFocusCapture={scrollFocusedIntoView}
         onInputCapture={() => { touchedRef.current = true }}
       >
+        {editDraft.restored && (
+          <div className="draft-note" role="status">
+            <span className="draft-note-t">
+              {tr('Чернетку відновлено')}
+              <span className="draft-note-s">{tr('Незбережені зміни з минулого разу')}</span>
+            </span>
+            <button type="button" className="draft-note-act" onClick={() => { hapticSelection(); editDraft.discard() }}>
+              {tr('Скасувати зміни')}
+            </button>
+          </div>
+        )}
         {draftRestored && (
           <div className="draft-note" role="status">
             <span className="draft-note-t">
