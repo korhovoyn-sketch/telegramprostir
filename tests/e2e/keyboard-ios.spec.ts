@@ -1,0 +1,192 @@
+import { test, expect, type Page } from '@playwright/test'
+import { OWNER_SCREENS, ownerFixtures } from './helpers/screens'
+import { installIosKeyboard, IosKeyboard, keyboardState, KB_IOS26, KB_IOS18 } from './helpers/iosKeyboard'
+
+/**
+ * КЛАВІАТУРА iOS — послідовність подій, записана зі справжнього WebKit (`helpers/iosKeyboard.ts`).
+ *
+ * Три фікси поспіль (12/2026) лікували не те, бо тести моделювали неможливе: вікно й `visualViewport`
+ * мінялись разом. На пристрої вони розходяться на пів секунди при КОЖНОМУ закритті, і саме в цю щілину
+ * наш перерахунок малював чорну плиту на 335px. Усі тести нижче падають на тому коді.
+ *
+ * Межа: Chromium не вміє того, що робить сам WebKit (нативний зсув вебвʼю, каретка UIKit). Це міряє
+ * установка на симуляторах iPhone — `tests/ios`, воркфлоу `ios-keyboard.yml`. Тут — наша половина:
+ * що ми робимо у відповідь на ті самі події.
+ */
+
+const step = (label: string) => OWNER_SCREENS.find((s) => s.label === label)!
+
+async function at(page: Page, label: string) {
+  await ownerFixtures(page, 'ios')
+  await installIosKeyboard(page)
+  await step(label).go(page)
+  const kb = new IosKeyboard(page)
+  await kb.ready()
+  await page.waitForTimeout(400) // вхідна анімація екрана
+  return kb
+}
+
+test('закриття: жодної смуги знизу, поки visualViewport ще показує клавіатуру, якої немає', async ({ page }) => {
+  const kb = await at(page, 'rent-property')
+  await page.addStyleTag({ content: '*{caret-color:transparent!important}' })
+  const before = await page.screenshot()
+
+  await page.getByLabel('Орендар').click()
+  await kb.open(KB_IOS26.text)
+  const open = await keyboardState(page)
+  expect(open, 'клавіатура не «відкрилась» — тест нічого не перевіряє').toMatchObject({ open: true, docked: true, shell: kb.full - KB_IOS26.text, cover: 0 })
+
+  await kb.close() // visualViewport лишається з клавіатурою
+  const closing = await keyboardState(page)
+  expect(closing.cover, 'під клавіатурою, якої вже немає, лишився відступ — це й була чорна плита').toBe(0)
+  expect(closing.shell, 'оболонка не повернула висоту одразу').toBe(kb.full)
+  await page.waitForTimeout(450)
+  const during = await page.screenshot()
+  expect(during.equals(before), 'поки visualViewport відстає, екран не такий, як до клавіатури').toBe(true)
+
+  await kb.settled()
+  expect(await keyboardState(page)).toMatchObject({ cover: 0, shell: kb.full, open: false })
+})
+
+test('відкриття: видима частина правильна зі ЗВІТУ, а не через 0.4 с, і Telegram не мусить прокручувати сам', async ({ page }) => {
+  const kb = await at(page, 'property-form-new')
+  const field = page.getByLabel('Розрахункова площа, м²')
+  // Поле внизу екрана — там, де його накриє клавіатура.
+  await field.evaluate((el) => {
+    const box = el.closest('.body')!
+    box.scrollTop += el.getBoundingClientRect().bottom - (window.innerHeight - 40)
+  })
+  const low = (await field.boundingBox())!
+  expect(low.y, 'поле й так над клавіатурою — тест порожній').toBeGreaterThan(kb.full - KB_IOS26.numeric)
+
+  await field.click()
+  await kb.rise(KB_IOS26.numeric)
+  expect(await keyboardState(page), 'відступ під клавіатуру мусить бути одразу зі звітом').toMatchObject({ open: true, shell: kb.full, cover: KB_IOS26.numeric })
+  await page.waitForTimeout(390)
+  expect(await kb.nativeScroll(), 'поле ще під клавіатурою — Telegram прокрутив би вебвʼю нативно, ривком').toBeNull()
+
+  const lifted = await keyboardState(page)
+  await kb.dock()
+  const docked = await keyboardState(page)
+  expect(docked).toMatchObject({ docked: true, cover: 0, shell: kb.full - KB_IOS26.numeric })
+  // Стиснення вебвʼю не рухає НІЧОГО: видима частина була правильна ще до нього.
+  expect(Math.abs(docked.field!.top - lifted.field!.top), 'на стисненні вебвʼю поле стрибнуло').toBeLessThanOrEqual(1)
+  expect(docked.field!.top).toBeGreaterThanOrEqual(docked.header)
+  expect(docked.field!.bottom).toBeLessThan(docked.shell)
+})
+
+test('літерна ↔ цифрова клавіатура: оболонка йде слідом, поле лишається видимим', async ({ page }) => {
+  const kb = await at(page, 'property-form-new')
+  await page.getByLabel('Адреса').click()
+  await kb.open(KB_IOS18.text)
+  for (const [label, px] of [['Корисна площа, м²', KB_IOS18.numeric], ['Адреса', KB_IOS18.text], ['Розрахункова площа, м²', KB_IOS18.numeric]] as const) {
+    await page.getByLabel(label).evaluate((el: HTMLElement) => el.focus({ preventScroll: true }))
+    await kb.switchTo(px)
+    await page.waitForTimeout(320)
+    const s = await keyboardState(page)
+    expect(s, label).toMatchObject({ open: true, docked: true, cover: 0, shell: kb.full - px, docScroll: 0, rootScroll: 0 })
+    expect(s.field!.top, `${label}: під шапкою`).toBeGreaterThanOrEqual(s.header)
+    expect(s.field!.bottom, `${label}: під клавіатурою`).toBeLessThan(s.shell)
+  }
+})
+
+/**
+ * Головний фікс зсуву екрана на 26px. WebKit на кожній зміні клавіатури центрує поле у ВСЬОМУ вебвʼю;
+ * вимикає це лише `focus({ preventScroll: true })` — і саме той виклик, що ПЕРШИЙ (iOS 18–26) і ОСТАННІЙ
+ * (iOS 27). Сам зсув у Chromium не відтворюється, тож тут — порядок викликів, а наслідок міряє tests/ios.
+ */
+test('тап фокусує поле без нативної прокрутки: перший і останній focus — з preventScroll', async ({ page }) => {
+  await at(page, 'property-form-new')
+  await page.evaluate(() => {
+    const w = window as unknown as { __focus: string[] }
+    w.__focus = []
+    const orig = HTMLElement.prototype.focus
+    HTMLElement.prototype.focus = function (o?: FocusOptions) { w.__focus.push(o?.preventScroll ? 'тихий' : 'звичайний'); return orig.call(this, o) }
+    document.addEventListener('focusin', () => w.__focus.push('focusin'), true)
+  })
+  await page.getByLabel('Адреса').click()
+  const log = await page.evaluate(() => (window as unknown as { __focus: string[] }).__focus)
+  expect(log.filter((x) => x === 'focusin'), 'фокус мав прийти рівно раз').toHaveLength(1)
+  expect(log[0], 'першим фокусує не наш обробник, а сам браузер — iOS 18–26 прокрутить вебвʼю').toBe('тихий')
+  expect(log.at(-1), 'після дії браузера фокус не повторено — iOS 27 прокрутить вебвʼю').toBe('тихий')
+  expect(log).not.toContain('звичайний')
+
+  // Тап по підпису рядка — той самий шлях.
+  await page.evaluate(() => { (window as unknown as { __focus: string[] }).__focus.length = 0 })
+  await page.locator('.fr', { has: page.getByLabel('Поверх') }).locator('.fr-l').click()
+  await expect(page.getByLabel('Поверх')).toBeFocused()
+  expect(await page.evaluate(() => (window as unknown as { __focus: string[] }).__focus)).not.toContain('звичайний')
+})
+
+test('поки людина друкує, нижнього хрому немає — і він повертається разом із висотою', async ({ page }) => {
+  const kb = await at(page, 'db-objects')
+  const chrome = page.locator('.tabbar, .fbtn')
+  const shown = () => chrome.evaluateAll((els) => els.filter((e) => getComputedStyle(e).visibility !== 'hidden').length)
+  const total = await shown()
+  expect(total, 'на екрані немає нижнього хрому — перевіряти нема чого').toBeGreaterThan(0)
+  await page.getByPlaceholder(/Пошук обʼєкта/).click()
+  await kb.open(KB_IOS26.text)
+  expect(await shown(), 'таббар і «створити» стоять над клавіатурою й забирають видиме').toBe(0)
+  await kb.close()
+  expect(await shown()).toBe(total)
+})
+
+test('SDK Telegram прийшов ПІЗНІШЕ за застосунок: висота, клавіатура й «Назад» працюють', async ({ page }) => {
+  await ownerFixtures(page, 'ios')
+  await installIosKeyboard(page)
+  // telegram-web-app.js — окремий `defer`-скрипт із telegram.org, наші чанки — `async`: на повільному звʼязку
+  // застосунок монтується першим. Доти в такому сеансі не вмикалось нічого.
+  await page.addInitScript(() => {
+    const w = window as unknown as { Telegram?: unknown; __late?: unknown }
+    w.__late = w.Telegram
+    delete w.Telegram
+    setTimeout(() => { w.Telegram = w.__late }, 1200)
+  })
+  await page.goto('/')
+  await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
+  await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--tg-vh')), { timeout: 5_000 }).not.toBe('')
+  const kb = new IosKeyboard(page)
+  await kb.ready()
+  await page.getByPlaceholder(/Пошук бази/).click()
+  await kb.open(KB_IOS26.text)
+  expect(await keyboardState(page)).toMatchObject({ open: true, docked: true, shell: kb.full - KB_IOS26.text })
+  await kb.close()
+  await kb.settled()
+  await page.getByText('БЦ Рубін').first().click()
+  await expect.poll(() => page.evaluate(() => (window as unknown as { Telegram: { WebApp: { BackButton: { isVisible: boolean } } } }).Telegram.WebApp.BackButton.isVisible)).toBe(true)
+})
+
+/** Колір під клавіатурою (фон Telegram) мусить бути кольором екрана НА ЦІЙ ЛІНІЇ — інакше кути світяться або чорніють. */
+test('`--bg-kb` кожного фону збігається з тим, що намальовано на лінії клавіатури', async ({ page }) => {
+  await ownerFixtures(page, 'ios')
+  await page.setViewportSize({ width: 390, height: 719 })
+  await page.goto('/')
+  await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
+  const classes = await page.evaluate(() => [...document.styleSheets].flatMap((s) => [...s.cssRules])
+    .map((r) => (r as CSSStyleRule)).filter((r) => /^\.bg-[a-z]+$/.test(r.selectorText ?? '') && r.style.getPropertyValue('--bg-kb')).map((r) => r.selectorText.slice(1)))
+  expect(classes.length, 'не знайшли фонів — перевіряти нема чого').toBeGreaterThanOrEqual(10)
+  await page.evaluate(() => {
+    const d = document.createElement('div')
+    d.id = 'probe'
+    d.style.cssText = 'position:fixed;inset:0 0 auto 0;height:719px;z-index:99999'
+    document.body.append(d)
+  })
+  const bad: string[] = []
+  for (const cls of classes) {
+    const want = await page.evaluate((c) => { const d = document.getElementById('probe')!; d.className = `scr ${c}`; return getComputedStyle(d).getPropertyValue('--bg-kb').trim() }, cls)
+    const y = 397 // між літерною (384) і цифровою (411)
+    const png = await page.screenshot({ clip: { x: 0, y: y - 8, width: 390, height: 16 }, scale: 'css' })
+    const got = await page.evaluate(async (b64) => {
+      const img = new Image(); img.src = `data:image/png;base64,${b64}`; await img.decode()
+      const c = document.createElement('canvas'); c.width = img.width; c.height = img.height
+      const g = c.getContext('2d')!; g.drawImage(img, 0, 0)
+      const d = g.getImageData(0, 0, c.width, c.height).data
+      const s = [0, 0, 0]; for (let i = 0; i < d.length; i += 4) { s[0] += d[i]; s[1] += d[i + 1]; s[2] += d[i + 2] }
+      return s.map((v) => Math.round(v / (d.length / 4)))
+    }, png.toString('base64'))
+    const hex = [1, 3, 5].map((i) => parseInt(want.slice(i, i + 2), 16))
+    const off = Math.max(...hex.map((v, i) => Math.abs(v - got[i])))
+    if (off > 14) bad.push(`${cls}: токен ${want}, намальовано rgb(${got.join(', ')})`)
+  }
+  expect(bad, 'градієнт змінили, а колір під клавіатурою — ні').toEqual([])
+})

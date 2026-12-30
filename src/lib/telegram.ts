@@ -20,26 +20,26 @@ const TG_APP = tgHandle(process.env.NEXT_PUBLIC_TELEGRAM_APP_NAME)
 // ── Клавіатура ───────────────────────────────────────────────────────────────
 
 /**
- * Чи СТИСНУВ webview лейаут під клавіатуру. Це принципова розвилка:
- *  • перекриття (класичний iOS) — лейаут на всю висоту, відступ знизу мусимо
- *    додати ми;
- *  • стиснення (Android, новий Telegram iOS) — лейаут УЖЕ без клавіатури, і
- *    будь-який наш відступ віднімає її ВДРУГЕ. Саме подвійне віднімання
- *    затискало модалку до ~180px: тіло починало прокручуватись і sticky-кнопки
- *    накривали поле, у яке користувач друкував.
- * Ознака стиснення: висота вікна збіглася з поточною (урізаною) висотою
- * Telegram, а не зі стабільною.
+ * Виконати, щойно зʼявиться SDK Telegram, — одразу або згодом.
+ *
+ * Скрипт SDK іде з telegram.org окремо (`defer`), а наші чанки — `async`: на повільному звʼязку застосунок
+ * монтується РАНІШЕ. Ефект «немає Telegram — виходимо» у такому сеансі не повторювався ніколи: без висоти,
+ * без клавіатури, без кнопки «Назад». Поза Telegram SDK не прийде — припиняємо чекати за пів хвилини.
  */
-export function layoutShrunkByKeyboard(): boolean {
-  if (typeof window === 'undefined') return false
-  // deno-lint-ignore no-explicit-any
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const tg = window.Telegram?.WebApp as any
-  const stable = tg?.viewportStableHeight ?? 0
-  const current = tg?.viewportHeight ?? stable
-  if (!(stable > 0) || stable <= current) return false
-  const innerH = window.innerHeight || stable
-  return Math.abs(innerH - current) < Math.abs(innerH - stable)
+export function onTelegram(run: (tg: NonNullable<Window['Telegram']>['WebApp']) => void | (() => void)): () => void {
+  let cleanup: void | (() => void)
+  let timer: ReturnType<typeof setInterval> | undefined
+  const attempt = () => {
+    const tg = window.Telegram?.WebApp
+    if (!tg) return false
+    cleanup = run(tg)
+    return true
+  }
+  if (!attempt()) {
+    const until = Date.now() + 30_000
+    timer = setInterval(() => { if (attempt() || Date.now() > until) clearInterval(timer) }, 50)
+  }
+  return () => { clearInterval(timer); cleanup?.() }
 }
 
 /**

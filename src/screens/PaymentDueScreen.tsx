@@ -9,7 +9,7 @@ import RetryState from '@/components/ui/RetryState'
 import { offlineGuard } from '@/lib/offline'
 import { supabase } from '@/lib/supabase'
 import { withOptionalColumns } from '@/lib/optionalColumns'
-import { scrollFocusedIntoView, humanizeDbError, currencySymbol, formatPrice, caretEdit, editDecimal } from '@/lib/utils'
+import { humanizeDbError, currencySymbol, formatPrice, caretEdit, editDecimal } from '@/lib/utils'
 import {
   RENT_PAYMENT_RECORD_COLUMNS, RENT_PAYMENT_RECORD_COLUMNS_PRE, RENT_TERMS_COLUMNS,
   expectedRentAt, fmtDueDate, type RentTermsRow,
@@ -174,7 +174,7 @@ export default function PaymentDueScreen() {
     <div className="scr bg-teal">
       <Header title={tr('Сума за період')} subtitle={subtitle} backLabel={tr('Назад')} />
 
-      <div className="body has-flow-cta" onFocusCapture={scrollFocusedIntoView}>
+      <div className="body has-flow-cta">
         <div style={{ margin: '0 var(--g3) var(--g4)' }}>
           <div className="fld">
             <div className="fld-l">{tr('Сума до сплати за період')}</div>

@@ -10,7 +10,7 @@ import SkeletonLoader from '@/components/ui/SkeletonLoader'
 import { IconUser, IconCurrencyDollar, IconBolt, IconKey } from '@/components/Icons'
 import { offlineGuard } from '@/lib/offline'
 import { hapticNotify } from '@/lib/telegram'
-import { scrollFocusedIntoView, calcRentUtils, currencySymbol, rentUnitLabel, formatPrice, caretEdit, editDecimal } from '@/lib/utils'
+import { calcRentUtils, currencySymbol, rentUnitLabel, formatPrice, caretEdit, editDecimal } from '@/lib/utils'
 import { tr } from '@/lib/i18n'
 import { useClosingConfirmation } from '@/hooks/useTelegram'
 import { useOwnerCurrency } from '@/hooks/useOwnerCurrency'
@@ -148,7 +148,7 @@ export default function RentPropertyScreen() {
     <div className="scr bg-blue">
       <Header title={tr('Здати в оренду')} subtitle={property.name} onBack={back} />
 
-      <div className="body has-flow-cta" onFocusCapture={scrollFocusedIntoView}>
+      <div className="body has-flow-cta">
         {draft.restored && (
           <div className="draft-note" role="status">
             <span className="draft-note-t">

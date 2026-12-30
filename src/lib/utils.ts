@@ -638,53 +638,6 @@ export const DB_COLORS: Record<string, string> = Object.fromEntries(
   Object.entries(DB_COLOR_STOPS).map(([name, { from, to }]) => [name, `linear-gradient(135deg,${from},${to})`])
 )
 
-// Cancelled by the next focus event so rapid tab-through doesn't stack scrolls.
-let _scrollTimer: ReturnType<typeof setTimeout> | undefined
-
-/**
- * onFocusCapture handler: scrolls the focused input/textarea into view once the
- * on-screen keyboard has opened. Telegram's webview overlays the keyboard without
- * resizing the layout viewport on iOS, so fields below the fold stay hidden.
- * Two-pass: immediate nearest-scroll (no jank) + a delayed MINIMAL nudge after
- * the iOS keyboard finishes opening (~500 ms) that reveals the field only if it
- * is actually obscured. It deliberately does NOT re-center: force-centering every
- * focused field yanked already-visible fields to mid-screen on each focus, which
- * read as the caret "jumping" between fields while typing.
- */
-export function scrollFocusedIntoView(e: import('react').FocusEvent<HTMLElement>): void {
-  const el = e.target as HTMLElement
-  const tag = el?.tagName
-  if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') return
-
-  clearTimeout(_scrollTimer)
-
-  // Pass 1: bring element into the layout viewport with no animation.
-  // 'nearest' avoids jarring jumps when the element is already partially visible.
-  el.scrollIntoView({ behavior: 'instant' as ScrollBehavior, block: 'nearest' })
-
-  // Pass 2: once the keyboard is fully open, nudge by the MINIMUM needed to clear
-  // the sticky header (top) or the keyboard (bottom). A field already comfortably
-  // in view is left exactly where it is — no re-centering, no jump.
-  _scrollTimer = setTimeout(() => {
-    const vh = window.visualViewport?.height ?? window.innerHeight
-    const rect = el.getBoundingClientRect()
-    const TOP_GAP = 56    // keep clear of the sticky header
-    const BOTTOM_GAP = 20 // small breathing room above the keyboard
-    let delta = 0
-    if (rect.bottom > vh - BOTTOM_GAP) delta = rect.bottom - (vh - BOTTOM_GAP)
-    else if (rect.top < TOP_GAP) delta = rect.top - TOP_GAP
-    if (delta === 0) return // already visible — do nothing
-
-    // Скрол-контейнер екрана — `.body`; шита модалки — `.modal-body`. Без другого
-    // селектора цей прохід мовчки нічого не знаходив усередині будь-якої з 16
-    // модалок і падав на грубіший `el.scrollIntoView` нижче, який не знає про
-    // TOP_GAP/BOTTOM_GAP і не координується зі sticky-кнопками модалки.
-    const scrollParent = el.closest('.body, .modal-body') as HTMLElement | null
-    if (scrollParent) scrollParent.scrollBy({ top: delta, behavior: 'smooth' })
-    else el.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
-  }, 500)
-}
-
 /**
  * Пошук за КЛЮЧОВОЮ ФРАЗОЮ, а не за точним підрядком.
  *

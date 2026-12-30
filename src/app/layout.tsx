@@ -6,11 +6,13 @@ import Toast from '@/components/ui/Toast'
 import ConfirmHost from '@/components/ui/ConfirmHost'
 import { tr } from '@/lib/i18n'
 import { initErrorReporting, reportError } from '@/lib/errorReporting'
+import { onTelegram } from '@/lib/telegram'
+import { paintTelegramChrome } from '@/lib/viewport'
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   useEffect(() => {
-    if (typeof window !== 'undefined' && window.Telegram?.WebApp) {
-      const tg = window.Telegram.WebApp
+    // `onTelegram`: SDK вантажиться окремим скриптом і буває пізніше за наш код — див. lib/telegram.ts.
+    const offTelegram = onTelegram((tg) => {
       // The app is dark-only: the native chrome must match regardless of the
       // user's Telegram theme (a light theme used to paint the header WHITE
       // above the dark gradient). #06050e ≈ the near-black top every .bg-*
@@ -21,14 +23,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       // ErrorBoundary немає — виняток тут забрав би весь застосунок, не екран.
       try {
         tg.setHeaderColor?.(dark)
-        // Лише СТАРТОВЕ значення (сплеш ще не змонтований). Далі низ веде
-        // `page.tsx`: він бере колір кінця градієнта поточного екрана, бо
-        // чорна смуга під світлим низом градієнта — це та сама рамка навколо
-        // клавіатури, на яку скаржився власник.
+        // Низ — темний лише там, де екрана застосунку немає (сторінки /v, /privacy). Де він є, колір бере
+        // `paintTelegramChrome`: цей ефект біжить ПІСЛЯ ефектів page.tsx, тож без виклику нижче він
+        // перефарбував би низ у чорний поверх уже намальованого екрана.
         tg.setBackgroundColor?.(dark)
         tg.setBottomBarColor?.(dark)
+        paintTelegramChrome()
       } catch { /* старий клієнт / відкинутий параметр — хром лишається типовим */ }
-    }
+    })
 
     // Глобальні збої поза React — той самий шлях звітів, що й ErrorBoundary.
     // У консоль іде лише структура, без даних; назовні — лише з DSN і після
@@ -50,6 +52,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     window.addEventListener('error', handleError)
     window.addEventListener('unhandledrejection', handleRejection)
     return () => {
+      offTelegram()
       window.removeEventListener('error', handleError)
       window.removeEventListener('unhandledrejection', handleRejection)
     }
@@ -66,7 +69,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         )}
         <link rel="preconnect" href="https://telegram.org" />
         <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
-        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content, content-safe-area-inset=128" />
+        {/* БЕЗ `interactive-widget`: висоту під клавіатуру віднімає сам Telegram, стискаючи вебвʼю. Новіший
+            WebKit (iOS 27) цей ключ уже читає і з `resizes-content` відняв би клавіатуру ВДРУГЕ. */}
+        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
         <meta name="theme-color" content="#1a0533" />
         {/* Не індексувати НІЧОГО. Публічна `/v` несе share-токен у query — це її
             креденшл, — а сторінка показує назви, ціни, фото й контакт власника.
@@ -88,7 +93,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           {children}
           <Toast />
           <ConfirmHost />
-          <div className="kb-veil" aria-hidden="true" />
+          <div className="kb-fade" aria-hidden="true" />
         </div>
       </body>
     </html>

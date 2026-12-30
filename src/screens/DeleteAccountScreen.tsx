@@ -7,7 +7,6 @@ import Header from '@/components/ui/Header'
 import { IconTrash } from '@/components/Icons'
 import { offlineGuard } from '@/lib/offline'
 import { hapticNotify } from '@/lib/telegram'
-import { scrollFocusedIntoView } from '@/lib/utils'
 import { tx } from '@/lib/tx'
 import { tr } from '@/lib/i18n'
 
@@ -43,7 +42,7 @@ export default function DeleteAccountScreen() {
     <div className="scr bg-teal">
       <Header title={tr('Видалити акаунт?')} onBack={back} />
 
-      <div className="body has-flow-cta" onFocusCapture={scrollFocusedIntoView}>
+      <div className="body has-flow-cta">
         <div className="del-warn glass-s">
           <IconTrash size={20} color="var(--err-fg)" />
           <p>

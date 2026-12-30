@@ -81,6 +81,16 @@ final class KeyboardUITests: XCTestCase {
         tapAt(6, app.frame.height * 0.42); pause(1.4)
     }
 
+    /// Клавіша вводу закриває літерну клавіатуру й підписана «Готово» (`enterkeyhint`).
+    func testEnter() {
+        open("БЦ Рубін|Офіс 102|@Редагувати обʼєкт", until: "Назва обʼєкта")
+        tap(field("Адреса")); pause(1.8)
+        let keys = app.keyboards.buttons.allElementsBoundByIndex.map { $0.label } + app.keyboards.keys.allElementsBoundByIndex.suffix(4).map { $0.label }
+        print("Test Case клавіші: \(keys)")
+        app.typeText("\n"); pause(1.8)
+        XCTAssertEqual(app.keyboards.count, 0, "клавіша вводу не закрила клавіатуру")
+    }
+
     /// Довга форма: поле внизу екрана (його накриває клавіатура), прокрутка, багаторядкове поле, «Зберегти».
     func testEdit() {
         open("БЦ Рубін|Офіс 102|@Редагувати обʼєкт", until: "Назва обʼєкта")

@@ -57,8 +57,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { runner: macos-26, xcode: '26.5', os: '26.5', device: 'iPhone 17e', web: out-main, tests: 'testSwitch:lite testSwitch:lite,slack testSwitch:lite,slack,trick testSwitch:lite,bigdoc,trick,reset testSwitch:lite,nudge testSwitch:lite,trick' }
-          - { runner: xcode-27, xcode: '27.2', os: '27.2', device: 'iPhone 17e', web: out-main, tests: 'testSwitch:lite testRent testSwitch:lite,slack,trick' }
+          - { runner: macos-26, xcode: '26.5', os: '26.5', device: 'iPhone 17e', web: out-head, tests: 'testSwitch:lite testRent testEdit testEnter' }
+          - { runner: macos-26, xcode: '26.5', os: '26.5', device: 'iPhone 17 Pro Max', web: out-head, tests: 'testSwitch:lite testRent testEdit testEnter' }
+          - { runner: macos-15, xcode: '16.4', os: '18.6', device: 'iPhone SE (3rd generation)', web: out-head, tests: 'testSwitch:lite testRent testEdit testEnter' }
+          - { runner: xcode-27, xcode: '27.2', os: '27.2', device: 'iPhone 17e', web: out-head, tests: 'testSwitch:lite testRent testEdit testEnter' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

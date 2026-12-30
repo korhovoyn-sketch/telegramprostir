@@ -10,7 +10,7 @@ import TabBar from '@/components/ui/TabBar'
 import Toggle from '@/components/ui/Toggle'
 import { IconMail, IconPhone, IconLanguage, IconCurrencyDollar, IconLogout, IconTrash, GlassCrown, IconBell, IconBellRing, IconChartLine, IconEye, IconMessage, IconAdjustments, IconUser } from '@/components/Icons'
 import { hapticSelection } from '@/lib/telegram'
-import { getInitials, scrollFocusedIntoView } from '@/lib/utils'
+import { getInitials } from '@/lib/utils'
 import { EMAIL_MAX, PHONE_MAX, isValidEmail, isValidPhone } from '@/lib/contact'
 import { tr, loadLang, persistLang, getLang } from '@/lib/i18n'
 import { homeScreenFor } from '@/lib/roles'
@@ -233,7 +233,7 @@ export default function ProfileScreen() {
         <div className="hdr-sp" />
       </div>
 
-      <div className="body" onFocusCapture={scrollFocusedIntoView}>
+      <div className="body">
         {/* Profile card */}
         <div className="profile-c glass-s" style={{ margin: '0 var(--g3) var(--g3)' }}>
           <div className="profile-av">{initials}</div>

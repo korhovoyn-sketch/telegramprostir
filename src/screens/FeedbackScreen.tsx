@@ -7,7 +7,6 @@ import AutoTextarea from '@/components/ui/AutoTextarea'
 import { IconMessage } from '@/components/Icons'
 import { offlineGuard } from '@/lib/offline'
 import { hapticNotify } from '@/lib/telegram'
-import { scrollFocusedIntoView } from '@/lib/utils'
 import { logAppEvent } from '@/lib/appEvents'
 import { getLang, tr } from '@/lib/i18n'
 import { useLeaveGuard } from '@/lib/leaveGuard'
@@ -63,7 +62,7 @@ export default function FeedbackScreen() {
     <div className="scr bg-violet">
       <Header title={tr('Написати нам')} onBack={back} />
 
-      <div className="body has-flow-cta" onFocusCapture={scrollFocusedIntoView}>
+      <div className="body has-flow-cta">
         {draft.restored && (
           <div className="draft-note" role="status">
             <span className="draft-note-t">

@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { useAppStore } from '@/store/appStore'
-import { hapticNotify, layoutShrunkByKeyboard, telegramSafeArea } from '@/lib/telegram'
+import { hapticNotify, onTelegram, telegramSafeArea } from '@/lib/telegram'
+import { installViewport, paintTelegramChrome } from '@/lib/viewport'
 import { useAuth, silentReauth } from '@/hooks/useAuth'
 import { setReauthHandler } from '@/lib/supabase'
 import { useDeepLink } from '@/hooks/useDeepLink'
@@ -24,13 +25,6 @@ import type { ScreenName } from '@/types'
 
 // Прострочений JWT посеред роботи → тихий вхід через initData і повтор запиту.
 setReauthHandler(silentReauth)
-
-/** Мусить дорівнювати --bg у globals.css (нативний хром Telegram — не CSS). */
-const TG_CHROME_BG = '#040408'
-// Клавіатура відкрита в режимі стиснення webview (див. `applyKeyboardHeight`) — сигнал для
-// кольору фону Telegram під її заокругленими кутами.
-const KB_SHRUNK_EVENT = 'ps-kb-shrunk'
-const KB_EDGE_BG = '#06050e'
 
 const screenFallback = (
   <div className="scr scr-wait" style={{ alignItems: 'center', justifyContent: 'center' }}>
@@ -167,20 +161,14 @@ export default function Page() {
   // Лінза Liquid Glass на кнопках — лише Chromium (див. lib/liquidLens.ts).
   useEffect(() => installLiquidLens(), [])
 
-  // TG SDK setup — runs once on mount
-  useEffect(() => {
-    const tg = window.Telegram?.WebApp
-    if (!tg) return
+  // Налаштування під Telegram. `onTelegram`, а не `window.Telegram` напряму: SDK вантажиться з telegram.org
+  // окремим скриптом і буває ПІЗНІШЕ за наш код. Доти ефект у такому сеансі мовчки не робив НІЧОГО — ні
+  // висоти, ні клавіатури, ні захисту від свайпу; кнопка «Назад» нижче — те саме (tests/ios: 1 сеанс із 4).
+  useEffect(() => onTelegram((tg) => {
     tg.ready()
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const tgAny = tg as any
-    try {
-      // Telegram API приймає лише hex — var(--bg) тут не працює, тож тримаємо
-      // одну константу поряд із токеном (значення мусять збігатись).
-      tgAny.setHeaderColor?.(TG_CHROME_BG)
-      tgAny.setBackgroundColor?.(TG_CHROME_BG)
-      tgAny.disableVerticalSwipes?.()
-    } catch { /* older TMA versions may not support these APIs */ }
+    try { tgAny.disableVerticalSwipes?.() } catch { /* older TMA versions may not support this API */ }
     // Застосунок ТЕМНИЙ незалежно від теми Telegram (світла давала білі смуги
     // під нативним хромом). Атрибут лишається як діагностичний слід — «яку тему
     // повідомив клієнт»; жоден CSS його НЕ читає і не має читати: скоупнутий
@@ -213,299 +201,25 @@ export default function Page() {
       root.setProperty('--tg-safe-right', `${right}px`)
     }
     applySafeArea()
-    tgAny.onEvent?.('safeAreaChanged', applySafeArea)
-    tgAny.onEvent?.('contentSafeAreaChanged', applySafeArea)
     // Fullscreen міняє саме contentSafeArea — старі клієнти події не надсилають,
     // тож перечитуємо ще й на зміні вʼюпорта.
-    tgAny.onEvent?.('fullscreenChanged', applySafeArea)
+    const SAFE_EVENTS = ['safeAreaChanged', 'contentSafeAreaChanged', 'fullscreenChanged', 'viewportChanged']
+    for (const e of SAFE_EVENTS) tgAny.onEvent?.(e, applySafeArea)
 
-    // Keyboard height comes from two independent signals and we take the max:
-    // - Telegram viewportChanged (works on Android where the webview resizes)
-    // - visualViewport (works on iOS where the keyboard overlays the webview and
-    //   Telegram's stable/current heights move together, reading as 0)
-    let tgKbH = 0
-    let vvKbH = 0
-    // Стан передбачливого підйому (див. блок «ПІДЙОМ НА ФОКУС» нижче). Оголошено
-    // ТУТ, поряд з рештою стану клавіатури: `applyKeyboardFromVV` читає ці
-    // змінні, тож нижче за нього вони лишались би в TDZ для раннього виклику.
-    const KB_CACHE_KEY = 'kb_h_v1'
-    let predicted = 0
-    let confirmTimer = 0
-    let blurTimer = 0
-    // Висота оболонки, виставлена ЗАРАЗ (`--tg-vh`), і чи клавіатура відкрита в режимі СТИСНЕННЯ.
-    let curVh = 0
-    let kbShrunk = false
-    /**
-     * `--keyboard-h` — лише та частина клавіатури, якої лейаут ЩЕ НЕ віддав.
-     *
-     * Telegram iOS 9.6 СТИСКАЄ webview, але міняє `viewportStableHeight` і `viewportHeight` РАЗОМ
-     * (заміряно на пристрої, `kb_geometry` 30.12.2026: 719 → 391 обидва), тож детектор стиснення
-     * (`layoutShrunkByKeyboard`) мовчить. А `visualViewport` встигає змінитись ДО `innerHeight`:
-     * у ту мить `innerHeight − vv.height` = 328, і далі цю цифру не перераховував ніхто — подій
-     * `visualViewport` більше не було, бо його висота вже не мінялась. Оболонка стиснулась на 328 і
-     * зверху ще 328 «підйому»: темна підкладка й відступ під полями зʼїли весь видимий екран
-     * (запис власника). Тому стиснення лейауту для цієї ширини (`bgH − curVh`) ВІДНІМАЄТЬСЯ від
-     * будь-якого сигналу — хоч застряглого, хоч передбаченого з кешу.
-     */
-    function applyKeyboardHeight() {
-      const raw = Math.max(tgKbH, vvKbH)
-      const shrink = bgH > 0 && curVh > 0 ? Math.max(0, bgH - curVh) : 0
-      document.documentElement.style.setProperty('--keyboard-h', `${Math.max(0, raw - shrink)}px`)
-      const shrunk = shrink > 100 && opensKeyboard(document.activeElement)
-      if (shrink > 100) markShrinkMode()
-      if (shrunk !== kbShrunk) {
-        kbShrunk = shrunk
-        document.documentElement.classList.toggle('kb-shrunk', shrunk)
-        window.dispatchEvent(new Event(KB_SHRUNK_EVENT))
-      }
-    }
-    // Ширина вікна в момент останнього звіту Telegram про висоту.
-    let tgReportW = window.innerWidth
-    let bgW = window.innerWidth
-    let bgH = 0
-    function applyViewportHeight() {
-      const stable = tgAny.viewportStableHeight ?? tgAny.viewportHeight ?? 0
-      const current = tgAny.viewportHeight ?? stable
-      const reported = Math.max(0, Math.round(stable - current))
-      // Клавіатура «зʼїдає» екран двома різними способами, і плутати їх не можна:
-      //  • ПЕРЕКРИВАЄ (iOS): лейаут лишається на всю висоту, і відступ знизу
-      //    мусимо додати ми;
-      //  • СТИСКАЄ webview (Android, новий Telegram iOS): лейаут УЖЕ без
-      //    клавіатури — додатковий відступ віднімає її вдруге. Саме так модалку
-      //    затискало до ~180px, її тіло починало прокручуватись, і sticky-кнопки
-      //    накривали поле, у яке користувач друкував.
-      const innerH = window.innerHeight || stable
-      const layoutShrunk = layoutShrunkByKeyboard()
-      // Висота, доступна лейауту ЗАРАЗ: у режимі стиснення це вже урізана.
-      //
-      // Поки клавіатури НЕМА, авторитет — `viewportStableHeight`, а не
-      // `innerHeight`. Telegram надсилає viewportChanged ще до того, як webview
-      // домалює повернення висоти, тож `innerHeight` у цю мить лишається
-      // урізаним — і `min()` фіксував ту урізану висоту НАЗАВЖДИ (події більше
-      // не буде). Саме так під екраном оселялась чорна смуга після закриття
-      // клавіатури у формі обʼєкта.
-      // ПОВОРОТ: ширина вікна змінилась відтоді, як Telegram востаннє звітував
-      // висоту, — тобто його `viewportStableHeight` ще з ІНШОЇ орієнтації.
-      // Клієнт не зобовʼязаний надіслати viewportChanged на поворот, і тоді в
-      // альбомі лишалась портретна висота (844 у вікні 390): таббар і кнопка
-      // «створити» їхали за нижній край. Ширина від клавіатури не змінюється
-      // ніколи, тож пастку з урізаним innerHeight (нижче) це не повертає.
-      const rotated = window.innerWidth !== tgReportW
-      const vh = reported > 0 ? Math.min(stable, innerH)
-        : rotated ? innerH
-        : (stable > 0 ? stable : innerH)
-      if (vh > 0) { document.documentElement.style.setProperty('--tg-vh', `${vh}px`); curVh = vh }
-      // Фон екрана — градієнти у відсотках від висоти екрана. Коли клавіатура
-      // СТИСКАЄ webview, вони перемальовувались під нову висоту: світла пляма
-      // знизу стрибала вгору, «фон змінюється, коли вводиш» (запис власника,
-      // 12/2026). Тож фон стоїть на НАЙБІЛЬШІЙ висоті для цієї ширини —
-      // клавіатура ширини не міняє, а поворот скидає мірило.
-      if (vh > 0) {
-        if (window.innerWidth !== bgW) { bgW = window.innerWidth; bgH = 0 }
-        if (vh > bgH) {
-          bgH = vh
-          document.documentElement.style.setProperty('--bg-h', `${bgH}px`)
-        }
-      }
-      tgKbH = layoutShrunk ? 0 : reported
-      applyKeyboardHeight()
-    }
-    function onActivated() {
-      tg!.expand()
-      applyViewportHeight()
-    }
-    function onViewportChanged() {
-      tgReportW = window.innerWidth
-      applyViewportHeight()
-      applySafeArea()
-    }
-    applyViewportHeight()
-    tgAny.onEvent?.('viewportChanged', onViewportChanged)
-    tgAny.onEvent?.('activated', onActivated)
-
-    // Keyboard height must react only to the keyboard opening/closing (resize),
-    // NOT to scrolling. vv.offsetTop changes on every scroll frame while the
-    // keyboard stays put; subtracting it here recomputed a fluctuating height on
-    // every scroll event, which made --keyboard-h jitter — bouncing the save
-    // button and glitching the caret mid-typing. Drop offsetTop, drop 'scroll'.
-    function applyKeyboardFromVV() {
-      const vv = window.visualViewport
-      if (!vv) return
-      vvKbH = Math.max(0, Math.round(window.innerHeight - vv.height))
-      // Правда з платформи ПЕРЕТИРАЄ передбачене значення (а не додається до
-      // нього) і поповнює кеш для наступних відкриттів. Поріг 100px відсікає
-      // дрібні ресайзи, які WebKit шле з інших причин — рядок підказок,
-      // автодоповнення: закешувати їх означало б підіймати шит на 40px.
-      if (vvKbH > 100) { predicted = 0; clearTimeout(confirmTimer); if (!isShrinkMode()) writeKbCache(vvKbH) }
-      applyKeyboardHeight()
-      // Висоту оболонки перечитуємо ТУТ ТАКОЖ: resize вʼюпорта приходить уже
-      // після того, як лейаут осів, тобто це єдиний сигнал, який виправляє
-      // значення, зняте зарано на viewportChanged.
-      applyViewportHeight()
-    }
-    /**
-     * ПІДЙОМ НА ФОКУС, ЗВІРКА НА `resize`.
-     *
-     * Заміряно на записі з iPhone: клавіатура рушає на 3543 мс, а шит — лише на
-     * 3691 мс, тобто **лаг 148 мс**, і ще ~220 мс їде. Увесь цей час поле, по
-     * якому щойно тапнули, перекрите клавіатурою.
-     *
-     * Причина не в тривалості переходу, а в ДЖЕРЕЛІ: `visualViewport.resize` на
-     * WebKit приходить ОДИН раз — наприкінці анімації клавіатури. Слідкувати за
-     * нею покадрово неможливо в принципі: WebKit свідомо не перебудовує лейаут
-     * щокадру, а потік подій під час руху дає лише `geometrychange` з
-     * VirtualKeyboard API, і той є тільки в Chromium. Telegram власного API для
-     * клавіатури не має взагалі (відкриті Telegram-iOS #1296/#1410/#1637).
-     *
-     * Тому не «стежити», а СТАРТУВАТИ ОДНОЧАСНО: клавіатура iOS їде ~0.25s, наш
-     * `transition` теж 0.25s — якщо запустити їх в один момент, рухи збігаються
-     * без жодного стеження. Висоту беремо з КЕШУ попереднього відкриття, а
-     * `resize` потім лише звіряє.
-     *
-     * ЧОМУ ЦЕ НЕ ДАЄ ПОДВІЙНОГО ЛІФТА (той дефект уже коштував окремого раунду):
-     * кеш наповнюється ЛИШЕ зі `applyKeyboardFromVV`, тобто лише коли
-     * `innerHeight − vv.height > 0`. Таке можливе тільки там, де клавіатура
-     * НАКРИВАЄ лейаут. Клієнт, що стискає webview (типовий Android), у кеш не
-     * потрапляє ніколи — і передбачливий підйом там просто не вмикається.
-     */
-    // Ключ на геометрію: у ландшафті й на іншому екрані клавіатура інша.
-    const kbCacheKey = () => `${window.innerWidth}x${window.innerHeight}`
-    function readKbCache(): number {
-      try {
-        const raw = localStorage.getItem(KB_CACHE_KEY)
-        if (!raw) return 0
-        return (JSON.parse(raw) as Record<string, number>)[kbCacheKey()] ?? 0
-      } catch { return 0 }
-    }
-    // Клієнт, що СТИСКАЄ webview, передбачати не можна: підйом із кешу там — подвійний. Кеш у
-    // такого клієнта наповнюється хибно (мить, коли `visualViewport` уже змінився, а
-    // `innerHeight` ще ні), тож памʼятаємо сам РЕЖИМ для цієї ширини й кешем не користуємось.
-    const KB_MODE_KEY = 'kb_mode_v1'
-    function isShrinkMode(): boolean {
-      try { return (JSON.parse(localStorage.getItem(KB_MODE_KEY) ?? '{}') as Record<string, string>)[String(window.innerWidth)] === 'shrink' } catch { return false }
-    }
-    function markShrinkMode() {
-      if (isShrinkMode()) return
-      try {
-        const map = JSON.parse(localStorage.getItem(KB_MODE_KEY) ?? '{}') as Record<string, string>
-        map[String(window.innerWidth)] = 'shrink'
-        localStorage.setItem(KB_MODE_KEY, JSON.stringify(map))
-        const raw = localStorage.getItem(KB_CACHE_KEY)
-        if (raw) {
-          const cache = JSON.parse(raw) as Record<string, number>
-          for (const k of Object.keys(cache)) if (k.startsWith(`${window.innerWidth}x`)) delete cache[k]
-          localStorage.setItem(KB_CACHE_KEY, JSON.stringify(cache))
-        }
-      } catch { /* приватний режим */ }
-    }
-    function writeKbCache(px: number) {
-      try {
-        const raw = localStorage.getItem(KB_CACHE_KEY)
-        const map = raw ? (JSON.parse(raw) as Record<string, number>) : {}
-        map[kbCacheKey()] = px
-        localStorage.setItem(KB_CACHE_KEY, JSON.stringify(map))
-      } catch { /* приватний режим — просто без кешу */ }
-    }
-
-    /**
-     * Поле, яке підіймає САМЕ КЛАВІАТУРУ.
-     *
-     * `date`/`time` свідомо ВИКЛЮЧЕНІ: вони відкривають барабан, а не
-     * клавіатуру, і його висота інша — підйом на кешовану висоту клавіатури
-     * був би просто хибним.
-     */
-    function opensKeyboard(el: Element | null): boolean {
-      if (!(el instanceof HTMLElement)) return false
-      if (el.isContentEditable) return true
-      if (el.tagName === 'TEXTAREA') return true
-      if (el.tagName !== 'INPUT') return false
-      const t = (el as HTMLInputElement).type
-      return !['button', 'submit', 'reset', 'checkbox', 'radio', 'file', 'range',
-        'color', 'image', 'date', 'time', 'datetime-local', 'month', 'week'].includes(t)
-    }
-
-    function onFocusIn(e: Event) {
-      clearTimeout(blurTimer)
-      if (!opensKeyboard(e.target as Element | null)) return
-      const cached = readKbCache()
-      // Кеш порожній (перший фокус на цьому пристрої) або клієнт стискає лейаут
-      // — поведінка лишається сьогоднішньою.
-      if (cached <= 0 || layoutShrunkByKeyboard() || isShrinkMode()) return
-      if (vvKbH > 0) return                      // клавіатура вже відкрита
-      predicted = cached
-      vvKbH = cached
-      applyKeyboardHeight()
-      // Не підтвердили — знімаємо. Так буває з апаратною клавіатурою на
-      // планшеті: фокус є, OSK немає, і без цього шит завис би піднятим.
-      clearTimeout(confirmTimer)
-      confirmTimer = window.setTimeout(() => {
-        if (predicted <= 0) return
-        predicted = 0
-        vvKbH = 0
-        applyKeyboardHeight()
-      }, 600)
-    }
-
-    function onFocusOut() {
-      clearTimeout(confirmTimer)
-      // Через тік: перехід фокуса між двома полями того самого шита дає
-      // focusout+focusin поспіль, і клавіатура при цьому НЕ ховається —
-      // миттєве обнулення блимнуло б шитом униз і назад.
-      clearTimeout(blurTimer)
-      blurTimer = window.setTimeout(() => {
-        predicted = 0
-        vvKbH = 0
-        // Клієнт, що стискає webview, на сховання клавіатури розтягує його ОДРАЗУ, а звіт про висоту
-        // доходить пізніше — оболонка ~0.4 с лишалась стиснутою, і під нею світився чорний фон
-        // сторінки (до 35% екрана; запис власника 30.12.2026, тричі за 27 с). Повертаємо повну
-        // висоту для цієї ширини наперед: клавіатура, що зʼїжджає, якраз її й відкриває.
-        if (kbShrunk && bgH > 0) {
-          document.documentElement.style.setProperty('--tg-vh', `${bgH}px`)
-          curVh = bgH
-        }
-        applyKeyboardHeight()
-        // Клавіатура могла лишитись (клієнт не сховав її, фокус пішов у
-        // нефокусований контрол) — перечитуємо ЖИВИЙ вʼюпорт і вертаємо правду.
-        setTimeout(applyKeyboardFromVV, 300)
-      }, 0)
-    }
-
-    // `innerHeight` доїжджає ПІСЛЯ `visualViewport` — тож на ресайзі вікна висоту клавіатури з
-    // вʼюпорта треба перерахувати теж: інакше лишається значення з тієї проміжної миті.
-    function onWindowResize() {
-      const vv = window.visualViewport
-      if (vv && predicted <= 0) vvKbH = Math.max(0, Math.round(window.innerHeight - vv.height))
-      applyViewportHeight()
-    }
-
-    document.addEventListener('focusin', onFocusIn)
-    document.addEventListener('focusout', onFocusOut)
-    window.visualViewport?.addEventListener('resize', applyKeyboardFromVV)
-    // Telegram не надсилає viewportChanged на кожну зміну лейаута (поворот,
-    // згортання клавіатури «своїм» шляхом), а `#app-root` живе на --tg-vh —
-    // без цього слухача будь-яка пропущена подія лишає порожню смугу.
-    window.addEventListener('resize', onWindowResize)
+    // Висота екрана й клавіатура — цілком у lib/viewport.ts.
+    const uninstallViewport = installViewport(tgAny)
+    paintTelegramChrome()
 
     return () => {
-      tgAny.offEvent?.('viewportChanged', onViewportChanged)
-      tgAny.offEvent?.('activated', onActivated)
-      tgAny.offEvent?.('safeAreaChanged', applySafeArea)
-      tgAny.offEvent?.('contentSafeAreaChanged', applySafeArea)
-      tgAny.offEvent?.('fullscreenChanged', applySafeArea)
-      document.removeEventListener('focusin', onFocusIn)
-      document.removeEventListener('focusout', onFocusOut)
-      clearTimeout(confirmTimer)
-      clearTimeout(blurTimer)
-      window.visualViewport?.removeEventListener('resize', applyKeyboardFromVV)
-      window.removeEventListener('resize', onWindowResize)
-      document.documentElement.classList.remove('kb-shrunk')
+      for (const e of SAFE_EVENTS) tgAny.offEvent?.(e, applySafeArea)
+      uninstallViewport()
     }
-  }, [])
+  }), [])
 
   // ПОВОРОТ посеред введення: прокрутка `.body` лишається тим самим числом
   // пікселів, а вміст перебудовується під нову ширину — і поле, в яке людина
   // друкує, опинялось за краєм (заміряно: ставка оренди на y=454 у вікні 390).
-  // `scrollFocusedIntoView` спрацьовує лише на фокус, тож на поворот — окремо.
+  // Показ поля (lib/viewport.ts) привʼязаний до клавіатури, а поворот — ні, тож він тут окремо.
   // Ширина, а не висота: висоту міняє й клавіатура. Гард — `orientation.spec.ts`.
   useEffect(() => {
     let lastW = window.innerWidth
@@ -522,35 +236,25 @@ export default function Page() {
     return () => { window.removeEventListener('resize', onResize); clearTimeout(t) }
   }, [])
 
-  // Закрити клавіатуру тапом повз поле, фокус поля тапом по його рядку, каретка
-  // після прокрутки — див. lib/keyboardAssist.ts. Гард — `keyboard-assist.spec.ts`.
+  // Закрити клавіатуру тапом повз поле чи клавішею «Готово», фокус поля тапом по його
+  // рядку — див. lib/keyboardAssist.ts. Гард — `keyboard-assist.spec.ts`.
   useEffect(() => installKeyboardAssist(), [])
   // Зʼєднання з базою не встигають охолонути, поки застосунок відкритий — див. `lib/keepWarm.ts`.
   useEffect(() => (userId ? installKeepWarm(userId) : undefined), [userId])
 
   // BackButton: register handler once (back is a stable Zustand function)
-  useEffect(() => {
-    const tg = window.Telegram?.WebApp
-    if (!tg) return
+  useEffect(() => onTelegram((tg) => {
     const onBack = () => guardedLeave(back)
     tg.BackButton.onClick(onBack)
     return () => tg.BackButton.offClick(onBack)
-  }, [back])
+  }), [back])
 
   /**
-   * Нижня смуга і фон Telegram беруть колір НИЗУ градієнта поточного екрана.
+   * Нижня смуга і фон Telegram беруть колір поточного екрана (`paintTelegramChrome`).
    *
-   * Було `#06050e` на все — і це видно на записі з пристрою: коли клавіатура
-   * стискає webview, навколо її панелі (в iOS 26 вона з заокругленими кутами)
-   * лишається ЧОРНА рамка. Заміряно по кадру: `#070610` ліворуч і праворуч від
-   * клавіатури — тобто рівно наш колір хрому, а не «баг Telegram».
-   *
-   * Верх (`setHeaderColor`) НЕ чіпаємо: там градієнт справді майже чорний, і
-   * саме тому константа колись і зʼявилась. Помилкою було поширити її на НИЗ,
-   * де кожен градієнт світлий (`.bg-blue` закінчується на #5480dc).
-   *
-   * Значення читається з DOM (`--bg-end` живе поряд із самим градієнтом у
-   * globals.css), щоб не заводити другу копію палітри в JS.
+   * Було `#06050e` на все — і це видно на записі з пристрою: довкола нижньої смуги лишалась ЧОРНА
+   * рамка. Верх (`setHeaderColor`) НЕ чіпаємо: там градієнт справді майже чорний, і саме тому
+   * константа колись і зʼявилась. Помилкою було поширити її на НИЗ, де кожен градієнт світлий.
    *
    * Екрани ліниві, тож поки вантажиться чанк, у дереві стоїть заглушка без
    * фону — і колір треба взяти, коли ЗʼЯВИТЬСЯ справжній екран, а не за
@@ -560,61 +264,17 @@ export default function Page() {
    * смугу), а на повільному чанку без неї смуга лишалась чорною.
    */
   useEffect(() => {
-    const tg = window.Telegram?.WebApp
-    if (!tg) return
-    const apply = (): boolean => {
-      const el = document.querySelector('#app-root .scr[class*="bg-"]:not(.scr-wait)') as HTMLElement | null
-      const end = el ? getComputedStyle(el).getPropertyValue('--bg-end').trim() : ''
-      if (!end) return false
-      try {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const tgAny = tg as any
-        tgAny.setBackgroundColor?.(end)
-        tgAny.setBottomBarColor?.(end)
-      } catch { /* старий клієнт — лишається типовий колір */ }
-      return true
-    }
-    if (apply()) return
-    const mo = new MutationObserver(() => { if (apply()) mo.disconnect() })
+    if (paintTelegramChrome()) return
+    const mo = new MutationObserver(() => { if (paintTelegramChrome()) mo.disconnect() })
     mo.observe(document.getElementById('app-root') ?? document.body, { childList: true, subtree: true })
     return () => mo.disconnect()
   }, [screen, navKey])
 
-  /**
-   * Поки клавіатура стискає webview, під її заокругленими кутами видно ФОН TELEGRAM, а не наш
-   * екран. Колір низу градієнта (#5480dc) світився там синіми кутами (знімки власника), бо над
-   * клавіатурою тоді не низ градієнта, а його середина. Тож на час клавіатури — темний фон і
-   * затухання низу оболонки в той самий колір (`html.kb-shrunk .kb-veil`): шву немає ні з
-   * якого боку. Після клавіатури повертається колір низу екрана — інакше чорна рамка
-   * довкола нижньої смуги (попередній знімок власника).
-   */
-  useEffect(() => {
-    const tg = window.Telegram?.WebApp
-    if (!tg) return
-    const onShrunk = () => {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const tgAny = tg as any
-      let color = KB_EDGE_BG
-      if (!document.documentElement.classList.contains('kb-shrunk')) {
-        const el = document.querySelector('#app-root .scr[class*="bg-"]:not(.scr-wait)') as HTMLElement | null
-        color = (el ? getComputedStyle(el).getPropertyValue('--bg-end').trim() : '') || KB_EDGE_BG
-      }
-      try {
-        tgAny.setBackgroundColor?.(color)
-        tgAny.setBottomBarColor?.(color)
-      } catch { /* старий клієнт */ }
-    }
-    window.addEventListener(KB_SHRUNK_EVENT, onShrunk)
-    return () => window.removeEventListener(KB_SHRUNK_EVENT, onShrunk)
-  }, [])
-
   // BackButton: show/hide independently of handler registration
-  useEffect(() => {
-    const tg = window.Telegram?.WebApp
-    if (!tg) return
+  useEffect(() => onTelegram((tg) => {
     if (historyLength > 0) tg.BackButton.show()
     else tg.BackButton.hide()
-  }, [historyLength])
+  }), [historyLength])
 
   // Wire JWT auto-refresh and SIGNED_OUT redirect
   useEffect(() => {

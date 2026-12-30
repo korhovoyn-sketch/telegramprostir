@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useAppSlice } from '@/store/appStore'
 import { offlineGuard } from '@/lib/offline'
 import { supabase } from '@/lib/supabase'
-import { humanizeDbError, scrollFocusedIntoView } from '@/lib/utils'
+import { humanizeDbError } from '@/lib/utils'
 import Header from '@/components/ui/Header'
 import { modalBtnClass } from '@/components/ui/ActionSheet'
 import { buildDeepLink, openTelegramShare } from '@/lib/telegram'
@@ -127,7 +127,7 @@ export default function CreateInviteScreen() {
       <Header title={step === 'form' ? copy.formTitle : copy.successTitle} backLabel={tr('Назад')} onBack={back} />
 
       {step === 'form' ? (
-        <div className="body has-flow-cta" onFocusCapture={scrollFocusedIntoView}>
+        <div className="body has-flow-cta">
           <div style={{ margin: '0 var(--g3) var(--g4)', fontSize: 'var(--fs-cap1)', color: 'var(--t3)' }}>
             {copy.formSubtitle}
           </div>
