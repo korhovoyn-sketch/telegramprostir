@@ -1,21 +1,26 @@
 import type { Page } from '@playwright/test'
 
 /**
- * КЛАВІАТУРА iOS-КЛІЄНТА TELEGRAM У CHROMIUM — стрічка подій, ЗАПИСАНА зі справжнього WebKit
- * (симулятори iPhone, `tests/ios`), а не вигадана.
+ * КЛАВІАТУРА TELEGRAM У CHROMIUM — стрічки подій, ЗНЯТІ зі справжніх клієнтів, а не вигадані.
  *
  * Доти тести міняли вікно й `visualViewport` разом і «відкривали» клавіатуру без поля у фокусі — такого
- * на пристрої не буває, тож вони були зелені на коді, що малював чорну плиту на кожному закритті. Порядок:
+ * на пристрої не буває, тож вони були зелені на коді, що малював чорну плиту на кожному закритті.
  *
+ * iOS (симулятори iPhone, `tests/ios`; той самий порядок в iOS 18, 26 і 27):
  *   відкриття  поле у фокусі → звіт Telegram (висота вже без клавіатури, stable = current) → 400 мс клавіатура
  *              НАКРИВАЄ сторінку → Telegram прокручує вебвʼю до поля, якщо воно ще під клавіатурою, і
  *              стискає вебвʼю → вікно й visualViewport міняються разом
  *   зміна      літерна ↔ цифрова: звіт → вебвʼю міняється ОДРАЗУ
  *   закриття   фокус знято → звіт про повну висоту → вікно виросло → visualViewport ЩЕ ~0.5 с показує
  *              клавіатуру, якої вже немає → аж тоді оновлюється
+ *
+ * Android (вихідний код клієнта: SOFT_INPUT_ADJUST_RESIZE і відступ вікна на висоту клавіатури):
+ *   відкриття  вікно стискається ОДРАЗУ → звіт із тією самою висотою
+ *   «Назад»    ховає клавіатуру, а поле ЛИШАЄТЬСЯ у фокусі; тап по ньому піднімає її знову без focusin
  */
 
-/** Висоти клавіатур, заміряні в симуляторах (літерна з рядком підказок / цифрова). */
+/** Висоти клавіатур, заміряні в симуляторах (літерна з рядком підказок / цифрова). iOS 27 — як на пристрої власника. */
+export const KB_IOS27 = { text: 328, numeric: 302 }
 export const KB_IOS26 = { text: 335, numeric: 308 }
 export const KB_IOS18 = { text: 336, numeric: 291 }
 
@@ -24,9 +29,16 @@ type W = {
   __tgViewportStable: (h: number) => void
 }
 
-/** Кликати ДО `goto`: `visualViewport.height`, який можна притримати. */
-export async function installIosKeyboard(page: Page) {
-  await page.addInitScript(() => {
+/**
+ * Кликати ДО `goto` і ПІСЛЯ фікстур: справжня висота від клієнта (харнес каже 568 будь-якому екрану) і
+ * `visualViewport.height`, який можна притримати. Висоту передаємо з Node: `innerHeight` у цю мить — вікно
+ * браузера ДО емуляції.
+ */
+export async function installKeyboardSim(page: Page) {
+  await page.addInitScript((h) => {
+    const tg = (window as unknown as { Telegram: { WebApp: { viewportHeight: number; viewportStableHeight: number } } }).Telegram.WebApp
+    tg.viewportHeight = h
+    tg.viewportStableHeight = h
     const vv = window.visualViewport
     const get = Object.getOwnPropertyDescriptor(VisualViewport.prototype, 'height')?.get
     if (!vv || !get) return
@@ -36,7 +48,7 @@ export async function installIosKeyboard(page: Page) {
       held = h
       if (h === null) vv.dispatchEvent(new Event('resize'))
     }
-  })
+  }, page.viewportSize()!.height)
 }
 
 export class IosKeyboard {
@@ -122,7 +134,34 @@ export class IosKeyboard {
   }
 }
 
-/** Що бачить людина: межі оболонки, відступ під клавіатуру, поле у фокусі. */
+export class AndroidKeyboard {
+  private readonly width: number
+  readonly full: number
+
+  constructor(private readonly page: Page) {
+    const s = page.viewportSize()!
+    this.width = s.width
+    this.full = s.height
+  }
+
+  /** Вебвʼю стискається чи росте разом із клавіатурою, звіт — слідом. */
+  private async resize(h: number) {
+    await this.page.setViewportSize({ width: this.width, height: h })
+    await this.page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(null)))))
+    await this.page.evaluate((v) => (window as unknown as W).__tgViewportStable(v), h)
+  }
+
+  async ready() { await this.page.evaluate((v) => (window as unknown as W).__tgViewportStable(v), this.full) }
+  async open(kb: number) { await this.resize(this.full - kb) }
+  /** Системна «Назад»: клавіатури немає, фокус на місці. */
+  async back() { await this.resize(this.full) }
+  async close() {
+    await this.page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+    await this.resize(this.full)
+  }
+}
+
+/** Що бачить людина: висота екрана, скільки його під клавіатурою, поле у фокусі. */
 export function keyboardState(page: Page) {
   return page.evaluate(() => {
     const de = document.documentElement
@@ -131,9 +170,12 @@ export function keyboardState(page: Page) {
     const hdr = document.querySelector('.hdr')?.getBoundingClientRect()
     const el = document.activeElement as HTMLElement | null
     const f = el && el !== document.body ? el.getBoundingClientRect() : null
+    const shell = Math.round(root.height)
+    const cover = Math.round(parseFloat(cs.getPropertyValue('--keyboard-h')) || 0)
     return {
-      shell: Math.round(root.height),
-      cover: Math.round(parseFloat(cs.getPropertyValue('--keyboard-h')) || 0),
+      shell,
+      cover,
+      visible: shell - cover,
       open: de.classList.contains('kb-open'),
       docked: de.classList.contains('kb-docked'),
       header: hdr ? Math.round(hdr.bottom) : 0,

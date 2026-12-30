@@ -17,6 +17,11 @@
  *   2. звіт Telegram головний: він приходить ПЕРШИМ і в обидва боки;
  *   3. `visualViewport` — лише для клієнта, що накриває сторінку й нічого не звітує.
  *
+ * І ГОЛОВНЕ ПРО ЛЕЙАУТ: екран під клавіатуру НЕ ЗМІНЮЄ ВИСОТИ, хоч клієнт і стискає вебвʼю. Змінюється лише
+ * відступ під вмістом (`coverH`). Поки оболонка стискалась разом із вікном, на закритті вебвʼю виростало
+ * швидше, ніж WebKit домальовував екран, і знизу до 0.2 с світилась чорна сторінка; а на відкритті через
+ * 0.4 с весь екран перерозкладався ще раз. Тепер у ці дві миті не міняється нічого.
+ *
  * Стан рахується щоразу наново із сигналів, а не накопичується з подій: поле могло зникнути разом з
  * екраном, а WebKit на це `focusout` не шле.
  */
@@ -38,16 +43,16 @@ export interface ViewportSignals {
 }
 
 export interface ViewportView {
-  /** `--tg-vh` — висота оболонки. */
+  /** `--tg-vh` — висота екрана. Від клавіатури не залежить. */
   shellH: number
-  /** Видима частина оболонки: усе нижче — під клавіатурою. */
+  /** `--vis-h` — скільки екрана видно над клавіатурою. */
   visibleH: number
-  /** `--keyboard-h` — скільки оболонки знизу під клавіатурою ЗАРАЗ (0, коли вебвʼю вже стиснуте). */
+  /** `--keyboard-h` — скільки екрана знизу під клавіатурою: `shellH − visibleH`. */
   coverH: number
-  /** `--bg-h` — висота без клавіатури для цієї ширини. */
-  fullH: number
   /** Клавіатура відкрита — байдуже, накриває вона сторінку чи стискає вебвʼю. */
   open: boolean
+  /** Вебвʼю вже закінчується над клавіатурою (клієнт його стиснув), а не лежить під нею. */
+  docked: boolean
 }
 
 export class ViewportModel {
@@ -93,16 +98,14 @@ export class ViewportModel {
       const shellH = waiting ? this.fullH : Math.max(s.layoutH, fresh ? s.tgStableH || s.tgH : 0)
       if (!waiting) this.fullH = shellH
       this.open = false
-      return { shellH, visibleH: shellH, coverH: 0, fullH: this.fullH, open: false }
+      return { shellH, visibleH: shellH, coverH: 0, open: false, docked: false }
     }
 
-    // Вікно розійшлося зі звітом у бік, якого звіт пояснити не може, — він застарів:
-    //  • вікно ВИРОСЛО відтоді, як він прийшов (Android: «Назад» ховає клавіатуру, фокус лишається);
-    //  • вікно вже НИЖЧЕ за звіт на цілу клавіатуру (стиснення прийшло раніше за звіт).
+    // Видиме — не більше за саме вікно: на Android воно стискається раніше, ніж приходить звіт. А вікно, що
+    // ВИРОСЛО відтоді, як звіт прийшов, означає, що звіт застарів («Назад» ховає клавіатуру, фокус лишається).
     // Відкриття на iOS сюди не потрапляє: там звіт нижчий за вікно, яке ще НЕ МІНЯЛОСЬ.
     const outgrown = s.layoutH - this.minLayoutH > KB_MIN && s.layoutH > s.tgH
-    const undercut = s.tgH - s.layoutH > KB_MIN
-    let visibleH = fresh && !outgrown && !undercut ? s.tgH : s.layoutH
+    let visibleH = fresh && !outgrown ? Math.min(s.tgH, s.layoutH) : s.layoutH
     const full = this.fullH || Math.max(s.layoutH, visibleH)
     // Клієнт, що накриває сторінку й мовчить. Там, де Telegram звітує сам, visualViewport не питаємо
     // зовсім: він відстає і на закритті, і під час зміни літерної клавіатури на цифрову.
@@ -111,7 +114,11 @@ export class ViewportModel {
     // Після повороту повна висота невідома, а клавіатура нікуди не ділась — тримаємо попередній стан.
     const open = this.fullH > 0 ? full - visibleH > KB_MIN : this.open || full - visibleH > KB_MIN
     this.open = open
-    const shellH = Math.max(s.layoutH, visibleH)
-    return { shellH, visibleH: open ? visibleH : shellH, coverH: open ? shellH - visibleH : 0, fullH: full, open }
+    if (!open) {
+      // Поле у фокусі, а клавіатури немає (апаратна, «Назад» на Android): висота могла лише вирости.
+      this.fullH = Math.max(full, s.layoutH, visibleH)
+      return { shellH: this.fullH, visibleH: this.fullH, coverH: 0, open, docked: false }
+    }
+    return { shellH: full, visibleH, coverH: full - visibleH, open, docked: s.layoutH - visibleH < KB_MIN }
   }
 }

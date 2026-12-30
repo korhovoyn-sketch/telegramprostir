@@ -18,8 +18,8 @@ import { useLeaveGuard } from '@/lib/leaveGuard'
 /**
  * Повноекранна форма розкладу платежів — заміна колишньої `<Modal>` у
  * PaymentCalendarScreen (фаза 2 переробки модалок, atomic-riding-clock.md).
- * Клавіатура тут — глобальний `--keyboard-h` з page.tsx, без жодної власної
- * евристики: той самий скелет, що в CreateDatabaseScreen.
+ * Клавіатуру тримає один глобальний модуль (`lib/viewport.ts`), без жодної
+ * власної евристики: той самий скелет, що в CreateDatabaseScreen.
  */
 export default function PaymentScheduleScreen() {
   useClosingConfirmation()

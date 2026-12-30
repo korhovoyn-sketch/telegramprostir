@@ -152,7 +152,7 @@ final class TgWebView: WKWebView {
 
 // MARK: - Контейнер (WebAppController)
 
-final class HostController: UIViewController, WKScriptMessageHandler {
+final class HostController: UIViewController, WKScriptMessageHandler, WKNavigationDelegate {
     private let background = UIView()      // backgroundNode — те, що видно під клавіатурою
     private let header = UIView()
     private let titleLabel = UILabel()
@@ -206,6 +206,7 @@ final class HostController: UIViewController, WKScriptMessageHandler {
         web.allowsBackForwardNavigationGestures = false
         web.isInspectable = true
         web.overrideUserInterfaceStyle = .dark
+        web.navigationDelegate = self
 
         view.addSubview(background)
         view.addSubview(web)
@@ -222,6 +223,11 @@ final class HostController: UIViewController, WKScriptMessageHandler {
         link = CADisplayLink(target: self, selector: #selector(onTick))
         link?.add(to: .main, forMode: .common)
     }
+
+    // Порожній екран сценарію — це падіння процесу симулятора чи наша помилка? Без цих рядків не відрізнити.
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { Log.shared.add("CRASH", "процес сторінки впав — перезавантажуємо"); jsPending = false; webView.reload() }
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { Log.shared.add("NAVFAIL", error.localizedDescription) }
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { Log.shared.add("NAVFAIL", error.localizedDescription) }
 
     private var loaded = false
     private var lastSize: CGSize = .zero
@@ -423,6 +429,8 @@ final class HostController: UIViewController, WKScriptMessageHandler {
       var lab = function(e){ return e && e.getAttribute ? (e.getAttribute('aria-label') || e.tagName) : ''; };
       addEventListener('focusin', function(e){ push('focusin', lab(e.target)); }, true);
       addEventListener('focusout', function(e){ push('focusout', lab(e.target)); }, true);
+      addEventListener('error', function(e){ push('JSERROR', (e.message || '') + ' @' + (e.filename || '') + ':' + e.lineno); }, true);
+      addEventListener('unhandledrejection', function(e){ push('JSREJECT', String(e.reason)); });
       addEventListener('resize', function(){ push('win.resize', innerHeight); }, true);
       document.addEventListener('scroll', function(e){ if (e.target === document) push('doc.scroll', scrollY); else if (e.target.id === 'app-root') push('ROOT.scroll', e.target.scrollTop); }, true);
       var vv = window.visualViewport;

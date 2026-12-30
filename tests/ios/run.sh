@@ -67,8 +67,17 @@ for SPEC in $TESTS; do
   : > "$OUT/kb.log"
   xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/$N.mov" > "$OUT/rec.log" 2>&1 & REC=$!
   sleep 2
-  TEST_RUNNER_KB_PATCH="$PATCH" xcodebuild test-without-building -project KbHost.xcodeproj -scheme KbHost -destination "id=$UDID" -derivedDataPath "$OUT/dd" \
-    -only-testing:"KbUITests/KeyboardUITests/$T" 2>&1 | grep -E "error|failed|passed|Test Case" | tail -12
+  run_test() {
+    TEST_RUNNER_KB_PATCH="$PATCH" xcodebuild test-without-building -project KbHost.xcodeproj -scheme KbHost -destination "id=$UDID" -derivedDataPath "$OUT/dd" \
+      -only-testing:"KbUITests/KeyboardUITests/$T" > "$OUT/test.log" 2>&1
+    grep -E "error|failed|passed|Test Case" "$OUT/test.log" | tail -12
+  }
+  run_test
+  # Сторінка не відкрилась узагалі — на раннері таке буває (падає процес вебвʼю). Одна повторна спроба, і журнал
+  # каже, що це було: рядки CRASH/NAVFAIL/JSERROR.
+  if grep -q "екран не відкрився" "$OUT/test.log"; then
+    echo "::warning::$N: екран не відкрився — $(grep -E ' (CRASH|NAVFAIL|JSERROR) ' "$OUT/kb.log" | head -3 | cut -c1-200)"; run_test
+  fi
   sleep 1
   kill -INT $REC; wait $REC 2>/dev/null
   cp "$OUT/kb.log" "$OUT/$N.log"

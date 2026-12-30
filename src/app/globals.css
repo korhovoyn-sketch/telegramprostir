@@ -376,29 +376,6 @@ body{
 .bg-error{--bg-end:#e05a56;--bg-kb:#7b262b;background:radial-gradient(80% 55% at 18% 58%,rgba(255,150,70,.32) 0%,transparent 60%),radial-gradient(80% 60% at 88% 65%,rgba(255,45,105,.36) 0%,transparent 62%),linear-gradient(180deg,#0c0305 0%,#200608 26%,#84202a 54%,#d8524e 80%,#e05a56 100%)}
 .bg-empty{--bg-end:#26265a;--bg-kb:#0f0f29;background:linear-gradient(180deg,#05050f 0%,#08081a 30%,#16163a 62%,#26265a 100%)}
 
-/* ФОН НЕ ПЕРЕМАЛЬОВУЄТЬСЯ ПІД КЛАВІАТУРУ. Градієнти фону — у відсотках від
-   висоти шару, а шар — це екран. Клавіатура, що СТИСКАЄ webview, міняла висоту
-   екрана, і весь фон масштабувався заново: світла пляма знизу стрибала вгору
-   (запис власника, екран «Підтвердити платіж»). Тепер розмір шару — найбільша
-   висота для поточної ширини (`--bg-h` з page.tsx), шар притиснутий до верху, а
-   стиснутий екран просто показує його верхню частину. Зерно лишається плиткою.
-   Розміри перелічено по шару: список коротший за кількість шарів ПОВТОРЮЄТЬСЯ,
-   тож «зерно + решта» одним правилом на всі класи не записати. */
-:root{--bg-size:100% max(100%, var(--bg-h, 100%))}
-.bg-purple{background-size:auto,var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size);background-repeat:repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat}
-.bg-pink{background-size:auto,var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size);background-repeat:repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat}
-.bg-green{background-size:auto,var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size);background-repeat:repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat}
-.bg-blue{background-size:auto,var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size);background-repeat:repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat}
-.bg-cyan{background-size:auto,var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size);background-repeat:repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat}
-.bg-orange{background-size:var(--bg-size),var(--bg-size);background-repeat:no-repeat,no-repeat}
-.bg-violet{background-size:auto,var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size);background-repeat:repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat}
-.bg-teal{background-size:auto,var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size);background-repeat:repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat}
-.bg-welcome{background-size:auto,var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size);background-repeat:repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat}
-.bg-success{background-size:var(--bg-size),var(--bg-size);background-repeat:no-repeat,no-repeat}
-.bg-error{background-size:var(--bg-size),var(--bg-size),var(--bg-size);background-repeat:no-repeat,no-repeat,no-repeat}
-.bg-empty{background-size:var(--bg-size);background-repeat:no-repeat}
-
-
 /* ── GLASS ── */
 .glass{background:var(--glass-2);backdrop-filter:blur(18px) saturate(180%) brightness(1.06);-webkit-backdrop-filter:blur(18px) saturate(180%) brightness(1.06);border:none;box-shadow:var(--shadow-rim)}
 .glass-s{background:var(--glass-card);backdrop-filter:blur(16px) saturate(180%) brightness(.82);-webkit-backdrop-filter:blur(16px) saturate(180%) brightness(.82);border:none;box-shadow:var(--shadow-rim)}
@@ -443,20 +420,20 @@ body{
 .hdr-pill:active{transform:scale(.96)}
 
 /* ── BODY ── */
-/* НИЗ ОБОЛОНКИ НАД КЛАВІАТУРОЮ. Клієнт стискає вебвʼю рівно до клавіатури, а під її заокругленими кутами
-   (iOS 26) і крізь неї саму видно вже ФОН TELEGRAM. Його колір — `--bg-kb`: колір самого екрана на цій лінії
-   (lib/viewport.ts → `paintTelegramChrome`), і останні пікселі оболонки сходяться в нього ж, бо градієнт
-   ліворуч і праворуч різний. Ні чорного, ні світлого там бути не може: обидва власник бачив і забракував.
+/* НИЗ ВЕБВʼЮ НАД КЛАВІАТУРОЮ. Клієнт стискає вебвʼю рівно до клавіатури, а під її заокругленими кутами (iOS 26)
+   і крізь неї саму видно вже ФОН TELEGRAM. Його колір — `--bg-kb`: колір самого екрана на цій лінії
+   (lib/viewport.ts → `paintTelegramChrome`), і останні пікселі вебвʼю сходяться в нього ж, бо градієнт ліворуч і
+   праворуч різний. Ні чорного, ні світлого там бути не може: обидва власник бачив і забракував.
    Доти тут була чорна підкладка на висоту клавіатури — вона й виростала плитою, коли клавіатури вже немає. */
-.kb-fade{position:absolute;left:0;right:0;bottom:0;height:20px;pointer-events:none;z-index:var(--z-scrim);opacity:0;
+.kb-fade{position:absolute;left:0;right:0;bottom:var(--keyboard-h,0px);height:20px;pointer-events:none;z-index:var(--z-scrim);opacity:0;
   background:linear-gradient(to bottom,transparent,var(--kb-tint,transparent))}
 html.kb-docked .kb-fade{opacity:1}
 /* Поки людина друкує, нижній хром не потрібен: вебвʼю стискається через 0.4 с ПІСЛЯ клавіатури, і таббар
    вистрибував би над нею посеред набору, забираючи чверть видимого. Повертається разом із повною висотою. */
 html.kb-open :is(.tabbar,.fbtn,.fplus-tip,.batchbar,.mbtn:not(.mbtn-flow)){visibility:hidden}
 /* Клавіатура закривається — відступ під вмістом зникає разом із нею (без цього форма, прокручена до кінця,
-   падала вниз одним кадром). На ВІДКРИТТІ й на стисненні вебвʼю переходу немає навмисно: там змінюється лише
-   те, хто саме відняв клавіатуру, — видима частина та сама, і будь-який рух був би вигаданим. */
+   падала вниз одним кадром). На ВІДКРИТТІ переходу немає навмисно: відступ зростає ПІД клавіатурою, його не
+   видно, а поле має бути куди прокрутити тієї ж миті. */
 html.kb-glide .body{transition:padding-bottom .38s var(--ease-kb)}
 /* Запас знизу екран задає ЗМІННОЮ, а не власним `padding-bottom`: доти екрани з «створити» перекривали правило
    цілком і губили в ньому клавіатуру — короткий список не було куди прокрутити, і пошук лишався під нею. */
@@ -478,13 +455,13 @@ html.kb-glide .body{transition:padding-bottom .38s var(--ease-kb)}
    нативну кнопку прибрано за проханням власника (нижній тулбар не подобався),
    тож причина бути суцільною смугою зникла разом із нею — і форма/матеріал
    тепер ті самі, що в плаваючих дій (.fbtn.compact): 46px, пігулка, скло.
-   Зберігається головне, чим ця кнопка відрізняється від .fbtn: вона
-   ПІДНІМАЄТЬСЯ над клавіатурою (--keyboard-h), бо стоїть на екранах вводу. */
+   Поки людина друкує, плаваючої кнопки немає взагалі (`html.kb-open` вище):
+   на формах первинна дія стоїть у потоці (`mbtn-flow`). */
 /* Центрування через margin:auto, а НЕ translate: екрани (напр. порожній стан)
    перевизначають `position` інлайном, і translate пережив би це, зсунувши
    кнопку на пів ширини за лівий край — ui-audit спіймав саме такий вихід за
    viewport (left:-34). margin:auto ж просто перестає діяти. */
-.mbtn{position:absolute;left:0;right:0;margin-inline:auto;bottom:calc(14px + var(--safe-bottom) + var(--keyboard-h,0px));
+.mbtn{position:absolute;left:0;right:0;margin-inline:auto;bottom:calc(14px + var(--safe-bottom));
   height:46px;padding:0 var(--g6);width:fit-content;max-width:calc(100% - 24px);
   border-radius:var(--r-pill);display:flex;align-items:center;justify-content:center;
   white-space:nowrap;color:var(--t1);font-size:var(--fs-foot);font-weight:var(--fw-semi);
@@ -504,7 +481,7 @@ html.kb-glide .body{transition:padding-bottom .38s var(--ease-kb)}
   background:radial-gradient(112% 150% at 50% 46%,rgba(22,113,158,.74) 0%,rgba(22,113,158,.34) 66%,rgba(22,113,158,.16) 100%);
   border-color:rgba(42,171,238,.46);
   box-shadow:var(--shadow-glass-btn);
-  transition:bottom var(--dur-sm) ease-out,transform var(--dur-sm) var(--ease-out),filter var(--dur-xs) ease}
+  transition:transform var(--dur-sm) var(--ease-out),filter var(--dur-xs) ease}
 /* In-flow CTA: sits at the end of a form body instead of floating over it.
    Used by data-entry forms so the button never covers the focused field and
    never bounces with the keyboard. */
@@ -763,8 +740,9 @@ button.row{width:100%;font:inherit;color:inherit;text-align:left}
 /* Unit label — Caption 1 */
 .fr-u{font-size:var(--fs-cap1);color:var(--t2);flex-shrink:0;min-width:32px;text-align:right}
 .fr-textarea{min-height:96px;padding:var(--g3) var(--pad-card);resize:none;font-family:inherit;background:transparent;border:none;outline:none;font-size:var(--fs-call);color:var(--t1);width:100%;line-height:var(--lh-norm)}
-/* Росте з текстом (AutoTextarea), стеля — щоб каретка не пішла під клавіатуру разом із полем. */
-.auto-ta{max-height:calc(var(--bg-h,100vh) * .4);overflow-y:auto;overscroll-behavior:contain;display:block}
+/* Росте з текстом (AutoTextarea), стеля — щоб каретка не пішла під клавіатуру разом із полем: 40% екрана, а де
+   видимого між шапкою й клавіатурою ще менше (альбом, малий телефон) — рівно стільки, скільки видно. */
+.auto-ta{max-height:max(72px,min(calc(var(--tg-vh,100vh) * .4),calc(var(--vis-h,100vh) - var(--hdr-h) - var(--safe-top) - 36px)));overflow-y:auto;overscroll-behavior:contain;display:block}
 .ta-count{padding:0 var(--pad-card) var(--g2);text-align:right;font-size:var(--fs-cap1);color:var(--t3);font-variant-numeric:tabular-nums}
 .ta-count.full{color:var(--warn-fg)}
 .fr-seg{display:flex;background:var(--glass-2);border-radius:var(--rc-out);padding:var(--rc-pad);gap:2px;width:100%;border:var(--bd)}
@@ -1916,10 +1894,9 @@ button.notif-i{width:100%;background:none;font:inherit;color:inherit;text-align:
 .fold-hd-chev{color:var(--t3);flex-shrink:0;display:flex;transition:transform .3s var(--ease-out)}
 .fold-hd-chev.open{transform:rotate(90deg)}
 
-/* Folder management modal rows.
-   min-height keeps the sheet tall so the top create-row sits well above the
-   iOS keyboard even when --keyboard-h reads 0 (Telegram webview doesn't resize). */
-.fold-mng{display:flex;flex-direction:column;gap:var(--g2);min-height:54vh}
+/* Керування папками. Мінімальна висота — від висоти ЕКРАНА, а не `vh`: той міняється разом із вебвʼю, і під
+   клавіатурою кнопка «Додати папку» стрибала б угору через 0.4 с після її появи. */
+.fold-mng{display:flex;flex-direction:column;gap:var(--g2);min-height:calc(var(--tg-vh,100vh) * .54)}
 /* Create row pinned at the top of the scroll body, set apart from the list. */
 .fold-mng-new{position:sticky;top:0;z-index:var(--z-content);display:flex;align-items:center;gap:var(--g2-5);margin:0 0 var(--g1);padding:0 0 var(--g3);border-bottom:.5px solid rgba(255,255,255,.08);background:rgba(14,11,32,.92)}
 .fold-mng-row{display:flex;align-items:center;gap:var(--g2-5);padding:var(--g2) var(--g2-5);border-radius:var(--r-md);background:var(--glass-1);border:var(--bd)}
@@ -2669,7 +2646,6 @@ svg.ico{overflow:visible}
   :root {
     /* Десктопна рамка має свою сталу висоту, а клавіатури тут немає — фон
        лишається на висоті екрана; найбільша висота вікна різала б низ градієнта. */
-    --bg-size: 100% 100%;
     --frame-w: max(430px, min(1100px, 100vw - 80px));
     --frame-h: min(100vh - 48px, 1000px);
     --frame-r: 44px;
@@ -2737,12 +2713,13 @@ svg.ico{overflow:visible}
    показати один кадр із рамкою. Це той самий клас, що вже описаний для
    `--tg-vh` («старт застосунку осідає САМ, один раз»), і платить за нього
    лише планшет — десктоп дефолт має правильний. */
-html[data-tg-client='mobile'] { --bg-size: 100% max(100%, var(--bg-h, 100%)); }
 html[data-tg-client='mobile'] body {
   display: block;
   align-items: stretch;
   justify-content: flex-start;
-  background: #06050e;
+  /* Сторінку під екраном видно лише мить — коли вебвʼю вже виросло, а WebKit ще не домалював екран у новій
+     ділянці. Тоді це мусить бути колір екрана, а не чорне: чорне тут і читалось «плитою» за клавіатурою. */
+  background: var(--kb-tint, #06050e);
 }
 
 html[data-tg-client='mobile'] #app-root {
@@ -2995,7 +2972,7 @@ html[data-tg-client='mobile'] body::after { content: none; }
    клієнта. Його портретне правило `max(var(--tg-vh), 100svh)` специфічніше за
    будь-яке з цього блока, а `100svh` у вебвʼю Telegram на iOS протухає: після
    повороту лишався портретним (844 у вікні 390), max() брав його, і таббар з
-   «створити» опинялись під нижнім краєм — фікс повороту в page.tsx (висота з
+   «створити» опинялись під нижнім краєм — фікс повороту (lib/viewport.ts, висота з
    вікна) тоді просто не доходив до екрана. Без min-width: iPhone SE в альбомі —
    667px, тобто нижче десктопної межі 680. Страховка svh від чорних кутиків над
    клавіатурою в альбомі зникає — це свідома ціна. */

@@ -32,11 +32,16 @@ export default function AutoTextarea({ value, onChange, maxLength, placeholder, 
   // Висота з `scrollHeight` — WebKit не знає `field-sizing: content`, а в
   // Telegram на iOS працює саме він. Скидання в `auto` перед заміром потрібне,
   // інакше поле вміє лише рости, а після видалення тексту лишається високим.
+  // Прокрутку екрана повертаємо самі: на мить заміру сторінка коротшає, і внизу форми рушій зрізав
+  // `scrollTop` — екран стрибав на 120px від КОЖНОЇ літери в довгому описі.
   useLayoutEffect(() => {
     const el = ref.current
     if (!el) return
+    const page = el.closest<HTMLElement>('.body')
+    const top = page?.scrollTop ?? 0
     el.style.height = 'auto'
     el.style.height = `${el.scrollHeight}px`
+    if (page && page.scrollTop !== top) page.scrollTop = top
   }, [value])
 
   const near = value.length >= maxLength * COUNTER_FROM

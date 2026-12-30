@@ -1,9 +1,9 @@
 import { test, expect, type Page } from '@playwright/test'
 import { OWNER_SCREENS, ownerFixtures } from './helpers/screens'
-import { installIosKeyboard, IosKeyboard, keyboardState, KB_IOS26, KB_IOS18 } from './helpers/iosKeyboard'
+import { installKeyboardSim, IosKeyboard, keyboardState, KB_IOS27, KB_IOS26, KB_IOS18 } from './helpers/keyboardSim'
 
 /**
- * КЛАВІАТУРА iOS — послідовність подій, записана зі справжнього WebKit (`helpers/iosKeyboard.ts`).
+ * КЛАВІАТУРА iOS — послідовність подій, записана зі справжнього WebKit (`helpers/keyboardSim.ts`).
  *
  * Три фікси поспіль (12/2026) лікували не те, бо тести моделювали неможливе: вікно й `visualViewport`
  * мінялись разом. На пристрої вони розходяться на пів секунди при КОЖНОМУ закритті, і саме в цю щілину
@@ -18,7 +18,7 @@ const step = (label: string) => OWNER_SCREENS.find((s) => s.label === label)!
 
 async function at(page: Page, label: string) {
   await ownerFixtures(page, 'ios')
-  await installIosKeyboard(page)
+  await installKeyboardSim(page)
   await step(label).go(page)
   const kb = new IosKeyboard(page)
   await kb.ready()
@@ -34,7 +34,7 @@ test('закриття: жодної смуги знизу, поки visualViewp
   await page.getByLabel('Орендар').click()
   await kb.open(KB_IOS26.text)
   const open = await keyboardState(page)
-  expect(open, 'клавіатура не «відкрилась» — тест нічого не перевіряє').toMatchObject({ open: true, docked: true, shell: kb.full - KB_IOS26.text, cover: 0 })
+  expect(open, 'клавіатура не «відкрилась» — тест нічого не перевіряє').toMatchObject({ open: true, docked: true, shell: kb.full, cover: KB_IOS26.text })
 
   await kb.close() // visualViewport лишається з клавіатурою
   const closing = await keyboardState(page)
@@ -65,17 +65,20 @@ test('відкриття: видима частина правильна зі З
   await page.waitForTimeout(390)
   expect(await kb.nativeScroll(), 'поле ще під клавіатурою — Telegram прокрутив би вебвʼю нативно, ривком').toBeNull()
 
-  const lifted = await keyboardState(page)
+  // Стиснення вебвʼю через 0.4 с не міняє НІЧОГО: ні висоти екрана, ні положення. Доти весь екран у цю мить
+  // перерозкладався вдруге, а на закритті його нову ділянку WebKit не встигав домалювати — і там чорніло.
+  await page.addStyleTag({ content: '*{caret-color:transparent!important}' })
+  const clip = { x: 0, y: 0, width: page.viewportSize()!.width, height: kb.full - KB_IOS26.numeric - 24 }
+  const lifted = await page.screenshot({ clip })
   await kb.dock()
   const docked = await keyboardState(page)
-  expect(docked).toMatchObject({ docked: true, cover: 0, shell: kb.full - KB_IOS26.numeric })
-  // Стиснення вебвʼю не рухає НІЧОГО: видима частина була правильна ще до нього.
-  expect(Math.abs(docked.field!.top - lifted.field!.top), 'на стисненні вебвʼю поле стрибнуло').toBeLessThanOrEqual(1)
+  expect(docked).toMatchObject({ docked: true, cover: KB_IOS26.numeric, shell: kb.full })
+  expect((await page.screenshot({ clip })).equals(lifted), 'на стисненні вебвʼю екран змінився').toBe(true)
   expect(docked.field!.top).toBeGreaterThanOrEqual(docked.header)
-  expect(docked.field!.bottom).toBeLessThan(docked.shell)
+  expect(docked.field!.bottom).toBeLessThan(docked.visible)
 })
 
-test('літерна ↔ цифрова клавіатура: оболонка йде слідом, поле лишається видимим', async ({ page }) => {
+test('літерна ↔ цифрова клавіатура: відступ іде слідом, поле лишається видимим', async ({ page }) => {
   const kb = await at(page, 'property-form-new')
   await page.getByLabel('Адреса').click()
   await kb.open(KB_IOS18.text)
@@ -84,9 +87,9 @@ test('літерна ↔ цифрова клавіатура: оболонка �
     await kb.switchTo(px)
     await page.waitForTimeout(320)
     const s = await keyboardState(page)
-    expect(s, label).toMatchObject({ open: true, docked: true, cover: 0, shell: kb.full - px, docScroll: 0, rootScroll: 0 })
+    expect(s, label).toMatchObject({ open: true, docked: true, cover: px, shell: kb.full, docScroll: 0, rootScroll: 0 })
     expect(s.field!.top, `${label}: під шапкою`).toBeGreaterThanOrEqual(s.header)
-    expect(s.field!.bottom, `${label}: під клавіатурою`).toBeLessThan(s.shell)
+    expect(s.field!.bottom, `${label}: під клавіатурою`).toBeLessThan(s.visible)
   }
 })
 
@@ -118,6 +121,34 @@ test('тап фокусує поле без нативної прокрутки:
   expect(await page.evaluate(() => (window as unknown as { __focus: string[] }).__focus)).not.toContain('звичайний')
 })
 
+/**
+ * Поле опису міряє свою висоту, на мить скидаючи її в `auto`. Сторінка тієї миті коротшає, і рушій зрізав
+ * прокрутку: внизу форми екран стрибав на 120px угору від ПЕРШОЇ ж літери й плавно вертався.
+ */
+test('довгий опис унизу форми: набір не смикає екран', async ({ page }) => {
+  const kb = await at(page, 'feedback')
+  const text = page.locator('textarea')
+  await text.fill(Array.from({ length: 11 }, (_, i) => `Рядок номер ${i + 1}`).join('\n'))
+  await text.evaluate((el: HTMLTextAreaElement) => { el.focus({ preventScroll: true }); el.setSelectionRange(el.value.length, el.value.length) })
+  await kb.open(KB_IOS27.text)
+  await page.waitForTimeout(350)
+  const start = await page.evaluate(() => {
+    const box = document.querySelector('.body')!
+    box.scrollTop = box.scrollHeight
+    const w = window as unknown as { __pos: number[] }
+    w.__pos = []
+    box.addEventListener('scroll', () => w.__pos.push(Math.round(box.scrollTop)))
+    return Math.round(box.scrollTop)
+  })
+  expect(start, 'форма не прокручується — стрибати нема куди').toBeGreaterThan(100)
+  await page.waitForTimeout(100)
+  await page.evaluate(() => { (window as unknown as { __pos: number[] }).__pos.length = 0 })
+  await page.keyboard.type('абв', { delay: 120 })
+  await page.waitForTimeout(350)
+  const moved = await page.evaluate(() => (window as unknown as { __pos: number[] }).__pos)
+  expect(moved.filter((y) => Math.abs(y - start) > 2), 'екран рухався під час набору').toEqual([])
+})
+
 test('поки людина друкує, нижнього хрому немає — і він повертається разом із висотою', async ({ page }) => {
   const kb = await at(page, 'db-objects')
   const chrome = page.locator('.tabbar, .fbtn')
@@ -133,7 +164,7 @@ test('поки людина друкує, нижнього хрому немає
 
 test('SDK Telegram прийшов ПІЗНІШЕ за застосунок: висота, клавіатура й «Назад» працюють', async ({ page }) => {
   await ownerFixtures(page, 'ios')
-  await installIosKeyboard(page)
+  await installKeyboardSim(page)
   // telegram-web-app.js — окремий `defer`-скрипт із telegram.org, наші чанки — `async`: на повільному звʼязку
   // застосунок монтується першим. Доти в такому сеансі не вмикалось нічого.
   await page.addInitScript(() => {
@@ -149,7 +180,7 @@ test('SDK Telegram прийшов ПІЗНІШЕ за застосунок: ви
   await kb.ready()
   await page.getByPlaceholder(/Пошук бази/).click()
   await kb.open(KB_IOS26.text)
-  expect(await keyboardState(page)).toMatchObject({ open: true, docked: true, shell: kb.full - KB_IOS26.text })
+  expect(await keyboardState(page)).toMatchObject({ open: true, docked: true, cover: KB_IOS26.text })
   await kb.close()
   await kb.settled()
   await page.getByText('БЦ Рубін').first().click()

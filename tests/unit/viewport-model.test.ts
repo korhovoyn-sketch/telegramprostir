@@ -52,12 +52,11 @@ describe('iPhone: стрічки зі справжнього WebKit', () => {
     const { out } = play({ h: FULL }, OPEN)
     const [, focus, report, win, vv] = out
     expect(focus).toMatchObject({ open: false, shellH: FULL, coverH: 0 })
-    // Клавіатура ще накриває сторінку: оболонка повна, знизу під клавіатурою 335.
-    expect(report).toMatchObject({ open: true, shellH: FULL, visibleH: 384, coverH: 335 })
-    // Вебвʼю стиснулось: ту саму видиму частину тепер дає вікно — накривати більше нічого.
-    expect(win).toMatchObject({ open: true, shellH: 384, visibleH: 384, coverH: 0 })
-    expect(vv).toMatchObject({ open: true, shellH: 384, visibleH: 384, coverH: 0 })
-    expect(out.every((s) => s.fullH === FULL), 'мірило фону попливло під клавіатуру').toBe(true)
+    // Клавіатура ще лежить НА сторінці: екран повний, знизу під нею 335.
+    expect(report).toMatchObject({ open: true, shellH: FULL, visibleH: 384, coverH: 335, docked: false })
+    // Вебвʼю стиснулось — а в лейауті не змінилось НІЧОГО, крім ознаки, що воно тепер закінчується над клавіатурою.
+    expect(win).toMatchObject({ open: true, shellH: FULL, visibleH: 384, coverH: 335, docked: true })
+    expect(vv).toMatchObject({ open: true, shellH: FULL, visibleH: 384, coverH: 335, docked: true })
   })
 
   it('ЗАКРИТТЯ: жодної миті не вважаємо, що знизу лежить клавіатура (чорна плита 308–335px)', () => {
@@ -65,22 +64,26 @@ describe('iPhone: стрічки зі справжнього WebKit', () => {
     const closing = out.filter((s) => s.at >= 5000)
     expect(closing).toHaveLength(4)
     for (const s of closing) {
-      expect(s, `t=${s.at}`).toMatchObject({ open: false, coverH: 0, shellH: FULL, fullH: FULL })
+      expect(s, `t=${s.at}`).toMatchObject({ open: false, coverH: 0, shellH: FULL, visibleH: FULL })
     }
   })
 
-  it('ЗМІНА літерної на цифрову: оболонка йде за звітом, нічого не стрибає й не «закривається»', () => {
-    const { out } = play({ h: FULL }, [...OPEN, ...SWITCH.filter((e) => !('focus' in e))])
-    const sw = out.filter((s) => s.at >= 2000)
-    for (const s of sw) expect(s, `t=${s.at}`).toMatchObject({ open: true, coverH: 0, shellH: 411, visibleH: 411 })
-  })
-
-  it('ЗМІНА цифрової на літерну: зайві 27px під вищою клавіатурою видно як накриті, доки вікно не стиснеться', () => {
+  it('ЗМІНА літерної на цифрову й назад: відступ іде за звітом, екран не стрибає й не «закривається»', () => {
     const { out } = play({ h: FULL }, [
       ...OPEN, ...SWITCH.filter((e) => !('focus' in e)), { at: 4000, tg: 384 }, { at: 4350, win: 384 }, { at: 4351, vv: 384 },
     ])
-    expect(out.find((s) => s.at === 4000)).toMatchObject({ open: true, shellH: 411, visibleH: 384, coverH: 27 })
-    expect(out.find((s) => s.at === 4350)).toMatchObject({ open: true, shellH: 384, visibleH: 384, coverH: 0 })
+    for (const s of out.filter((x) => x.at >= 2000)) {
+      // Звіт уже каже 411, а вікно ще 384 (WebKit оновлює його пізніше) — віримо меншому.
+      const visible = s.at >= 2490 && s.at < 4000 ? 411 : 384
+      expect(s, `t=${s.at}`).toMatchObject({ open: true, docked: true, shellH: FULL, visibleH: visible, coverH: FULL - visible })
+    }
+  })
+
+  /** Сама суть «екран не змінює висоти»: від першого звіту до кінця закриття вона одна. */
+  it('за весь цикл висота екрана не міняється жодного разу', () => {
+    const { out } = play({ h: FULL }, [...OPEN, ...SWITCH.filter((e) => !('focus' in e)), ...CLOSE])
+    expect(new Set(out.map((s) => s.shellH))).toEqual(new Set([FULL]))
+    for (const s of out) expect(s.visibleH + s.coverH, `t=${s.at}: видиме й накрите не складаються в екран`).toBe(s.shellH)
   })
 
   it('iOS 18.6: інші висоти, той самий порядок', () => {
@@ -89,7 +92,7 @@ describe('iPhone: стрічки зі справжнього WebKit', () => {
       { at: 3000, focus: false }, { at: 3010, tg: FULL }, { at: 3075, win: FULL }, { at: 3530, vv: FULL },
     ])
     expect(Math.max(...out.filter((s) => s.at >= 3000).map((s) => s.coverH))).toBe(0)
-    expect(out.find((s) => s.at === 100)).toMatchObject({ coverH: 336, visibleH: 383 })
+    expect(out.find((s) => s.at === 100)).toMatchObject({ coverH: 336, visibleH: 383, shellH: FULL })
   })
 
   it('поле зникло разом з екраном: WebKit focusout не шле, закриття бачимо зі звіту', () => {
@@ -103,7 +106,7 @@ describe('Android: вебвʼю стискається одразу', () => {
     const { out } = play({ width: 412, h: 760 }, [
       { at: 0, focus: true }, { at: 200, win: 460 }, { at: 201, vv: 460 }, { at: 230, tg: 460 },
     ])
-    for (const s of out.filter((x) => x.at >= 200)) expect(s).toMatchObject({ open: true, shellH: 460, visibleH: 460, coverH: 0 })
+    for (const s of out.filter((x) => x.at >= 200)) expect(s).toMatchObject({ open: true, docked: true, shellH: 760, visibleH: 460, coverH: 300 })
   })
 
   it('кнопка «Назад» ховає клавіатуру, а поле лишається у фокусі — екран повертається', () => {
@@ -115,7 +118,7 @@ describe('Android: вебвʼю стискається одразу', () => {
     ])
     expect(out.find((s) => s.at === 4000), 'вікно виросло раніше за звіт').toMatchObject({ open: false, shellH: 760, coverH: 0 })
     expect(out.find((s) => s.at === 4030)).toMatchObject({ open: false, shellH: 760 })
-    expect(out.at(-1)).toMatchObject({ open: true, shellH: 460, coverH: 0 })
+    expect(out.at(-1)).toMatchObject({ open: true, shellH: 760, visibleH: 460 })
   })
 
   it('висота їде кількома звітами (анімація клавіатури) — видима частина йде слідом', () => {
@@ -123,8 +126,9 @@ describe('Android: вебвʼю стискається одразу', () => {
     const { out } = play({ width: 412, h: 760 }, [
       { at: 0, focus: true }, ...heights.flatMap((h, i): Step[] => [{ at: 100 + i * 20, win: h }, { at: 101 + i * 20, tg: h, stable: i === 3 ? h : 760 }]),
     ])
-    expect(out.at(-1)).toMatchObject({ open: true, shellH: 460, visibleH: 460, coverH: 0, fullH: 760 })
-    expect(Math.max(...out.map((s) => s.coverH)), 'стиснене вебвʼю не накрите нічим').toBe(0)
+    expect(out.at(-1)).toMatchObject({ open: true, shellH: 760, visibleH: 460, coverH: 300 })
+    // Видима частина ніколи не більша за те, що справді видно: інакше поле лишилось би під клавіатурою.
+    for (const s of out.filter((x) => x.open)) expect(s.visibleH, `t=${s.at}`).toBeLessThanOrEqual(s.layoutH)
   })
 })
 
@@ -151,17 +155,17 @@ describe('межі', () => {
   })
 
   it('клієнт НЕДОрапортовує висоту — оболонка не коротша за вікно', () => {
-    expect(play({ h: 667, tg: 568 }, []).last).toMatchObject({ shellH: 667, fullH: 667, coverH: 0 })
+    expect(play({ h: 667, tg: 568 }, []).last).toMatchObject({ shellH: 667, visibleH: 667, coverH: 0 })
   })
 
   it('поворот без нового звіту: стара портретна висота не тримає оболонку', () => {
     const { last } = play({ h: FULL }, [{ at: 1000, win: 340, width: 844 }])
-    expect(last).toMatchObject({ shellH: 340, fullH: 340, open: false, coverH: 0 })
+    expect(last).toMatchObject({ shellH: 340, open: false, coverH: 0 })
   })
 
   it('поворот посеред набору: клавіатура лишається відкритою, друга не віднімається', () => {
     const { out } = play({ h: FULL }, [...OPEN, { at: 3000, win: 180, width: 844 }, { at: 3001, vv: 180 }, { at: 3050, tg: 180 }])
-    for (const s of out.filter((x) => x.at >= 3000)) expect(s).toMatchObject({ open: true, shellH: 180, coverH: 0 })
+    for (const s of out.filter((x) => x.at >= 3000)) expect(s).toMatchObject({ open: true, shellH: 180, visibleH: 180, coverH: 0 })
   })
 
   it('звіт про повну висоту не прийшов — після паузи віримо вікну', () => {
@@ -169,6 +173,11 @@ describe('межі', () => {
     signals.layoutH = 640; signals.visualH = 640
     expect(model.resolve(signals).shellH, 'ще чекаємо звіту').toBe(FULL)
     model.settle()
-    expect(model.resolve(signals)).toMatchObject({ shellH: 640, fullH: 640, coverH: 0 })
+    expect(model.resolve(signals)).toMatchObject({ shellH: 640, coverH: 0 })
+  })
+
+  it('повний екран посеред набору з апаратної клавіатури: висота росте разом із вікном', () => {
+    const { last } = play({ h: FULL }, [{ at: 0, focus: true }, { at: 100, tg: 800 }, { at: 120, win: 800 }])
+    expect(last).toMatchObject({ open: false, shellH: 800, coverH: 0 })
   })
 })
