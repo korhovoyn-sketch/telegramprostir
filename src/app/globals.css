@@ -1675,6 +1675,32 @@ button.notif-i{width:100%;background:none;font:inherit;color:inherit;text-align:
   border-color:rgba(224,90,155,.48);
   box-shadow:var(--shadow-glass-btn)}
 
+/* Плаваюча дія екрана обʼєкта («Здати в оренду», «Звільнити обʼєкт»,
+   «Поділитись») — КОНТУР, а не заливка (рішення власника 12/2026: тонована
+   заливка «не в нашому стилі»). Колір дії несуть рамка, іконка й підпис.
+   Backdrop від `.btn-glass` лишається свідомо: кнопка ВИСИТЬ над прокрутним
+   вмістом, і без затемнення під нею підпис лягав би просто на текст карток;
+   brightness(.52) тримає AA для тонованого підпису на найсвітлішому низу
+   градієнта. Блок мусить іти ПІСЛЯ `.btn-glass.ok/.err/.info`. */
+.btn-glass.fb-line{border-width:1.5px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08);--fb-c:var(--info-fg)}
+.btn-glass.fb-line.ok{--fb-c:var(--ok-fg)}
+.btn-glass.fb-line.err{--fb-c:var(--err-fg)}
+.btn-glass.fb-line,.btn-glass.fb-line.ok,.btn-glass.fb-line.err,.btn-glass.fb-line.info{background:transparent;color:var(--fb-c);border-color:color-mix(in srgb,var(--fb-c) 72%,transparent)}
+.fb-ico{display:inline-flex;animation:fbIco .55s var(--ease-spr) .12s backwards;transition:transform var(--dur-xs) var(--ease-out)}
+.fb-line:active .fb-ico{transform:scale(.86) rotate(-8deg)}
+@keyframes fbIco{from{transform:scale(.3) rotate(-35deg);opacity:0}}
+.fb-ring{position:absolute;inset:-1.5px;border-radius:inherit;padding:1.5px;overflow:hidden;pointer-events:none;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.fb-ring-g{position:absolute;left:50%;top:50%;width:150%;aspect-ratio:1;translate:-50% -50%;opacity:0;
+  background:conic-gradient(from 0deg,transparent 0 64%,var(--fb-c) 82%,var(--t1) 88%,transparent 94%);
+  animation:fbOrbit 5.2s linear 1s infinite}
+/* Оберт, потім пауза: безперервне кружляння над вмістом, який читають, тягне
+   око на себе постійно. */
+@keyframes fbOrbit{0%{transform:rotate(0);opacity:0}8%{opacity:1}48%{opacity:1}58%{transform:rotate(1turn);opacity:0}100%{transform:rotate(1turn);opacity:0}}
+.btn-glass.fb-line:disabled{color:var(--t3);border-color:var(--glass-bd)}
+.btn-glass.fb-line:disabled .fb-ring{display:none}
+@media (prefers-reduced-motion:reduce){.fb-ring-g{animation:none}.fb-ico{animation:none}}
+
 /* Неактивна дія — нейтральне скло, а не привид: прозорий шар під opacity:.45
    майже зникав над темним шитом, і кнопку не було видно взагалі. */
 .btn-glass:disabled{background:var(--glass-off);border-color:var(--glass-bd);
