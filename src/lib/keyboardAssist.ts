@@ -19,6 +19,8 @@
  * зміна лейауту від схованої клавіатури не зсуває ціль під пальцем.
  */
 
+import { logAppEvent } from '@/lib/appEvents'
+
 const TEXT_ENTRY = 'input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=date]):not([type=range]):not([type=button]):not([type=submit]),textarea,[contenteditable=""],[contenteditable="true"]'
 const INTERACTIVE = 'button,a[href],select,label,summary,[role=button],[role=radio],[role=tab],[role=switch],[role=checkbox],[role=option],[role=menuitem],[tabindex]:not([tabindex="-1"])'
 
@@ -42,7 +44,53 @@ export function resyncCaret(el: Element | null) {
   try { el.setSelectionRange(s, e, d ?? undefined) } catch { /* без виділення — нема чого */ }
 }
 
+/**
+ * ДІАГНОСТИКА ГЕОМЕТРІЇ КЛАВІАТУРИ — раз за сесію, лише числа, без тексту полів.
+ * Підкладка `.kb-veil` і відступ `.body` стоять на `--keyboard-h`, а чи звітує
+ * iOS-клієнт Telegram висоту клавіатури (через `visualViewport` чи
+ * `viewportChanged`), з пісочниці не перевірити: WebKit тут немає, а нотатки в
+ * коді суперечать одна одній. Запис іде в `app_events` (kind `error`, бо інших
+ * видів 083 не приймає; name `kb_geometry`) — прибрати, щойно відповідь є.
+ */
+const KB_DIAG_KEY = 'ps_kb_diag'
+let kbDiagArmed = true
+function recordKeyboardGeometry() {
+  if (!kbDiagArmed) return
+  kbDiagArmed = false
+  try { if (sessionStorage.getItem(KB_DIAG_KEY)) return; sessionStorage.setItem(KB_DIAG_KEY, '1') } catch { return }
+  if (!window.matchMedia?.('(pointer: coarse)').matches) return
+  const snap = () => {
+    const vv = window.visualViewport
+    const tg = (window as unknown as { Telegram?: { WebApp?: Record<string, unknown> } }).Telegram?.WebApp
+    const root = document.getElementById('app-root')
+    return {
+      iw: window.innerWidth, ih: window.innerHeight,
+      ch: document.documentElement.clientHeight,
+      vvh: vv ? Math.round(vv.height) : null, vvw: vv ? Math.round(vv.width) : null,
+      vvt: vv ? Math.round(vv.offsetTop) : null,
+      tgh: tg?.viewportHeight ?? null, tgs: tg?.viewportStableHeight ?? null,
+      kbh: getComputedStyle(document.documentElement).getPropertyValue('--keyboard-h').trim(),
+      tgvh: getComputedStyle(document.documentElement).getPropertyValue('--tg-vh').trim(),
+      root: root ? Math.round(root.getBoundingClientRect().height) : null,
+      sh: window.screen?.height ?? null, dpr: window.devicePixelRatio,
+    }
+  }
+  const before = snap()
+  window.setTimeout(() => {
+    void logAppEvent('error', 'kb_geometry', 'keyboard geometry probe', {
+      platform: (window as unknown as { Telegram?: { WebApp?: { platform?: string; version?: string } } }).Telegram?.WebApp?.platform ?? null,
+      version: (window as unknown as { Telegram?: { WebApp?: { version?: string } } }).Telegram?.WebApp?.version ?? null,
+      before, after: snap(),
+    })
+  }, 1200)
+}
+
 export function installKeyboardAssist(): () => void {
+  function onFocusIn(e: FocusEvent) {
+    const t = e.target
+    if (t instanceof HTMLElement && t.matches(TEXT_ENTRY)) recordKeyboardGeometry()
+  }
+
   function onClick(e: MouseEvent) {
     const target = e.target
     if (!(target instanceof Element)) return
@@ -74,6 +122,7 @@ export function installKeyboardAssist(): () => void {
   }
 
   document.addEventListener('click', onClick)
+  document.addEventListener('focusin', onFocusIn)
   // `scroll` не спливає — ловимо у фазі перехоплення, щоб бачити прокрутку
   // будь-якого `.body`, а не лише документа.
   document.addEventListener('scroll', scheduleResync, { capture: true, passive: true })
@@ -82,6 +131,7 @@ export function installKeyboardAssist(): () => void {
   return () => {
     clearTimeout(settleTimer)
     document.removeEventListener('click', onClick)
+    document.removeEventListener('focusin', onFocusIn)
     document.removeEventListener('scroll', scheduleResync, { capture: true })
     window.visualViewport?.removeEventListener('resize', scheduleResync)
   }
