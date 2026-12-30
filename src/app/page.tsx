@@ -17,6 +17,7 @@ import { IconWifiOff } from '@/components/Icons'
 import SplashScreen from '@/screens/SplashScreen'
 import { tr } from '@/lib/i18n'
 import { installLiquidLens } from '@/lib/liquidLens'
+import { installKeyboardAssist } from '@/lib/keyboardAssist'
 import type { ScreenName } from '@/types'
 
 // Прострочений JWT посеред роботи → тихий вхід через initData і повтор запиту.
@@ -437,6 +438,10 @@ export default function Page() {
     window.addEventListener('resize', onResize)
     return () => { window.removeEventListener('resize', onResize); clearTimeout(t) }
   }, [])
+
+  // Закрити клавіатуру тапом повз поле, фокус поля тапом по його рядку, каретка
+  // після прокрутки — див. lib/keyboardAssist.ts. Гард — `keyboard-assist.spec.ts`.
+  useEffect(() => installKeyboardAssist(), [])
 
   // BackButton: register handler once (back is a stable Zustand function)
   useEffect(() => {

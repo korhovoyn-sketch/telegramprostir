@@ -88,6 +88,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           {children}
           <Toast />
           <ConfirmHost />
+          <div className="kb-veil" aria-hidden="true" />
         </div>
       </body>
     </html>
