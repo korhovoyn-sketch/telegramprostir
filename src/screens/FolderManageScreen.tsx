@@ -8,7 +8,7 @@ import Header from '@/components/ui/Header'
 import RetryState from '@/components/ui/RetryState'
 import { IconFolder, IconEdit, IconTrash, IconChevronUp, IconChevronDown, IconCheck, IconX, IconPlus } from '@/components/Icons'
 import { hapticSelection, hapticNotify } from '@/lib/telegram'
-import { objectsWord, scrollFocusedIntoView } from '@/lib/utils'
+import { objectsWord } from '@/lib/utils'
 import { confirmAction } from '@/lib/confirm'
 import { offlineGuard } from '@/lib/offline'
 import type { PropertyFolder } from '@/types'
@@ -17,7 +17,7 @@ import { useLeaveGuard } from '@/lib/leaveGuard'
 
 /**
  * Повноекранне керування папками — заміна колишньої `<Modal>` (фаза 4
- * переробки модалок). Клавіатура тут глобальна (`--keyboard-h` з page.tsx),
+ * переробки модалок). Клавіатура тут глобальна (`lib/viewport.ts`),
  * тож увесь клавіатурний блок `Modal.tsx` цьому екрану не потрібен у принципі.
  *
  * Поле створення — ЗВИЧАЙНИЙ рядок форми, а не `SheetCreateRow`: той ховався
@@ -99,7 +99,7 @@ export default function FolderManageScreen() {
     <div className="scr bg-blue">
       <Header title={tr('Папки')} subtitle={tr('Групуйте обʼєкти бази')} onBack={back} />
 
-      <div className="body has-flow-cta" onFocusCapture={scrollFocusedIntoView}>
+      <div className="body has-flow-cta">
         <div className="fg glass-s">
           <div className="fr">
             <span className="fr-l" style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
@@ -112,7 +112,7 @@ export default function FolderManageScreen() {
               value={newName}
               maxLength={40}
               onChange={(e) => setNewName(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter') void handleCreate() }}
+              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void handleCreate() } }}
             />
           </div>
         </div>
@@ -140,7 +140,7 @@ export default function FolderManageScreen() {
                     value={editName}
                     onChange={(e) => setEditName(e.target.value)}
                     onKeyDown={(e) => {
-                      if (e.key === 'Enter') commitEdit()
+                      if (e.key === 'Enter') { e.preventDefault(); commitEdit() }
                       if (e.key === 'Escape') setEditingId(null)
                     }}
                     maxLength={40}

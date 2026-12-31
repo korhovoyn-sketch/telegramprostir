@@ -154,7 +154,6 @@ export const smallTargets = (page: Page, min: number) => page.evaluate<SmallTarg
   // описаний для таббару, просто фолбек лишався на `innerHeight`.
   const root = document.querySelector('#app-root') as HTMLElement | null
   const shell = root ? root.getBoundingClientRect().bottom : window.innerHeight
-  const fold = bar ? bar.getBoundingClientRect().top : Math.min(shell, window.innerHeight)
   // `select` тут з тієї ж причини, що й решта: це КОНТРОЛ, у який цілять
   // пальцем. Доданий, коли в застосунку зʼявився перший (зіставлення колонок
   // імпорту) — саме тоді, коли розширення селектора ще не може створити боргу,
@@ -165,9 +164,15 @@ export const smallTargets = (page: Page, min: number) => page.evaluate<SmallTarg
   // Те саме для повноекранного діалогу (`aria-modal`: перегляд документа, коучмарк) —
   // він накриває сторінку, тож її кнопки під ним теж давали «1×1».
   const sheet = document.querySelector('.modal:not(.closing)') ?? document.querySelector('[aria-modal="true"]')
+  // Шит лежить ПОВЕРХ таббару: з його верхом замість низу екрана нижні рядки шита не міряв ніхто. А «Скасувати»
+  // закріплене поверх рядків — під ним рядок просто ще не догорнутий.
+  const pinned = sheet?.querySelector('.modal-actions') ?? null
+  const screenFold = bar && !sheet ? bar.getBoundingClientRect().top : Math.min(sheet ? window.innerHeight : shell, window.innerHeight)
+  const hdr = document.querySelector('.hdr')?.getBoundingClientRect()
   document.querySelectorAll('button,[role="button"],a,select,input[type="checkbox"],.sheet-row,.notif-tab,.seg-b,.view-seg-b,.fr-seg-b,.tab,.obj-more,.hdr-back').forEach((el) => {
     const e = el as HTMLElement
     if (sheet && !sheet.contains(e)) return
+    const fold = pinned && !pinned.contains(e) ? pinned.getBoundingClientRect().top : screenFold
     const r = e.getBoundingClientRect()
     if (r.width < 4 || r.height < 4) return
     if (r.top < 0 || r.bottom > fold) return
@@ -214,6 +219,11 @@ export const smallTargets = (page: Page, min: number) => page.evaluate<SmallTarg
       return fr.width > 0 && r.left < fr.right && r.right > fr.left && r.top < fr.bottom && r.bottom > fr.top
     })
     if (covered) return
+    // Зона буває більша за бокс (`::after`), і край її накриває таббар чи шапка (вона без фону, вміст заїжджає під
+    // неї). Це «ще не доскролено»: міряємо лише те, чия зона вся на видимому місці. На CI так «39px» дістала ціна
+    // в картці, що стала впритул до таббару.
+    const top = hdr && !sheet && !e.closest('.hdr') ? hdr.bottom : 0
+    if (cy - m / 2 < top || cy + m / 2 > fold) return
     // Влучанням вважається САМ контрол або його нащадок. `h.contains(e)` тут був
     // помилкою: тап в обгородку (`.seg`, рядок картки) її задовольняв, тож зонд
     // «бачив» 44px там, де насправді був бокс 34px — і гард на 44 проходив навіть
@@ -257,6 +267,33 @@ export const smallTargets = (page: Page, min: number) => page.evaluate<SmallTarg
   })
   return out
 }, min)
+
+/**
+ * Те саме по ВСІЙ прокрутці екрана.
+ *
+ * Обхід пристроїв довго міряв лише те, що видно одразу після входу, тож нижче згину малі зони не бачив ніхто:
+ * чипи послуг у формі обʼєкта мали 36px, «Видалити акаунт» — 40, посилання на документи — 19. Знайшлись вони
+ * випадково: Playwright, повторюючи клік, сам прокручує сторінку (`scrollIntoView` по черзі до низу, центру й
+ * верху), і гард то падав, то ні. Крок — менший за видиму частину, щоб кожен контрол побував у ній цілком.
+ */
+export async function smallTargetsWhole(page: Page, min: number): Promise<SmallTarget[]> {
+  const found = new Map<string, SmallTarget>()
+  const toStop = (i: number) => page.evaluate((k) => {
+    const body = document.querySelector<HTMLElement>('.modal:not(.closing) .modal-body') ?? [...document.querySelectorAll<HTMLElement>('.body')].pop()
+    if (!body) return false
+    const step = Math.max(120, body.clientHeight - 260)
+    body.scrollTop = k * step
+    return (k + 1) * step < body.scrollHeight - body.clientHeight + step
+  }, i)
+  for (let i = 0, more = true; more; i++) {
+    more = await toStop(i)
+    // Кадр на перемальовку: elementFromPoint одразу після scrollTop читає вже новий лейаут, але плаваюча дія
+    // (`fab-off`) ховається й повертається за подією scroll.
+    await page.waitForTimeout(60)
+    for (const t of await smallTargets(page, min)) if (!found.has(`${t.key}|${t.label}`)) found.set(`${t.key}|${t.label}`, t)
+  }
+  return [...found.values()]
+}
 
 /** Зручний асерт: усі порушення поза allowlist. */
 export function expectAllowed(

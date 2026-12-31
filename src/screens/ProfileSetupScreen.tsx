@@ -4,7 +4,6 @@ import { useState } from 'react'
 import { useAppStore, useAppSlice } from '@/store/appStore'
 import { useAuth } from '@/hooks/useAuth'
 import { IconMail, IconPhone, IconTelegram, IconLock } from '@/components/Icons'
-import { scrollFocusedIntoView } from '@/lib/utils'
 import { EMAIL_MAX, PHONE_MAX, isValidEmail, isValidPhone } from '@/lib/contact'
 import { tr } from '@/lib/i18n'
 import { useClosingConfirmation } from '@/hooks/useTelegram'
@@ -40,7 +39,7 @@ export default function ProfileSetupScreen() {
   }
 
   return (
-    <div className="scr bg-purple" onFocusCapture={scrollFocusedIntoView}>
+    <div className="scr bg-purple">
       {/* Scrollable content — padded so it doesn't hide behind the two bottom buttons */}
       <div className="body has-flow-cta">
         <div style={{ padding: 'calc(24px + var(--safe-top)) 0 0', textAlign: 'center' }}>

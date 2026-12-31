@@ -8,7 +8,6 @@ import { supabase, USER_COLUMNS } from '@/lib/supabase'
 import { IconCamera } from '@/components/Icons'
 import Header from '@/components/ui/Header'
 import { hapticNotify } from '@/lib/telegram'
-import { scrollFocusedIntoView } from '@/lib/utils'
 import type { User } from '@/types'
 import { tr } from '@/lib/i18n'
 import { useLeaveGuard } from '@/lib/leaveGuard'
@@ -139,122 +138,125 @@ export default function QRScannerScreen() {
     <div className="scr bg-cyan">
       <Header title={tr('Сканер QR')} backLabel={tr('Назад')} />
 
-      <div className="col-read" onFocusCapture={scrollFocusedIntoView} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '0 var(--g8)', gap: 'var(--g6)' }}>
-        {/* Scanner frame */}
-        <div style={{ position: 'relative', width: 240, height: 240 }}>
-          <div style={{
-            width: '100%', height: '100%',
-            borderRadius: 'var(--r-md)',
-            background: 'var(--glass-2)',
-            boxShadow: 'var(--shadow-rim)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-          }}>
-            <IconCamera size={40} color="var(--t3)" />
-          </div>
-          {/* Corner brackets */}
-          {(['tl', 'tr', 'bl', 'br'] as const).map((pos) => (
-            <div
-              key={pos}
-              style={{
-                position: 'absolute',
-                width: 24, height: 24,
-                borderColor: 'var(--violet)',
-                borderStyle: 'solid',
-                borderWidth: 0,
-                ...(pos === 'tl' ? { top: -2, left: -2, borderTopWidth: 3, borderLeftWidth: 3, borderTopLeftRadius: 6 } : {}),
-                ...(pos === 'tr' ? { top: -2, right: -2, borderTopWidth: 3, borderRightWidth: 3, borderTopRightRadius: 6 } : {}),
-                ...(pos === 'bl' ? { bottom: -2, left: -2, borderBottomWidth: 3, borderLeftWidth: 3, borderBottomLeftRadius: 6 } : {}),
-                ...(pos === 'br' ? { bottom: -2, right: -2, borderBottomWidth: 3, borderRightWidth: 3, borderBottomRightRadius: 6 } : {}),
-              }}
-            />
-          ))}
-          {scanning && (
+      {/* Звичайне прокрутне тіло, а не колонка з `flex:1`: рамка сканера, текст і поле разом вищі за те, що
+          лишає клавіатура, і поле внизу опинялось під нею без жодного способу до нього дістатись. */}
+      <div className="body qr-body">
+        <div className="qr-col">
+          {/* Scanner frame */}
+          <div style={{ position: 'relative', width: 240, height: 240 }}>
             <div style={{
-              position: 'absolute',
-              left: 4, right: 4,
-              height: 2,
-              background: 'linear-gradient(90deg, transparent, #a78bfa, transparent)',
-              // Хід смужки задається від висоти рамки (нижче — 240px), бо
-              // translateY(%) відмірював би відсоток від власних 2px. Сама
-              // анімація рухає transform, а не top: інакше вона перераховувала
-              // б лейаут кожен кадр, і то безкінечно, поки сканер відкритий.
-              ['--scan-h' as string]: '240px',
-              animation: 'scanLine 2s ease-in-out infinite',
-              top: 0,
-            } as React.CSSProperties} />
-          )}
-        </div>
-
-        <div style={{ textAlign: 'center' }}>
-          <div style={{ color: 'var(--t1)', fontWeight: 'var(--fw-semi)', fontSize: 'var(--fs-call)', marginBottom: 'var(--g1-5)' }}>
-            {tr('Відскануйте QR-код')}
+              width: '100%', height: '100%',
+              borderRadius: 'var(--r-md)',
+              background: 'var(--glass-2)',
+              boxShadow: 'var(--shadow-rim)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+            }}>
+              <IconCamera size={40} color="var(--t3)" />
+            </div>
+            {/* Corner brackets */}
+            {(['tl', 'tr', 'bl', 'br'] as const).map((pos) => (
+              <div
+                key={pos}
+                style={{
+                  position: 'absolute',
+                  width: 24, height: 24,
+                  borderColor: 'var(--violet)',
+                  borderStyle: 'solid',
+                  borderWidth: 0,
+                  ...(pos === 'tl' ? { top: -2, left: -2, borderTopWidth: 3, borderLeftWidth: 3, borderTopLeftRadius: 6 } : {}),
+                  ...(pos === 'tr' ? { top: -2, right: -2, borderTopWidth: 3, borderRightWidth: 3, borderTopRightRadius: 6 } : {}),
+                  ...(pos === 'bl' ? { bottom: -2, left: -2, borderBottomWidth: 3, borderLeftWidth: 3, borderBottomLeftRadius: 6 } : {}),
+                  ...(pos === 'br' ? { bottom: -2, right: -2, borderBottomWidth: 3, borderRightWidth: 3, borderBottomRightRadius: 6 } : {}),
+                }}
+              />
+            ))}
+            {scanning && (
+              <div style={{
+                position: 'absolute',
+                left: 4, right: 4,
+                height: 2,
+                background: 'linear-gradient(90deg, transparent, #a78bfa, transparent)',
+                // Хід смужки задається від висоти рамки (нижче — 240px), бо
+                // translateY(%) відмірював би відсоток від власних 2px. Сама
+                // анімація рухає transform, а не top: інакше вона перераховувала
+                // б лейаут кожен кадр, і то безкінечно, поки сканер відкритий.
+                ['--scan-h' as string]: '240px',
+                animation: 'scanLine 2s ease-in-out infinite',
+                top: 0,
+              } as React.CSSProperties} />
+            )}
           </div>
-          <div style={{ color: 'var(--t3)', fontSize: 'var(--fs-foot)' }}>
-            {tr('Направте камеру на QR-код від власника бази')}
+
+          <div style={{ textAlign: 'center' }}>
+            <div style={{ color: 'var(--t1)', fontWeight: 'var(--fw-semi)', fontSize: 'var(--fs-call)', marginBottom: 'var(--g1-5)' }}>
+              {tr('Відскануйте QR-код')}
+            </div>
+            <div style={{ color: 'var(--t3)', fontSize: 'var(--fs-foot)' }}>
+              {tr('Направте камеру на QR-код від власника бази')}
+            </div>
+          </div>
+
+          {/* Manual input — accepts URL, db_ prefix, or raw token */}
+          <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 'var(--g2-5)' }}>
+            <div style={{ color: 'var(--t2)', fontSize: 'var(--fs-cap1)', textAlign: 'center' }}>{tr('або вставте посилання / токен')}</div>
+            <div style={{ display: 'flex', gap: 'var(--g2)' }}>
+              <input
+                aria-label={tr('Код запрошення')}
+                type="text"
+                value={manualToken}
+                onChange={(e) => setManualToken(e.target.value)}
+                // Не `https://t.me/${TG_BOT}?startapp=…`: заміряно 191px потрібно
+                // проти 180px доступних, тобто хвіст обрізався. Довжина того
+                // плейсхолдера ще й залежала від ЮЗЕРНЕЙМА БОТА — змінної
+                // оточення, — тож жоден гард не покрив би всі її значення.
+                // Форму вводу і так називає підказка над рядком. «Посилання або
+                // токен» — 167 з 173px локально, але 180 у 165px на раннері CI:
+                // шрифти різних збірок і пристроїв різні, тож запас у кілька
+                // пікселів — це дефект. Плейсхолдер лише каже, ЩО робити.
+                placeholder={tr('Вставте сюди')}
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleManualSubmit() } }}
+                style={{
+                  flex: 1,
+                  // Флекс-елемент за замовчуванням має `min-width:auto`, тобто
+                  // відмовляється стискатись нижче свого intrinsic-розміру — а в
+                  // інпута він рахується від атрибута `size` (~20 символів), не
+                  // від плейсхолдера. На 360px (Galaxy S8 і вся бюджетна
+                  // Android-родина) рядок через це вилазив за екран на 3px.
+                  minWidth: 0,
+                  height: 44,
+                  borderRadius: 12,
+                  border: '1px solid transparent',
+                  background: 'var(--glass-2)',
+                  color: 'var(--t1)',
+                  fontSize: 'var(--fs-call)',
+                  padding: '0 14px',
+                  outline: 'none',
+                }}
+              />
+              <button
+                onClick={handleManualSubmit}
+                disabled={!canSubmit}
+                style={{
+                  height: 44,
+                  paddingInline: 'var(--g4)',
+                  borderRadius: 'var(--r-sm)',
+                  // Неактивна (порожнє поле) мусить ВИГЛЯДАТИ неактивною — кольором,
+                  // не opacity. Доти порожнє поле вимикало кнопку, а заливка й
+                  // «рука» лишались ті самі: тап не робив нічого без жодного натяку.
+                  background: canSubmit ? 'rgba(167,139,250,.85)' : 'var(--glass-off)',
+                  border: 'none',
+                  color: canSubmit ? 'var(--t1)' : 'var(--t4)',
+                  fontWeight: 'var(--fw-semi)',
+                  fontSize: 'var(--fs-note)',
+                  cursor: canSubmit ? 'pointer' : 'default',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {submitting ? '...' : tr('Додати')}
+              </button>
+            </div>
           </div>
         </div>
-
-        {/* Manual input — accepts URL, db_ prefix, or raw token */}
-        <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 'var(--g2-5)' }}>
-          <div style={{ color: 'var(--t2)', fontSize: 'var(--fs-cap1)', textAlign: 'center' }}>{tr('або вставте посилання / токен')}</div>
-          <div style={{ display: 'flex', gap: 'var(--g2)' }}>
-            <input
-              aria-label={tr('Код запрошення')}
-              type="text"
-              value={manualToken}
-              onChange={(e) => setManualToken(e.target.value)}
-              // Не `https://t.me/${TG_BOT}?startapp=…`: заміряно 191px потрібно
-              // проти 180px доступних, тобто хвіст обрізався. Довжина того
-              // плейсхолдера ще й залежала від ЮЗЕРНЕЙМА БОТА — змінної
-              // оточення, — тож жоден гард не покрив би всі її значення.
-              // Форму вводу і так називає підказка над рядком. «Посилання або
-              // токен» — 167 з 173px локально, але 180 у 165px на раннері CI:
-              // шрифти різних збірок і пристроїв різні, тож запас у кілька
-              // пікселів — це дефект. Плейсхолдер лише каже, ЩО робити.
-              placeholder={tr('Вставте сюди')}
-              onKeyDown={(e) => { if (e.key === 'Enter') handleManualSubmit() }}
-              style={{
-                flex: 1,
-                // Флекс-елемент за замовчуванням має `min-width:auto`, тобто
-                // відмовляється стискатись нижче свого intrinsic-розміру — а в
-                // інпута він рахується від атрибута `size` (~20 символів), не
-                // від плейсхолдера. На 360px (Galaxy S8 і вся бюджетна
-                // Android-родина) рядок через це вилазив за екран на 3px.
-                minWidth: 0,
-                height: 44,
-                borderRadius: 12,
-                border: '1px solid transparent',
-                background: 'var(--glass-2)',
-                color: 'var(--t1)',
-                fontSize: 'var(--fs-call)',
-                padding: '0 14px',
-                outline: 'none',
-              }}
-            />
-            <button
-              onClick={handleManualSubmit}
-              disabled={!canSubmit}
-              style={{
-                height: 44,
-                paddingInline: 'var(--g4)',
-                borderRadius: 'var(--r-sm)',
-                // Неактивна (порожнє поле) мусить ВИГЛЯДАТИ неактивною — кольором,
-                // не opacity. Доти порожнє поле вимикало кнопку, а заливка й
-                // «рука» лишались ті самі: тап не робив нічого без жодного натяку.
-                background: canSubmit ? 'rgba(167,139,250,.85)' : 'var(--glass-off)',
-                border: 'none',
-                color: canSubmit ? 'var(--t1)' : 'var(--t4)',
-                fontWeight: 'var(--fw-semi)',
-                fontSize: 'var(--fs-note)',
-                cursor: canSubmit ? 'pointer' : 'default',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              {submitting ? '...' : tr('Додати')}
-            </button>
-          </div>
-        </div>
-
       </div>
     </div>
   )

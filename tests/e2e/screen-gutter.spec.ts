@@ -9,6 +9,7 @@ import { ALL_GROUPS } from './helpers/screens'
  * Перевірки контейнерів і контролів цього не бачили: нічого не переповнювало, просто
  * зникло поле. Елементи всередині горизонтального скролера (чипи, плитки) законно
  * виходять за край — їх відкидає перевірка предків.
+ * Друга половина — ТЕКСТ без поверхні: його перша версія не бачила за побудовою.
  */
 const GUTTER_MIN = 8
 
@@ -39,6 +40,22 @@ async function edgeTouching(page: Page): Promise<{ checked: number; bad: string[
         bad.push(`${(el.className || el.tagName).toString().trim().split(/\s+/).slice(0, 2).join('.')} ${Math.round(r.left)}..${Math.round(r.right)} з ${vw}`)
       }
     })
+    // І сам ТЕКСТ: рядок без власного фону (підсумок «Разом на місяць») стояв за 4px від краю, а перевірка
+    // поверхонь його не бачила — у нього немає поверхні. Міряємо рядки, як їх розклав рушій.
+    const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT)
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const host = n.parentElement
+      if (!host || !n.textContent?.trim()) continue
+      const cs = getComputedStyle(host)
+      if (cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0 || inHScroller(host)) continue
+      const range = document.createRange()
+      range.selectNodeContents(n)
+      for (const r of range.getClientRects()) {
+        if (r.width < 4 || r.height < 6) continue
+        checked++
+        if (r.left < min || r.right > vw - min) bad.push(`текст «${n.textContent.trim().slice(0, 28)}» ${Math.round(r.left)}..${Math.round(r.right)} з ${vw}`)
+      }
+    }
     return { checked, bad: [...new Set(bad)] }
   }, GUTTER_MIN)
 }

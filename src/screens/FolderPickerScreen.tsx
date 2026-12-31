@@ -7,7 +7,7 @@ import { useProperties } from '@/hooks/useProperties'
 import Header from '@/components/ui/Header'
 import RetryState from '@/components/ui/RetryState'
 import { IconFolder, IconInbox, IconPlus } from '@/components/Icons'
-import { objectsWord, scrollFocusedIntoView } from '@/lib/utils'
+import { objectsWord } from '@/lib/utils'
 import { offlineGuard } from '@/lib/offline'
 import { tr } from '@/lib/i18n'
 import { useLeaveGuard } from '@/lib/leaveGuard'
@@ -76,7 +76,7 @@ export default function FolderPickerScreen() {
         onBack={back}
       />
 
-      <div className="body has-flow-cta" onFocusCapture={scrollFocusedIntoView}>
+      <div className="body has-flow-cta">
         <div className="fg glass-s">
           <div className="fr">
             <span className="fr-l" style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
@@ -89,7 +89,7 @@ export default function FolderPickerScreen() {
               value={newName}
               maxLength={40}
               onChange={(e) => setNewName(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter') void createAndPick() }}
+              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void createAndPick() } }}
             />
           </div>
         </div>

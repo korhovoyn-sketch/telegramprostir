@@ -121,7 +121,7 @@ describe('гігієна локального сховища', () => {
       'ps_guest_join_token': 'db_abc123',
       'ps:foldCollapse:u1:d1': '["__none__"]',
     }
-    const stays = { 'ps_lang': 'uk', 'ob_v1': '["x"]', 'ps:occCompact': '1', 'kb_h_v1': '{}' }
+    const stays = { 'ps_lang': 'uk', 'ob_v1': '["x"]', 'ps:occCompact': '1' }
     Object.entries({ ...gone, ...stays }).forEach(([k, v]) => localStorage.setItem(k, v))
 
     clearSessionState()

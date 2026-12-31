@@ -151,7 +151,8 @@ test('збій переміщення: пікер лишається з поми
   await expect(page.getByText('Оберіть папку або створіть нову')).toBeVisible()
   await page.getByRole('button', { name: 'Назад' }).first().click()
   await expect(page.getByText('Всі (3)')).toBeVisible()
-  expect(await sectionOf(page, 'Офіс 103')).toBe('Без папки')
+  // Лічильник малюється раніше за секції папок — питаємо, доки список на місці.
+  await expect.poll(() => sectionOf(page, 'Офіс 103')).toBe('Без папки')
   expect(await counts(page)).toEqual({ 'Перший поверх': 2, 'Другий поверх': 0, 'Без папки': 1 })
 })
 

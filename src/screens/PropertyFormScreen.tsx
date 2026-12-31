@@ -17,12 +17,13 @@ import AutoTextarea from '@/components/ui/AutoTextarea'
 import { IconRuler, IconLayers, IconLayoutGrid, IconActivity, IconBuilding, IconCurrencyDollar, IconBolt, IconCarGarage, IconFile, IconUser, IconKey, IconMapPin, IconEdit, IconFolder, IconChevronRight, IconTrash, IconCheck, IconPlus, IconAlertTriangle } from '@/components/Icons'
 import { UTILITY_META } from '@/lib/utilityMeta'
 import FilesList from '@/components/ui/FilesList'
-import { currencySymbol, formatPrice, calcRent, calcUtilities, basisArea, rentUnitLabel, nextCopyName, bulkCreateNames, objectsWord, scrollFocusedIntoView, caretEdit, editDecimal, editInt } from '@/lib/utils'
+import { currencySymbol, formatPrice, calcRent, calcUtilities, basisArea, rentUnitLabel, nextCopyName, bulkCreateNames, objectsWord, caretEdit, editDecimal, editInt } from '@/lib/utils'
 import type { PropertyStatus, RentType, ParkingType, AreaBasis } from '@/types'
 import { tr, locale } from '@/lib/i18n'
 import { lsRemove } from '@/lib/localState'
 import { useClosingConfirmation } from '@/hooks/useTelegram'
 import { useLeaveGuard } from '@/lib/leaveGuard'
+import { focusOnMount } from '@/lib/viewport'
 import { useFormDraft } from '@/lib/formDraft'
 import { useOwnerCurrency } from '@/hooks/useOwnerCurrency'
 
@@ -646,7 +647,6 @@ export default function PropertyFormScreen() {
 
       <div
         className="body has-flow-cta"
-        onFocusCapture={scrollFocusedIntoView}
         onInputCapture={() => { touchedRef.current = true }}
       >
         {editDraft.restored && (
@@ -676,7 +676,7 @@ export default function PropertyFormScreen() {
         <div className="fg glass-s" style={{ margin: '0 var(--g3) var(--g4)' }}>
           <div className="fr">
             <span className="fr-l" style={{ display: 'flex', alignItems: 'center', gap: 5 }}><IconEdit size={14} color="var(--t3)" />{isParking ? tr('Номер місця') : tr('Назва')}</span>
-            <input aria-label={isParking ? tr('Номер місця') : tr('Назва обʼєкта')} className="fr-i" placeholder={isParking ? '№ 42, A-15' : tr('Офіс 101')} maxLength={100} value={name} onChange={e => setName(e.target.value)} autoFocus={!isEdit} />
+            <input aria-label={isParking ? tr('Номер місця') : tr('Назва обʼєкта')} className="fr-i" placeholder={isParking ? '№ 42, A-15' : tr('Офіс 101')} maxLength={100} value={name} onChange={e => setName(e.target.value)} ref={isEdit ? undefined : focusOnMount} />
           </div>
           {/* ПОПЕРЕДЖЕННЯ, А НЕ ЗАБОРОНА: два «Комора» в одній базі бувають
               законно. Але імпорт із CSV дублікати ПРОПУСКАЄ і перелічує

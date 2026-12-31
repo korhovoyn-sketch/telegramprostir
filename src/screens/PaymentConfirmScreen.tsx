@@ -12,7 +12,7 @@ import { confirmAction } from '@/lib/confirm'
 import { assertAffected } from '@/lib/dbWrite'
 import { supabase } from '@/lib/supabase'
 import { withOptionalColumns } from '@/lib/optionalColumns'
-import { scrollFocusedIntoView, humanizeDbError, currencySymbol, formatPrice, localDay, caretEdit, editDecimal } from '@/lib/utils'
+import { humanizeDbError, currencySymbol, formatPrice, localDay, caretEdit, editDecimal } from '@/lib/utils'
 import {
   RENT_PAYMENT_RECORD_COLUMNS, RENT_PAYMENT_RECORD_COLUMNS_PRE, RENT_PAYMENT_PART_COLUMNS, RENT_PAYMENT_PART_COLUMNS_PRE, RENT_TERMS_COLUMNS,
   expectedRentAt, fmtDueDate, isPartsUnavailable, remainingFor, type RentTermsRow,
@@ -370,7 +370,7 @@ export default function PaymentConfirmScreen() {
         backLabel={tr('Назад')}
       />
 
-      <div className="body has-flow-cta" onFocusCapture={scrollFocusedIntoView}>
+      <div className="body has-flow-cta">
         {showSummary && (
           <div className="pay-card pay-sum" style={{ margin: '0 var(--g3) var(--g3)' }} aria-label={tr('Підсумок платежу')}>
             {canEditDue ? (

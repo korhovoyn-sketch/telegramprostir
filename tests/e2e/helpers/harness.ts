@@ -292,6 +292,15 @@ export async function mockBackend(page: Page, opts: HarnessOptions = {}) {
 }
 
 export async function setupApp(page: Page, opts: HarnessOptions = {}) {
+  // Раннер малює шрифтом DejaVu Sans, пісочниця — Inter, вужчим: рядок, що тут вміщається, там заходить під сусіда.
+  // `CI_FONT=1` дає геометрію раннера до пушу, а не через двадцять хвилин після зеленого локального прогону.
+  if (process.env.CI_FONT) {
+    await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => {
+      const s = document.createElement('style')
+      s.textContent = '*{font-family:"DejaVu Sans"!important}'
+      document.head.append(s)
+    }))
+  }
   await installTelegram(page, opts)
   await mockBackend(page, opts)
 }

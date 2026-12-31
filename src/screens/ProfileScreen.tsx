@@ -10,7 +10,7 @@ import TabBar from '@/components/ui/TabBar'
 import Toggle from '@/components/ui/Toggle'
 import { IconMail, IconPhone, IconLanguage, IconCurrencyDollar, IconLogout, IconTrash, GlassCrown, IconBell, IconBellRing, IconChartLine, IconEye, IconMessage, IconAdjustments, IconUser } from '@/components/Icons'
 import { hapticSelection } from '@/lib/telegram'
-import { getInitials, scrollFocusedIntoView } from '@/lib/utils'
+import { getInitials } from '@/lib/utils'
 import { EMAIL_MAX, PHONE_MAX, isValidEmail, isValidPhone } from '@/lib/contact'
 import { tr, loadLang, persistLang, getLang } from '@/lib/i18n'
 import { homeScreenFor } from '@/lib/roles'
@@ -233,7 +233,7 @@ export default function ProfileScreen() {
         <div className="hdr-sp" />
       </div>
 
-      <div className="body" onFocusCapture={scrollFocusedIntoView}>
+      <div className="body">
         {/* Profile card */}
         <div className="profile-c glass-s" style={{ margin: '0 var(--g3) var(--g3)' }}>
           <div className="profile-av">{initials}</div>
@@ -417,12 +417,12 @@ export default function ProfileScreen() {
 
         {/* Юридичні документи мають лишатись досяжними і ПІСЛЯ входу — на
             welcome-екрані користувач їх уже не побачить. */}
-        <div style={{ textAlign: 'center', fontSize: 'var(--fs-cap1)', paddingTop: 'var(--g1)', display: 'flex', justifyContent: 'center', gap: 14 }}>
-          <a href="/privacy/" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--t3)', textDecoration: 'none' }}>{tr('Конфіденційність')}</a>
-          <a href="/terms/" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--t3)', textDecoration: 'none' }}>{tr('Умови')}</a>
+        <div className="foot-links">
+          <a href="/privacy/" target="_blank" rel="noopener noreferrer">{tr('Конфіденційність')}</a>
+          <a href="/terms/" target="_blank" rel="noopener noreferrer">{tr('Умови')}</a>
         </div>
 
-        <div className="num" style={{ textAlign: 'center', fontSize: 'var(--fs-cap1)', color: 'var(--t4)', paddingTop: 'var(--g2-5)', paddingBottom: 80 }}>
+        <div className="num" style={{ textAlign: 'center', fontSize: 'var(--fs-cap1)', color: 'var(--t4)', paddingBottom: 80 }}>
           prostir v1.0.0 · {process.env.NEXT_PUBLIC_BUILD_SHA}
         </div>
       </div>

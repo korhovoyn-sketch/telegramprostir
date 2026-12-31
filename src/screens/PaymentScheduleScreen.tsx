@@ -7,7 +7,7 @@ import Header from '@/components/ui/Header'
 import RetryState from '@/components/ui/RetryState'
 import { offlineGuard } from '@/lib/offline'
 import { supabase } from '@/lib/supabase'
-import { scrollFocusedIntoView, humanizeDbError, caretEdit, editInt } from '@/lib/utils'
+import { humanizeDbError, caretEdit, editInt } from '@/lib/utils'
 import { RENT_PAYMENT_COLUMNS } from '@/lib/rentPayments'
 import { IconCalendar, IconBellRing, IconBuilding } from '@/components/Icons'
 import type { RentPayment } from '@/types'
@@ -18,8 +18,8 @@ import { useLeaveGuard } from '@/lib/leaveGuard'
 /**
  * Повноекранна форма розкладу платежів — заміна колишньої `<Modal>` у
  * PaymentCalendarScreen (фаза 2 переробки модалок, atomic-riding-clock.md).
- * Клавіатура тут — глобальний `--keyboard-h` з page.tsx, без жодної власної
- * евристики: той самий скелет, що в CreateDatabaseScreen.
+ * Клавіатуру тримає один глобальний модуль (`lib/viewport.ts`), без жодної
+ * власної евристики: той самий скелет, що в CreateDatabaseScreen.
  */
 export default function PaymentScheduleScreen() {
   useClosingConfirmation()
@@ -132,7 +132,7 @@ export default function PaymentScheduleScreen() {
     <div className="scr bg-teal">
       <Header title={schedule ? tr('Редагувати розклад') : tr('Налаштувати розклад')} subtitle={property.name} backLabel={tr('Назад')} />
 
-      <div className="body has-flow-cta" onFocusCapture={scrollFocusedIntoView}>
+      <div className="body has-flow-cta">
         <div className="fg glass-s" style={{ margin: '0 var(--g3) var(--g2)' }}>
           <div className="fr">
             <span className="fr-l" style={{ display: 'flex', alignItems: 'center', gap: 5 }}><IconCalendar size={14} color="var(--t3)" />{tr('День місяця (1–28)')}</span>

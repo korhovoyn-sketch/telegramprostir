@@ -7,11 +7,12 @@ import { offlineGuard } from '@/lib/offline'
 import { useDatabases } from '@/hooks/useDatabases'
 import Header from '@/components/ui/Header'
 import { IconCheck, IconMapPin, IconBuilding, IconLayoutGrid, IconAdjustments, IconEye, IconEdit, IconUser, GlassDbIcon } from '@/components/Icons'
-import { DB_COLORS, scrollFocusedIntoView } from '@/lib/utils'
+import { DB_COLORS } from '@/lib/utils'
 import type { DatabaseType } from '@/types'
 import { tr } from '@/lib/i18n'
 import { useClosingConfirmation } from '@/hooks/useTelegram'
 import { useLeaveGuard } from '@/lib/leaveGuard'
+import { focusOnMount } from '@/lib/viewport'
 
 const TYPES = (): { id: DatabaseType; label: string; desc: string; neon: 'blue' | 'green' | 'pink' | 'orange' | 'teal' | 'purple' }[] => ([
   { id: 'business_center', label: tr('Бізнес-центр'), desc: tr('Офіси з нумерацією'), neon: 'blue' },
@@ -92,7 +93,7 @@ export default function CreateDatabaseScreen() {
     <div className="scr bg-purple">
       <Header title={isEdit ? tr('Редагувати базу') : tr('Нова база')} backLabel={isEdit ? tr('Назад') : tr('Бази')} />
 
-      <div className="body has-flow-cta" onFocusCapture={scrollFocusedIntoView}>
+      <div className="body has-flow-cta">
         {/* Name & address */}
         <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconBuilding size={14} color="var(--info)" />{tr('Основне')}</span></div>
         <div className="fg glass-s" style={{ margin: '0 var(--g3) var(--g4)' }}>
@@ -105,7 +106,7 @@ export default function CreateDatabaseScreen() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               maxLength={100}
-              autoFocus
+              ref={focusOnMount}
             />
           </div>
           <div className="fr">

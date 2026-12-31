@@ -155,6 +155,9 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
      майже весь шлях за перші ~15% часу, що для появи добре, а для зникання
      читається як ривок. */
   --ease-soft:cubic-bezier(.4,0,.2,1);
+  /* Рух самої клавіатури iOS 26 (пружина UIKit: маса 1, жорсткість 555, згасання 47) — щоб відступ під
+     вмістом зникав разом із нею, а не поруч. */
+  --ease-kb:cubic-bezier(.38,.7,.125,1);
   /* Врізи: env() — базове джерело, --tg-safe-* приходить від Telegram (у його
      iOS-webview env() не наповнюється, тому Bot API 8.0 і додав власні
      safeAreaInset/contentSafeAreaInset). max() бере те, що більше, тож там, де
@@ -354,47 +357,24 @@ body{
    quarter. Built as a vertical linear ramp (black → deep tone → bright
    tone) with 1-2 large soft radial accents for the second hue. ── */
 /* 1. Purple-blue: violet body, blue tint upper-right */
-.bg-purple{--bg-end:#7e58d6;background:var(--grain),radial-gradient(110% 55% at 0% 100%,rgba(122,86,216,0.95) 0%,transparent 62%),radial-gradient(85% 50% at 100% 62%,rgba(200,135,255,0.88) 0%,transparent 62%),radial-gradient(75% 40% at 90% 2%,rgba(55,80,255,0.75) 0%,transparent 60%),radial-gradient(70% 45% at 100% 100%,rgba(6,5,14,0.6) 0%,transparent 70%),radial-gradient(95% 75% at 85% 28%,rgba(55,80,255,.42) 0%,transparent 62%),radial-gradient(95% 60% at 22% 96%,rgba(200,135,255,.4) 0%,transparent 66%),linear-gradient(180deg,#050310 0%,#0c0726 24%,#2c1a68 48%,#5e40b8 72%,#7e58d6 100%)}
+.bg-purple{--bg-end:#7e58d6;--bg-kb:#4b387d;background:var(--grain),radial-gradient(110% 55% at 0% 100%,rgba(122,86,216,0.95) 0%,transparent 62%),radial-gradient(85% 50% at 100% 62%,rgba(200,135,255,0.88) 0%,transparent 62%),radial-gradient(75% 40% at 90% 2%,rgba(55,80,255,0.75) 0%,transparent 60%),radial-gradient(70% 45% at 100% 100%,rgba(6,5,14,0.6) 0%,transparent 70%),radial-gradient(95% 75% at 85% 28%,rgba(55,80,255,.42) 0%,transparent 62%),radial-gradient(95% 60% at 22% 96%,rgba(200,135,255,.4) 0%,transparent 66%),linear-gradient(180deg,#050310 0%,#0c0726 24%,#2c1a68 48%,#5e40b8 72%,#7e58d6 100%)}
 /* 2. Magenta-pink: pink body, violet lower edge */
-.bg-pink{--bg-end:#a846cc;background:var(--grain),radial-gradient(110% 55% at 0% 100%,rgba(184,76,196,0.95) 0%,transparent 62%),radial-gradient(85% 50% at 100% 62%,rgba(255,120,210,0.88) 0%,transparent 62%),radial-gradient(75% 40% at 90% 2%,rgba(106,48,200,0.75) 0%,transparent 60%),radial-gradient(70% 45% at 100% 100%,rgba(6,5,14,0.6) 0%,transparent 70%),radial-gradient(90% 60% at 68% 52%,rgba(255,120,210,.4) 0%,transparent 62%),linear-gradient(180deg,#0a0312 0%,#1c0a32 24%,#6e2696 50%,#c050b8 76%,#a846cc 100%)}
-.bg-green{--bg-end:#46b67d;background:var(--grain),radial-gradient(110% 55% at 0% 100%,rgba(54,168,108,0.95) 0%,transparent 62%),radial-gradient(85% 50% at 100% 62%,rgba(42,184,176,0.88) 0%,transparent 62%),radial-gradient(75% 40% at 90% 2%,rgba(90,60,220,0.75) 0%,transparent 60%),radial-gradient(70% 45% at 100% 100%,rgba(6,5,14,0.6) 0%,transparent 70%),radial-gradient(90% 65% at 78% 40%,rgba(90,60,220,.3) 0%,transparent 60%),linear-gradient(180deg,#030a07 0%,#08160e 26%,#1c5e40 54%,#369a68 78%,#46b67d 100%)}
+.bg-pink{--bg-end:#a846cc;--bg-kb:#834089;background:var(--grain),radial-gradient(110% 55% at 0% 100%,rgba(184,76,196,0.95) 0%,transparent 62%),radial-gradient(85% 50% at 100% 62%,rgba(255,120,210,0.88) 0%,transparent 62%),radial-gradient(75% 40% at 90% 2%,rgba(106,48,200,0.75) 0%,transparent 60%),radial-gradient(70% 45% at 100% 100%,rgba(6,5,14,0.6) 0%,transparent 70%),radial-gradient(90% 60% at 68% 52%,rgba(255,120,210,.4) 0%,transparent 62%),linear-gradient(180deg,#0a0312 0%,#1c0a32 24%,#6e2696 50%,#c050b8 76%,#a846cc 100%)}
+.bg-green{--bg-end:#46b67d;--bg-kb:#285c54;background:var(--grain),radial-gradient(110% 55% at 0% 100%,rgba(54,168,108,0.95) 0%,transparent 62%),radial-gradient(85% 50% at 100% 62%,rgba(42,184,176,0.88) 0%,transparent 62%),radial-gradient(75% 40% at 90% 2%,rgba(90,60,220,0.75) 0%,transparent 60%),radial-gradient(70% 45% at 100% 100%,rgba(6,5,14,0.6) 0%,transparent 70%),radial-gradient(90% 65% at 78% 40%,rgba(90,60,220,.3) 0%,transparent 60%),linear-gradient(180deg,#030a07 0%,#08160e 26%,#1c5e40 54%,#369a68 78%,#46b67d 100%)}
 /* Blue-violet: property screens */
-.bg-blue{--bg-end:#5480dc;background:var(--grain),radial-gradient(110% 55% at 0% 100%,rgba(58,100,200,0.95) 0%,transparent 62%),radial-gradient(85% 50% at 100% 62%,rgba(24,150,190,0.88) 0%,transparent 62%),radial-gradient(75% 40% at 90% 2%,rgba(106,72,224,0.75) 0%,transparent 60%),radial-gradient(70% 45% at 100% 100%,rgba(6,5,14,0.6) 0%,transparent 70%),radial-gradient(90% 70% at 80% 30%,rgba(120,60,255,.36) 0%,transparent 62%),linear-gradient(180deg,#04060f 0%,#081032 26%,#1c3890 52%,#3a64c8 76%,#5480dc 100%)}
+.bg-blue{--bg-end:#5480dc;--bg-kb:#274681;background:var(--grain),radial-gradient(110% 55% at 0% 100%,rgba(58,100,200,0.95) 0%,transparent 62%),radial-gradient(85% 50% at 100% 62%,rgba(24,150,190,0.88) 0%,transparent 62%),radial-gradient(75% 40% at 90% 2%,rgba(106,72,224,0.75) 0%,transparent 60%),radial-gradient(70% 45% at 100% 100%,rgba(6,5,14,0.6) 0%,transparent 70%),radial-gradient(90% 70% at 80% 30%,rgba(120,60,255,.36) 0%,transparent 62%),linear-gradient(180deg,#04060f 0%,#081032 26%,#1c3890 52%,#3a64c8 76%,#5480dc 100%)}
 /* 5. Cyan-blue: bright cyan low-left, blue-violet upper field */
-.bg-cyan{--bg-end:#36a4cc;background:var(--grain),radial-gradient(110% 55% at 0% 100%,rgba(44,124,192,0.95) 0%,transparent 62%),radial-gradient(85% 50% at 100% 62%,rgba(40,224,220,0.88) 0%,transparent 62%),radial-gradient(75% 40% at 90% 2%,rgba(110,100,235,0.75) 0%,transparent 60%),radial-gradient(70% 45% at 100% 100%,rgba(6,5,14,0.6) 0%,transparent 70%),radial-gradient(85% 55% at 14% 94%,rgba(40,240,230,.5) 0%,transparent 60%),radial-gradient(90% 65% at 85% 50%,rgba(110,100,235,.34) 0%,transparent 62%),linear-gradient(180deg,#03050e 0%,#0a1232 28%,#22368a 54%,#2c6cb4 78%,#36a4cc 100%)}
-.bg-orange{--bg-end:#e08048;background:radial-gradient(85% 60% at 75% 55%,rgba(255,95,160,.32) 0%,transparent 62%),linear-gradient(180deg,#0c0504 0%,#1e0c06 26%,#7e3a1a 54%,#d4703a 80%,#e08048 100%)}
+.bg-cyan{--bg-end:#36a4cc;--bg-kb:#2c4f80;background:var(--grain),radial-gradient(110% 55% at 0% 100%,rgba(44,124,192,0.95) 0%,transparent 62%),radial-gradient(85% 50% at 100% 62%,rgba(40,224,220,0.88) 0%,transparent 62%),radial-gradient(75% 40% at 90% 2%,rgba(110,100,235,0.75) 0%,transparent 60%),radial-gradient(70% 45% at 100% 100%,rgba(6,5,14,0.6) 0%,transparent 70%),radial-gradient(85% 55% at 14% 94%,rgba(40,240,230,.5) 0%,transparent 60%),radial-gradient(90% 65% at 85% 50%,rgba(110,100,235,.34) 0%,transparent 62%),linear-gradient(180deg,#03050e 0%,#0a1232 28%,#22368a 54%,#2c6cb4 78%,#36a4cc 100%)}
+.bg-orange{--bg-end:#e08048;--bg-kb:#713226;background:radial-gradient(85% 60% at 75% 55%,rgba(255,95,160,.32) 0%,transparent 62%),linear-gradient(180deg,#0c0504 0%,#1e0c06 26%,#7e3a1a 54%,#d4703a 80%,#e08048 100%)}
 /* 4. Rose-pink: muted rose-red body, warm tint upper-right */
-.bg-violet{--bg-end:#d2526f;background:var(--grain),radial-gradient(110% 55% at 0% 100%,rgba(200,68,102,0.95) 0%,transparent 62%),radial-gradient(85% 50% at 100% 62%,rgba(255,138,90,0.88) 0%,transparent 62%),radial-gradient(75% 40% at 90% 2%,rgba(138,42,122,0.75) 0%,transparent 60%),radial-gradient(70% 45% at 100% 100%,rgba(6,5,14,0.6) 0%,transparent 70%),radial-gradient(85% 60% at 78% 38%,rgba(160,70,55,.3) 0%,transparent 60%),linear-gradient(180deg,#0b0406 0%,#1e080e 26%,#74223c 54%,#c44464 80%,#d2526f 100%)}
+.bg-violet{--bg-end:#d2526f;--bg-kb:#74373f;background:var(--grain),radial-gradient(110% 55% at 0% 100%,rgba(200,68,102,0.95) 0%,transparent 62%),radial-gradient(85% 50% at 100% 62%,rgba(255,138,90,0.88) 0%,transparent 62%),radial-gradient(75% 40% at 90% 2%,rgba(138,42,122,0.75) 0%,transparent 60%),radial-gradient(70% 45% at 100% 100%,rgba(6,5,14,0.6) 0%,transparent 70%),radial-gradient(85% 60% at 78% 38%,rgba(160,70,55,.3) 0%,transparent 60%),linear-gradient(180deg,#0b0406 0%,#1e080e 26%,#74223c 54%,#c44464 80%,#d2526f 100%)}
 /* 6. Teal-green: emerald, brightest at lower-right */
-.bg-teal{--bg-end:#44b87a;background:var(--grain),radial-gradient(110% 55% at 0% 100%,rgba(54,168,108,0.95) 0%,transparent 62%),radial-gradient(85% 50% at 100% 62%,rgba(42,184,176,0.88) 0%,transparent 62%),radial-gradient(75% 40% at 90% 2%,rgba(80,240,150,0.75) 0%,transparent 60%),radial-gradient(70% 45% at 100% 100%,rgba(6,5,14,0.6) 0%,transparent 70%),radial-gradient(90% 60% at 80% 88%,rgba(80,240,150,.42) 0%,transparent 64%),linear-gradient(180deg,#030a07 0%,#071510 26%,#1a5a3c 54%,#329864 80%,#44b87a 100%)}
-.bg-welcome{--bg-end:#6346bc;background:var(--grain),radial-gradient(110% 55% at 0% 100%,rgba(90,60,176,0.95) 0%,transparent 62%),radial-gradient(85% 50% at 100% 62%,rgba(60,85,255,0.88) 0%,transparent 62%),radial-gradient(75% 40% at 90% 2%,rgba(154,106,232,0.75) 0%,transparent 60%),radial-gradient(70% 45% at 100% 100%,rgba(6,5,14,0.6) 0%,transparent 70%),radial-gradient(95% 70% at 80% 35%,rgba(60,85,255,.32) 0%,transparent 62%),linear-gradient(180deg,#050310 0%,#0a0620 26%,#241555 52%,#4a3296 78%,#6346bc 100%)}
-.bg-success{--bg-end:#3cba82;background:radial-gradient(90% 60% at 75% 50%,rgba(70,190,240,.28) 0%,transparent 62%),linear-gradient(180deg,#030a08 0%,#06140f 26%,#176048 54%,#2c9e6e 80%,#3cba82 100%)}
+.bg-teal{--bg-end:#44b87a;--bg-kb:#255c4c;background:var(--grain),radial-gradient(110% 55% at 0% 100%,rgba(54,168,108,0.95) 0%,transparent 62%),radial-gradient(85% 50% at 100% 62%,rgba(42,184,176,0.88) 0%,transparent 62%),radial-gradient(75% 40% at 90% 2%,rgba(80,240,150,0.75) 0%,transparent 60%),radial-gradient(70% 45% at 100% 100%,rgba(6,5,14,0.6) 0%,transparent 70%),radial-gradient(90% 60% at 80% 88%,rgba(80,240,150,.42) 0%,transparent 64%),linear-gradient(180deg,#030a07 0%,#071510 26%,#1a5a3c 54%,#329864 80%,#44b87a 100%)}
+.bg-welcome{--bg-end:#6346bc;--bg-kb:#2f2b6d;background:var(--grain),radial-gradient(110% 55% at 0% 100%,rgba(90,60,176,0.95) 0%,transparent 62%),radial-gradient(85% 50% at 100% 62%,rgba(60,85,255,0.88) 0%,transparent 62%),radial-gradient(75% 40% at 90% 2%,rgba(154,106,232,0.75) 0%,transparent 60%),radial-gradient(70% 45% at 100% 100%,rgba(6,5,14,0.6) 0%,transparent 70%),radial-gradient(95% 70% at 80% 35%,rgba(60,85,255,.32) 0%,transparent 62%),linear-gradient(180deg,#050310 0%,#0a0620 26%,#241555 52%,#4a3296 78%,#6346bc 100%)}
+.bg-success{--bg-end:#3cba82;--bg-kb:#17544a;background:radial-gradient(90% 60% at 75% 50%,rgba(70,190,240,.28) 0%,transparent 62%),linear-gradient(180deg,#030a08 0%,#06140f 26%,#176048 54%,#2c9e6e 80%,#3cba82 100%)}
 /* 3. Coral-red: red field, orange hint left, crimson right */
-.bg-error{--bg-end:#e05a56;background:radial-gradient(80% 55% at 18% 58%,rgba(255,150,70,.32) 0%,transparent 60%),radial-gradient(80% 60% at 88% 65%,rgba(255,45,105,.36) 0%,transparent 62%),linear-gradient(180deg,#0c0305 0%,#200608 26%,#84202a 54%,#d8524e 80%,#e05a56 100%)}
-.bg-empty{--bg-end:#26265a;background:linear-gradient(180deg,#05050f 0%,#08081a 30%,#16163a 62%,#26265a 100%)}
-
-/* ФОН НЕ ПЕРЕМАЛЬОВУЄТЬСЯ ПІД КЛАВІАТУРУ. Градієнти фону — у відсотках від
-   висоти шару, а шар — це екран. Клавіатура, що СТИСКАЄ webview, міняла висоту
-   екрана, і весь фон масштабувався заново: світла пляма знизу стрибала вгору
-   (запис власника, екран «Підтвердити платіж»). Тепер розмір шару — найбільша
-   висота для поточної ширини (`--bg-h` з page.tsx), шар притиснутий до верху, а
-   стиснутий екран просто показує його верхню частину. Зерно лишається плиткою.
-   Розміри перелічено по шару: список коротший за кількість шарів ПОВТОРЮЄТЬСЯ,
-   тож «зерно + решта» одним правилом на всі класи не записати. */
-:root{--bg-size:100% max(100%, var(--bg-h, 100%))}
-.bg-purple{background-size:auto,var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size);background-repeat:repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat}
-.bg-pink{background-size:auto,var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size);background-repeat:repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat}
-.bg-green{background-size:auto,var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size);background-repeat:repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat}
-.bg-blue{background-size:auto,var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size);background-repeat:repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat}
-.bg-cyan{background-size:auto,var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size);background-repeat:repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat}
-.bg-orange{background-size:var(--bg-size),var(--bg-size);background-repeat:no-repeat,no-repeat}
-.bg-violet{background-size:auto,var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size);background-repeat:repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat}
-.bg-teal{background-size:auto,var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size);background-repeat:repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat}
-.bg-welcome{background-size:auto,var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size),var(--bg-size);background-repeat:repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat}
-.bg-success{background-size:var(--bg-size),var(--bg-size);background-repeat:no-repeat,no-repeat}
-.bg-error{background-size:var(--bg-size),var(--bg-size),var(--bg-size);background-repeat:no-repeat,no-repeat,no-repeat}
-.bg-empty{background-size:var(--bg-size);background-repeat:no-repeat}
-
+.bg-error{--bg-end:#e05a56;--bg-kb:#7b262b;background:radial-gradient(80% 55% at 18% 58%,rgba(255,150,70,.32) 0%,transparent 60%),radial-gradient(80% 60% at 88% 65%,rgba(255,45,105,.36) 0%,transparent 62%),linear-gradient(180deg,#0c0305 0%,#200608 26%,#84202a 54%,#d8524e 80%,#e05a56 100%)}
+.bg-empty{--bg-end:#26265a;--bg-kb:#0f0f29;background:linear-gradient(180deg,#05050f 0%,#08081a 30%,#16163a 62%,#26265a 100%)}
 
 /* ── GLASS ── */
 .glass{background:var(--glass-2);backdrop-filter:blur(18px) saturate(180%) brightness(1.06);-webkit-backdrop-filter:blur(18px) saturate(180%) brightness(1.06);border:none;box-shadow:var(--shadow-rim)}
@@ -440,28 +420,34 @@ body{
 .hdr-pill:active{transform:scale(.96)}
 
 /* ── BODY ── */
-/* ПІДКЛАДКА ПІД КЛАВІАТУРУ. Клавіатура iOS напівпрозора й розмиває те, що під
-   нею, а під нею — низ градієнта екрана, який СВІТЛІШАЄ донизу: клавіатура
-   ставала блакитною, а по її заокруглених кутах світилась смуга (знімок
-   власника, 12/2026). Шар рівно на висоту клавіатури і того ж кольору, що
-   нативний хром (#06050e), тож видимий фон над клавіатурою не змінюється
-   («фон не перемальовується під клавіатуру» лишається правдою). Росте
-   ВИСОТОЮ рівно `--keyboard-h`, а НЕ зсувом за нижній край: `#app-root` має `overflow:hidden`, і шар,
-   що висить під ним, дає оболонці приховану прокрутку — `scrollIntoView` тоді прокручував УСЮ оболонку
-   разом із шапкою (спіймав `orientation.spec`). Там, де клієнт клавіатуру не звітує (`--keyboard-h` = 0),
-   шару немає. */
-.kb-veil{position:absolute;left:0;right:0;bottom:0;height:var(--keyboard-h,0px);background:#06050e;pointer-events:none;
-  z-index:var(--z-scrim);transition:height var(--dur-sm) ease-out}
-/* Клієнт, що СТИСКАЄ webview (Telegram iOS 9.6): `--keyboard-h` там 0, а під заокругленими кутами
-   клавіатури видно фон Telegram, який на цей час темний (page.tsx, `KB_EDGE_BG`). Низ оболонки
-   затухає в той самий колір — інакше межа вебвʼю читалась би смугою над клавіатурою. */
-html.kb-shrunk .kb-veil{height:16px;background:linear-gradient(to bottom,rgba(6,5,14,0),#06050e)}
-.body{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-bottom:calc(80px + var(--safe-bottom) + var(--keyboard-h,0px));transition:padding-bottom var(--dur-sm) ease-out;position:relative;z-index:var(--z-above)}
+/* НИЗ ВЕБВʼЮ НАД КЛАВІАТУРОЮ. Клієнт стискає вебвʼю рівно до клавіатури, а під її заокругленими кутами (iOS 26)
+   і крізь неї саму видно вже ФОН TELEGRAM. Його колір — `--bg-kb`: колір самого екрана на цій лінії
+   (lib/viewport.ts → `paintTelegramChrome`), і останні пікселі вебвʼю сходяться в нього ж, бо градієнт ліворуч і
+   праворуч різний. Ні чорного, ні світлого там бути не може: обидва власник бачив і забракував.
+   Доти тут була чорна підкладка на висоту клавіатури — вона й виростала плитою, коли клавіатури вже немає. */
+.kb-fade{position:absolute;left:0;right:0;bottom:var(--keyboard-h,0px);height:20px;pointer-events:none;z-index:var(--z-scrim);opacity:0;
+  background:linear-gradient(to bottom,transparent,var(--kb-tint,transparent))}
+html.kb-docked .kb-fade{opacity:1}
+/* Поки людина друкує, нижній хром не потрібен: вебвʼю стискається через 0.4 с ПІСЛЯ клавіатури, і таббар
+   вистрибував би над нею посеред набору, забираючи чверть видимого. Повертається разом із повною висотою. */
+html.kb-open :is(.tabbar,.fbtn,.fplus-tip,.batchbar,.mbtn:not(.mbtn-flow)){visibility:hidden}
+/* Клавіатура закривається, а сторінка прокручена в сам відступ під неї: він зникає плавно, інакше форма падала
+   вниз одним кадром. Клас ставить `viewport.ts` ЛИШЕ в цьому випадку — в решті перехід невидимий, а коштує 25
+   перерозкладок. На ВІДКРИТТІ переходу немає навмисно: відступ зростає ПІД клавіатурою, його не видно, а поле
+   має бути куди прокрутити тієї ж миті. */
+html.kb-glide .body{transition:padding-bottom .38s var(--ease-kb)}
+/* Запас знизу екран задає ЗМІННОЮ, а не власним `padding-bottom`: доти екрани з «створити» перекривали правило
+   цілком і губили в ньому клавіатуру — короткий список не було куди прокрутити, і пошук лишався під нею. */
+.body{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-bottom:calc(var(--body-pb,80px) + var(--safe-bottom) + var(--keyboard-h,0px));position:relative;z-index:var(--z-above)}
 .body::-webkit-scrollbar{display:none}
+/* Сканер: вміст посередині, поки влазить, і прокручується, коли ні. `margin-block:auto`, а не
+   `justify-content:center`: у центрованому переповненні верх стає недосяжним. */
+.body.qr-body{display:flex;flex-direction:column;padding-bottom:var(--keyboard-h,0px)}
+.qr-col{margin-block:auto;flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:var(--g6);padding:var(--g4) var(--g8)}
 /* Floating TabBar top edge at 76px; FAB (48px at 90px from bottom = top at 138px) needs more clearance */
-.body.has-fab{padding-bottom:calc(176px + var(--safe-bottom))}
+.body.has-fab{--body-pb:176px}
 /* Screens with TabBar + mbtn above TabBar (mbtn at 92px, height 50px = top at 142px) */
-.body.has-tabbar-btn{padding-bottom:calc(164px + var(--safe-bottom))}
+.body.has-tabbar-btn{--body-pb:164px}
 
 /* ── MAIN BUTTON ── */
 /* Плаваюча пігулка, а НЕ смуга на всю ширину. Раніше .mbtn була суцільним
@@ -470,13 +456,13 @@ html.kb-shrunk .kb-veil{height:16px;background:linear-gradient(to bottom,rgba(6,
    нативну кнопку прибрано за проханням власника (нижній тулбар не подобався),
    тож причина бути суцільною смугою зникла разом із нею — і форма/матеріал
    тепер ті самі, що в плаваючих дій (.fbtn.compact): 46px, пігулка, скло.
-   Зберігається головне, чим ця кнопка відрізняється від .fbtn: вона
-   ПІДНІМАЄТЬСЯ над клавіатурою (--keyboard-h), бо стоїть на екранах вводу. */
+   Поки людина друкує, плаваючої кнопки немає взагалі (`html.kb-open` вище):
+   на формах первинна дія стоїть у потоці (`mbtn-flow`). */
 /* Центрування через margin:auto, а НЕ translate: екрани (напр. порожній стан)
    перевизначають `position` інлайном, і translate пережив би це, зсунувши
    кнопку на пів ширини за лівий край — ui-audit спіймав саме такий вихід за
    viewport (left:-34). margin:auto ж просто перестає діяти. */
-.mbtn{position:absolute;left:0;right:0;margin-inline:auto;bottom:calc(14px + var(--safe-bottom) + var(--keyboard-h,0px));
+.mbtn{position:absolute;left:0;right:0;margin-inline:auto;bottom:calc(14px + var(--safe-bottom));
   height:46px;padding:0 var(--g6);width:fit-content;max-width:calc(100% - 24px);
   border-radius:var(--r-pill);display:flex;align-items:center;justify-content:center;
   white-space:nowrap;color:var(--t1);font-size:var(--fs-foot);font-weight:var(--fw-semi);
@@ -496,7 +482,7 @@ html.kb-shrunk .kb-veil{height:16px;background:linear-gradient(to bottom,rgba(6,
   background:radial-gradient(112% 150% at 50% 46%,rgba(22,113,158,.74) 0%,rgba(22,113,158,.34) 66%,rgba(22,113,158,.16) 100%);
   border-color:rgba(42,171,238,.46);
   box-shadow:var(--shadow-glass-btn);
-  transition:bottom var(--dur-sm) ease-out,transform var(--dur-sm) var(--ease-out),filter var(--dur-xs) ease}
+  transition:transform var(--dur-sm) var(--ease-out),filter var(--dur-xs) ease}
 /* In-flow CTA: sits at the end of a form body instead of floating over it.
    Used by data-entry forms so the button never covers the focused field and
    never bounces with the keyboard. */
@@ -505,11 +491,11 @@ html.kb-shrunk .kb-veil{height:16px;background:linear-gradient(to bottom,rgba(6,
    інлайновий `width:'100%'` не давав десктопній колонці стиснути кнопку, і її
    зона дотику 44px розтягувалась на всю рамку — 1100px «пропустити». */
 .skip-btn{background:none;border:none;cursor:pointer;color:var(--t2);font-size:var(--fs-foot);padding:0 var(--g4) var(--g3);min-height:44px;width:100%;text-align:center}
-.body.has-flow-cta{padding-bottom:calc(var(--g4) + var(--safe-bottom) + var(--keyboard-h,0px))}
+.body.has-flow-cta{--body-pb:var(--g4)}
 /* Форми з ПЛАВАЮЧОЮ CTA: 14 (відступ від низу) + 46 (кнопка) + 16 (повітря).
    Без цього остання група полів лягала б під кнопку — саме це стереже
    field-obstruction.spec.ts. */
-.body.has-cta{padding-bottom:calc(76px + var(--safe-bottom) + var(--keyboard-h,0px))}
+.body.has-cta{--body-pb:76px}
 @media (hover: hover){.mbtn:hover{filter:brightness(1.08)}}
 /* ── Натиск: ОДИН рецепт на всю родину первинних дій ───────────────────────
    Було спільне значення, але різні шляхи (`.mbtn` і `.btn-glass`описували його
@@ -688,7 +674,7 @@ button.row{width:100%;font:inherit;color:inherit;text-align:left}
    повноекранні маршрути вони лягли прямо в `.body` без відступу й стояли впритул
    до країв (знімок власника, «Здати в оренду», 12/2026), поруч із `.fg`, що має
    свої 12px. Гард — `screen-gutter.spec.ts`. */
-.body > :is(.fld-row,.fold-mng,.sheet-group){margin-inline:var(--g3)}
+.body > :is(.fld-row,.fold-mng,.sheet-group,.rent-sum){margin-inline:var(--g3)}
 .fr{display:flex;align-items:center;padding:var(--g3) var(--pad-card);border-bottom:.5px solid rgba(255,255,255,.08);gap:var(--g2-5);min-height:var(--input-h)}
 /* Підказка ПІД рядком поля: попередження, що не блокує збереження (дублікат
    назви). Не `.fr`, бо це не рядок вводу — немає ні мінімальної висоти, ні
@@ -755,8 +741,9 @@ button.row{width:100%;font:inherit;color:inherit;text-align:left}
 /* Unit label — Caption 1 */
 .fr-u{font-size:var(--fs-cap1);color:var(--t2);flex-shrink:0;min-width:32px;text-align:right}
 .fr-textarea{min-height:96px;padding:var(--g3) var(--pad-card);resize:none;font-family:inherit;background:transparent;border:none;outline:none;font-size:var(--fs-call);color:var(--t1);width:100%;line-height:var(--lh-norm)}
-/* Росте з текстом (AutoTextarea), стеля — щоб каретка не пішла під клавіатуру разом із полем. */
-.auto-ta{max-height:40vh;overflow-y:auto;overscroll-behavior:contain;display:block}
+/* Росте з текстом (AutoTextarea), стеля — щоб каретка не пішла під клавіатуру разом із полем: 40% екрана, а де
+   видимого між шапкою й клавіатурою ще менше (альбом, малий телефон) — рівно стільки, скільки видно. */
+.auto-ta{max-height:max(72px,min(calc(var(--tg-vh,100vh) * .4),calc(var(--vis-h,100vh) - var(--hdr-h) - var(--safe-top) - 36px)));overflow-y:auto;overscroll-behavior:contain;display:block}
 .ta-count{padding:0 var(--pad-card) var(--g2);text-align:right;font-size:var(--fs-cap1);color:var(--t3);font-variant-numeric:tabular-nums}
 .ta-count.full{color:var(--warn-fg)}
 .fr-seg{display:flex;background:var(--glass-2);border-radius:var(--rc-out);padding:var(--rc-pad);gap:2px;width:100%;border:var(--bd)}
@@ -768,7 +755,7 @@ button.row{width:100%;font:inherit;color:inherit;text-align:left}
 .fr-seg-b:disabled{cursor:default;color:var(--t4)}
 /* ── Utility tags ── */
 .util-tags{display:flex;flex-wrap:wrap;gap:var(--g2);padding:var(--g2-5) var(--pad-card) var(--g1-5)}
-.util-tag{display:flex;align-items:center;gap:var(--g1-5);padding:7px 14px;border-radius:var(--r-pill);font-size:var(--fs-foot);font-weight:500;cursor:pointer;border:.5px solid var(--glass-2);background:var(--glass-1);color:var(--t3);transition:background var(--dur-sm) var(--ease),border-color var(--dur-sm) var(--ease),color var(--dur-sm) var(--ease);user-select:none;-webkit-tap-highlight-color:transparent}
+.util-tag{display:flex;align-items:center;gap:var(--g1-5);min-height:36px;padding:7px 14px;border-radius:var(--r-pill);font-size:var(--fs-foot);font-weight:500;cursor:pointer;border:.5px solid var(--glass-2);background:var(--glass-1);color:var(--t3);transition:background var(--dur-sm) var(--ease),border-color var(--dur-sm) var(--ease),color var(--dur-sm) var(--ease);user-select:none;-webkit-tap-highlight-color:transparent}
 .util-tag:active{transform:scale(.97)}
 .util-tag.on{background:rgba(167,139,250,.18);border-color:rgba(167,139,250,.5);color:var(--t1)}
 .hi-row{background:linear-gradient(90deg,rgba(34,158,217,.18),rgba(120,80,235,.12))}
@@ -1030,8 +1017,9 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 .obj-dot.occupied{background:var(--warn)}.obj-dot.free{background:var(--ok)}.obj-dot.for_sale{background:var(--info)}
 .obj-body .obj-t{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:var(--fs-body)}
 .obj-price{display:flex;align-items:baseline;gap:1px;white-space:nowrap;font:inherit;color:inherit;background:none;border:0;padding:0}
-/* Зона дотику 44px без зміни вигляду: падінг + такий самий відʼємний маргін. */
-button.obj-price{padding:11px var(--g1);margin:-11px calc(-1 * var(--g1));cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform var(--dur-sm) var(--ease-spr)}
+/* Зона дотику 44px без зміни вигляду: падінг + такий самий відʼємний маргін. `relative` — щоб довгий рядок
+   «поверх · площа» не забирав її низ: він іде в DOM пізніше і лягав зверху, а тап по ціні відкривав обʼєкт. */
+button.obj-price{position:relative;padding:11px var(--g1);margin:-11px calc(-1 * var(--g1));cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform var(--dur-sm) var(--ease-spr)}
 button.obj-price:active{transform:scale(.94)}
 .obj-body .obj-tot-v{color:var(--ok-fg)}
 .obj-price.u .obj-tot-v{color:var(--cyan-fg)}
@@ -1838,8 +1826,8 @@ button.notif-i{width:100%;background:none;font:inherit;color:inherit;text-align:
    потрапили в цей список замість списку нижче) — усі «мали» 44px, а фактично
    34, 38 і 36. Їм підняли РЕАЛЬНУ висоту (padding/min-height); ::after там був
    би самообманом. */
-.view-seg-b,.hdr-back{position:relative}
-.view-seg-b::after,.hdr-back::after{
+.view-seg-b,.hdr-back,.util-tag,.del-acc{position:relative}
+.view-seg-b::after,.hdr-back::after,.util-tag::after,.del-acc::after{
   content:'';position:absolute;left:0;right:0;top:50%;translate:0 -50%;
   height:44px;pointer-events:auto}
 
@@ -1908,10 +1896,9 @@ button.notif-i{width:100%;background:none;font:inherit;color:inherit;text-align:
 .fold-hd-chev{color:var(--t3);flex-shrink:0;display:flex;transition:transform .3s var(--ease-out)}
 .fold-hd-chev.open{transform:rotate(90deg)}
 
-/* Folder management modal rows.
-   min-height keeps the sheet tall so the top create-row sits well above the
-   iOS keyboard even when --keyboard-h reads 0 (Telegram webview doesn't resize). */
-.fold-mng{display:flex;flex-direction:column;gap:var(--g2);min-height:54vh}
+/* Керування папками. Мінімальна висота — від висоти ЕКРАНА, а не `vh`: той міняється разом із вебвʼю, і під
+   клавіатурою кнопка «Додати папку» стрибала б угору через 0.4 с після її появи. */
+.fold-mng{display:flex;flex-direction:column;gap:var(--g2);min-height:calc(var(--tg-vh,100vh) * .54)}
 /* Create row pinned at the top of the scroll body, set apart from the list. */
 .fold-mng-new{position:sticky;top:0;z-index:var(--z-content);display:flex;align-items:center;gap:var(--g2-5);margin:0 0 var(--g1);padding:0 0 var(--g3);border-bottom:.5px solid rgba(255,255,255,.08);background:rgba(14,11,32,.92)}
 .fold-mng-row{display:flex;align-items:center;gap:var(--g2-5);padding:var(--g2) var(--g2-5);border-radius:var(--r-md);background:var(--glass-1);border:var(--bd)}
@@ -2057,6 +2044,9 @@ button.notif-i{width:100%;background:none;font:inherit;color:inherit;text-align:
 .diag-btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--g1-5);min-height:46px;padding:0 var(--g4);background:none;border:none;font-size:var(--fs-cap2);color:var(--t3);cursor:pointer}
 .diag-btn:disabled{color:var(--t4);cursor:default}
 .legal-a{color:var(--t2);text-decoration:underline}
+/* Ті самі документи внизу профілю: окремий рядок, тож повні 44px беруться безкоштовно. */
+.foot-links{display:flex;justify-content:center;font-size:var(--fs-cap1)}
+.foot-links a{display:inline-flex;align-items:center;min-height:44px;padding:0 var(--g2);color:var(--t3);text-decoration:none}
 .feature{display:flex;align-items:center;gap:13px;padding:13px 14px;background:var(--glass-2);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);border:var(--bd);border-radius:var(--r-md)}
 .feature-ic{width:40px;height:40px;border-radius:var(--r-icon);display:flex;align-items:center;justify-content:center;font-size:var(--fs-lead);flex-shrink:0;color:#fff}
 /* Feature title — Subhead Semibold */
@@ -2661,7 +2651,6 @@ svg.ico{overflow:visible}
   :root {
     /* Десктопна рамка має свою сталу висоту, а клавіатури тут немає — фон
        лишається на висоті екрана; найбільша висота вікна різала б низ градієнта. */
-    --bg-size: 100% 100%;
     --frame-w: max(430px, min(1100px, 100vw - 80px));
     --frame-h: min(100vh - 48px, 1000px);
     --frame-r: 44px;
@@ -2729,12 +2718,13 @@ svg.ico{overflow:visible}
    показати один кадр із рамкою. Це той самий клас, що вже описаний для
    `--tg-vh` («старт застосунку осідає САМ, один раз»), і платить за нього
    лише планшет — десктоп дефолт має правильний. */
-html[data-tg-client='mobile'] { --bg-size: 100% max(100%, var(--bg-h, 100%)); }
 html[data-tg-client='mobile'] body {
   display: block;
   align-items: stretch;
   justify-content: flex-start;
-  background: #06050e;
+  /* Сторінку під екраном видно лише мить — коли вебвʼю вже виросло, а WebKit ще не домалював екран у новій
+     ділянці. Тоді це мусить бути колір екрана, а не чорне: чорне тут і читалось «плитою» за клавіатурою. */
+  background: var(--kb-tint, #06050e);
 }
 
 html[data-tg-client='mobile'] #app-root {
@@ -2987,7 +2977,7 @@ html[data-tg-client='mobile'] body::after { content: none; }
    клієнта. Його портретне правило `max(var(--tg-vh), 100svh)` специфічніше за
    будь-яке з цього блока, а `100svh` у вебвʼю Telegram на iOS протухає: після
    повороту лишався портретним (844 у вікні 390), max() брав його, і таббар з
-   «створити» опинялись під нижнім краєм — фікс повороту в page.tsx (висота з
+   «створити» опинялись під нижнім краєм — фікс повороту (lib/viewport.ts, висота з
    вікна) тоді просто не доходив до екрана. Без min-width: iPhone SE в альбомі —
    667px, тобто нижче десктопної межі 680. Страховка svh від чорних кутиків над
    клавіатурою в альбомі зникає — це свідома ціна. */
@@ -3062,7 +3052,7 @@ html[data-tg-client='mobile'] body::after { content: none; }
 
 /* У режимі вибору знизу зʼявляється фіксований бар масових дій — резервуємо під
    нього місце, інакше він накриває останні картки списку. */
-.body.has-batchbar{padding-bottom:calc(236px + var(--safe-bottom))}
+.body.has-batchbar{--body-pb:236px}
 
 /* Стрічка сортування впритул до перемикача вигляду читалась як ОБРІЗАНА, а не
    як прокручувана. Маска зі згасанням праворуч + відступ роблять намір явним. */

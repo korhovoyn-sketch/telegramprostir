@@ -105,12 +105,6 @@ export default function PropertyDetailScreen() {
   const dbType = storedType ?? fetchedDb?.type
   const dbLandlord = storedType ? (storedRow?.landlord_name ?? null) : (fetchedDb?.landlord_name ?? null)
 
-  // АВТОФОКУСА НЕМА — рішення власника (див. той самий коментар у InviteSheet).
-  // Затримка 400мс тут була правильна, але не усувала причини: фокус сам
-  // підіймає клавіатуру, а та тягне за собою пробу `kbFallback` і два
-  // паралельні transition геометрії шита. Клавіатура тепер зʼявляється лише
-  // від явного тапу користувача в поле.
-
   // Scroll to files section when opened via the card's "Файли" quick action.
   // Delay lets the screen finish its enter animation and the section render.
   useEffect(() => {

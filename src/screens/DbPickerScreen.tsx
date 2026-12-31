@@ -8,7 +8,7 @@ import Header from '@/components/ui/Header'
 import SkeletonLoader from '@/components/ui/SkeletonLoader'
 import RetryState from '@/components/ui/RetryState'
 import { GlassDbIcon, IconPlus } from '@/components/Icons'
-import { objectsWord, scrollFocusedIntoView } from '@/lib/utils'
+import { objectsWord } from '@/lib/utils'
 import { offlineGuard } from '@/lib/offline'
 import type { Database } from '@/types'
 import { tr } from '@/lib/i18n'
@@ -78,7 +78,7 @@ export default function DbPickerScreen() {
         onBack={back}
       />
 
-      <div className="body has-flow-cta" onFocusCapture={scrollFocusedIntoView}>
+      <div className="body has-flow-cta">
         <div className="fg glass-s">
           <div className="fr">
             <span className="fr-l" style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
@@ -91,7 +91,7 @@ export default function DbPickerScreen() {
               value={newName}
               maxLength={60}
               onChange={(e) => setNewName(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter') void createAndMove() }}
+              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void createAndMove() } }}
             />
           </div>
         </div>
