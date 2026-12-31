@@ -458,3 +458,44 @@ test('платіж до початку договору боргом не є', a
   await expect(page.getByText('Немає сповіщень')).toBeVisible({ timeout: 15_000 })
   await expect(page.getByText('Найближчі платежі')).toHaveCount(0)
 })
+
+test('друге завантаження посеред першого не лишає екран порожнім', async ({ page }) => {
+  // Запит екрана ще летить, а тут стартує ще один (повернення з фону; так само — відпалий
+  // realtime-канал). Доти перша відповідь викидалась як застаріла, «прочитати все» анулювало
+  // другу, і екран казав «Немає сповіщень», хоч вони є. Порядок вимушений, без снів.
+  const held: Array<() => void> = []
+  let holding = false
+  let globalDone = false
+  let patched = 0
+  await setupApp(page, { user: USER })
+  await skipCoachmarks(page)
+  await page.route('**/rest/v1/databases**', (r) => json(r, [DB]))
+  await page.route('**/rest/v1/properties**', (r) => json(r, []))
+  for (const t of ['property_folders', 'property_files', 'rent_payments', 'rent_payment_records', 'property_views', 'db_members']) {
+    await page.route(`**/rest/v1/${t}**`, (r) => json(r, []))
+  }
+  await page.route('**/rest/v1/notifications**', async (r) => {
+    const m = r.request().method()
+    if (m === 'PATCH') { patched++; return json(r, []) }
+    if (m !== 'GET') return json(r, [])
+    // Глобальний лічильник бачить ще порожню таблицю: список може прийти лише із запитів екрана.
+    if (!holding) { globalDone = true; return json(r, []) }
+    await new Promise<void>((res) => { held.push(res) })
+    return json(r, [notif(1), notif(2)])
+  })
+
+  await openApp(page)
+  await expect.poll(() => globalDone, { timeout: 15_000 }).toBe(true)
+  holding = true
+  await page.locator('.tabbar [aria-label="Сповіщення"]').click()
+  await expect.poll(() => held.length, { timeout: 15_000 }).toBeGreaterThan(0)
+  const own = held.length
+  await page.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')) })
+  await expect.poll(() => held.length, { message: 'другий запит не випущено — гард вакуумний' }).toBeGreaterThan(own)
+
+  held.slice(0, own).forEach((go) => go())
+  await expect.poll(() => patched, { timeout: 15_000 }).toBeGreaterThan(0)
+  held.slice(own).forEach((go) => go())
+  await expect(page.getByText('Перегляд обʼєкта 1')).toBeVisible()
+  await expect(badge(page)).toHaveCount(0)
+})
