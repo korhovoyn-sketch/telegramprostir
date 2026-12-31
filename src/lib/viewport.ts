@@ -137,18 +137,17 @@ export function installViewport(tg: TelegramViewport): () => void {
 
   const px = (v: number | undefined) => (typeof v === 'number' && v > 0 ? Math.round(v) : 0)
   /**
-   * Розміри — у пікселях НЕзбільшеної сторінки. Масштаб застосунок вимикає (`app/layout.tsx`), але вирішує клієнт,
-   * а під збільшенням усе «менше»: `visualViewport` — всюди, у WebKit iOS — ще й innerWidth/innerHeight. Без цього
-   * щипок двома пальцями читався як поворот, і повна висота з відкритою клавіатурою губилась назавжди.
+   * Розміри — у пікселях НЕзбільшеної сторінки. Масштаб застосунок вимикає (`app/layout.tsx`), але вирішує клієнт, а
+   * у WebKit iOS під щипком міняються й innerWidth/innerHeight: він читався як поворот, і повна висота з відкритою
+   * клавіатурою губилась. Ознака — ширина вікна не та, що в сторінки: `scale` мовчить, коли пальці зводять.
    */
   const read = (): ViewportSignals => {
     const vv = window.visualViewport
-    const zoom = vv?.scale ?? 1
-    const zoomed = zoom !== 1
+    const width = root.clientWidth
     return {
-      width: zoomed ? root.clientWidth : window.innerWidth,
-      layoutH: zoomed ? root.clientHeight : window.innerHeight,
-      visualH: Math.round((vv?.height ?? window.innerHeight) * zoom),
+      width,
+      layoutH: window.innerWidth === width ? window.innerHeight : root.clientHeight,
+      visualH: Math.round((vv?.height ?? window.innerHeight) * (vv?.scale ?? 1)),
       tgH: px(tg.viewportHeight),
       tgStableH: px(tg.viewportStableHeight),
       typing: raisesKeyboard(document.activeElement),
@@ -227,9 +226,7 @@ export function installViewport(tg: TelegramViewport): () => void {
       root.classList.toggle('kb-glide', standsInGap(prev.coverH))
       clearTimeout(leaveTimer)
       leaveTimer = window.setTimeout(() => { gone(); paintTelegramChrome() }, LEAVE_MS)
-      // Звіт про повну висоту так і не прийшов — далі віримо самому вікну.
-      clearTimeout(settleTimer)
-      settleTimer = window.setTimeout(() => { if (!raisesKeyboard(document.activeElement)) { model.settle(); sync() } }, SETTLE_MS)
+      settleLater()
     } else if (opened) {
       clearTimeout(leaveTimer)
       clearTimeout(settleTimer)
@@ -243,6 +240,20 @@ export function installViewport(tg: TelegramViewport): () => void {
     root.classList.toggle('kb-docked', next.docked)
     if (opened) paintTelegramChrome()
     if (next.open && (!prev.open || next.visibleH !== prev.visibleH)) reveal()
+  }
+
+  /**
+   * Звіт про повну висоту так і не прийшов — далі віримо самому вікну. Стиснутому — не одразу: коли клавіатуру
+   * змінює календар, головний потік iOS стоїть, і вікно запізнюється на секунди, а пів екрана тим часом зникало.
+   */
+  function settleLater(tries = 8) {
+    clearTimeout(settleTimer)
+    settleTimer = window.setTimeout(() => {
+      if (raisesKeyboard(document.activeElement)) return
+      if (tries > 0 && model.squeezed(read())) { settleLater(tries - 1); return }
+      model.settle()
+      sync()
+    }, SETTLE_MS)
   }
 
   function sync() { apply(model.resolve(read())) }

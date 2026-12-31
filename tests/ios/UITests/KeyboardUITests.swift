@@ -165,6 +165,30 @@ final class KeyboardUITests: XCTestCase {
         tapOutside(); pause(1.8)
     }
 
+    /// Натиснули саму дію, не ховаючи клавіатури: поле зникає разом з екраном, а `focusout` WebKit на це не шле.
+    func testSubmit() {
+        open("БЦ Рубін|Офіс 102|Здати в оренду", until: "Орендар")
+        tap(field("Орендар")); pause(1.6)
+        app.typeText("Про"); pause(0.8)
+        let b = web.buttons["Здати в оренду"].firstMatch
+        print("Test Case кнопка: \(b.exists) \(b.frame)")
+        tap(bring(b)); pause(3.5)
+        print("Test Case клавіатур після дії: \(app.keyboards.count)")
+    }
+
+    /// Повернули телефон посеред набору — і назад; удруге сховали клавіатуру вже в альбомі.
+    func testRotate() {
+        open("БЦ Рубін|Офіс 102|Здати в оренду", until: "Орендар")
+        tap(field("Орендар")); pause(1.6)
+        app.typeText("Про"); pause(0.8)
+        XCUIDevice.shared.orientation = .landscapeRight; pause(2.8)
+        XCUIDevice.shared.orientation = .portrait; pause(2.8)
+        tap(bring("Орендна ставка")); pause(1.6)
+        XCUIDevice.shared.orientation = .landscapeRight; pause(2.8)
+        tapOutside(); pause(1.8)
+        XCUIDevice.shared.orientation = .portrait; pause(2.2)
+    }
+
     /// Вийшли посеред набору — глянути номер у чаті — і повернулись: клавіатура й екран мусять стояти, як стояли.
     func testAway() {
         open("БЦ Рубін|Офіс 102|Здати в оренду", until: "Орендар")

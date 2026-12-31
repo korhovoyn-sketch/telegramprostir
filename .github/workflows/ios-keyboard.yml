@@ -62,13 +62,11 @@ jobs:
           - { runner: macos-26, xcode: '26.5', os: '26.5', device: 'iPhone 17e', web: out-head, set: набір, tests: 'testSwitch:lite testRent testEdit testEnter testSearch testCycle testEdit:busy' }
           - { runner: macos-26, xcode: '26.5', os: '26.5', device: 'iPhone 17 Pro Max', web: out-head, set: набір, tests: 'testRent testEdit testSearch testEdit:busy' }
           - { runner: macos-15, xcode: '16.4', os: '18.6', device: 'iPhone SE (3rd generation)', web: out-head, set: набір, tests: 'testSwitch:lite testRent testEdit testEnter testSearch testCycle testEdit:busy' }
-          # Те, що трапляється ПОСЕРЕД набору: щипок двома пальцями, календар, вихід з Telegram і повернення.
-          - { runner: xcode-27, xcode: '27.2', os: '27.2', device: 'iPhone 17e', web: out-head, set: пригоди, tests: 'testPinch testPinch:zoomable testDates testAway' }
-          - { runner: macos-26, xcode: '26.5', os: '26.5', device: 'iPhone 17e', web: out-head, set: пригоди, tests: 'testPinch testPinch:zoomable testDates testAway' }
-          - { runner: macos-15, xcode: '16.4', os: '18.6', device: 'iPhone SE (3rd generation)', web: out-head, set: пригоди, tests: 'testPinch testPinch:zoomable testDates testAway' }
-          # ТИМЧАСОВО: код, що зараз у проді, — ті самі пригоди до виправлення.
-          - { runner: xcode-27, xcode: '27.2', os: '27.2', device: 'iPhone 17e', web: out-main, set: пригоди, tests: 'testPinch testDates testAway' }
-          - { runner: macos-26, xcode: '26.5', os: '26.5', device: 'iPhone 17e', web: out-main, set: пригоди, tests: 'testPinch testDates testAway' }
+          # Те, що трапляється ПОСЕРЕД набору: щипок двома пальцями, вихід з Telegram, дія без сховання клавіатури, поворот,
+          # календар. Він останній: у симуляторі iOS 27.2 XCUITest на ньому висне до межі сценарію, журнал при цьому є.
+          - { runner: xcode-27, xcode: '27.2', os: '27.2', device: 'iPhone 17e', web: out-head, set: пригоди, tests: 'testPinch testPinch:zoomable testAway testSubmit testRotate testDates' }
+          - { runner: macos-26, xcode: '26.5', os: '26.5', device: 'iPhone 17e', web: out-head, set: пригоди, tests: 'testPinch testPinch:zoomable testAway testSubmit testRotate testDates' }
+          - { runner: macos-15, xcode: '16.4', os: '18.6', device: 'iPhone SE (3rd generation)', web: out-head, set: пригоди, tests: 'testPinch testPinch:zoomable testAway testSubmit testRotate testDates' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

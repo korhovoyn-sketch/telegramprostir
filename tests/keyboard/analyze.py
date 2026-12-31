@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Розбір одного сценарію установки (tests/ios, tests/android): що бачила людина і що робив код.
 
-    python3 tests/keyboard/analyze.py <тека>/<сценарій>.log [--events] [--strip T0 T1 out.png]
+    python3 tests/keyboard/analyze.py <тека>/<сценарій>.log [--events] [--heights] [--strip T0 T1 out.png]
+
+`--heights` — як мінялись висота екрана, відступ, вікно й масштаб: поворот і календар видно лише так.
 
 Міряє рівно ті дефекти, які власник бачив на пристрої, — на старому й новому коді однаково:
   ПІДКЛАДКА  наш `--keyboard-h` > 0, коли клавіатура вже йде або пішла (чорна плита знизу);
@@ -90,6 +92,17 @@ def main():
     if '--events' in sys.argv:
         for t, k, s in events:
             if t >= t0: print(f'{(t - t0) / 1000:8.3f}  {k:12s} {s[:150]}')
+
+    if '--heights' in sys.argv:
+        last = None
+        seq = [(j['t'], None, j) for j in js] + [(t, f'клавіатура {s}', None) for t, k, s in events if k == 'KB' and s.startswith('willChange')] \
+            + [(t, f'{k}: {s}', None) for t, k, s in events if k in ('врізи', 'видимість', 'CRASH', 'JSERROR')]
+        for t, text, j in sorted(seq, key=lambda x: x[0]):
+            if text: print(f'{(t - t0) / 1000:8.3f}  {text[:90]}'); continue
+            zoom = j['vv'][3] if j.get('vv') else 1
+            cur = (j['tgvh'], j['kbh'], j['ih'], (j.get('act') or ['—'])[0], round(zoom, 1), round((j.get('root') or [0])[0] / 10))
+            if cur != last: print(f"{(t - t0) / 1000:8.3f}  екран {cur[0]:6s} під клавіатурою {cur[1]:6s} вікно {cur[2]:4d}  зсув {(j.get('root') or [0])[0]:6.1f}  ×{zoom:.2f}  {cur[3]}")
+            last = cur
 
     print('\n— ПІДКЛАДКА: --keyboard-h > 0 без клавіатури')
     r = runs([(j['t'], px(j['kbh']) if px(j['kbh']) > 2 and kb_at(j['t']) == 0 else None) for j in js if j['t'] >= t0])

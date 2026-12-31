@@ -257,18 +257,44 @@ test('сторінку збільшили двома пальцями: ні ви
   // Поле у фокусі, а звіту Telegram ще немає: менший visualViewport — це масштаб, а не клавіатура.
   await page.getByLabel('Орендар').focus()
   expect(await seen(), 'масштаб читається як клавіатура').toEqual(closed)
+  await kb.pinch(0.89)
+  expect(await seen(), 'пальці зводять: вікно на мить більше за себе').toEqual(closed)
   await kb.pinch(1)
 
   await kb.open(KB_IOS27.text)
   const open = { shell: kb.full, cover: KB_IOS27.text, open: true, docked: true, vh: `${kb.full}px` }
   expect(await seen()).toEqual(open)
-  await kb.pinch(1.1)
-  expect(await seen(), 'щипок посеред набору змінив екран').toEqual(open)
+  // 1.003 — найперший кадр щипка: вікно вже 374 із 375.
+  for (const k of [1.003, 1.1]) {
+    await kb.pinch(k)
+    expect(await seen(), `щипок посеред набору змінив екран (×${k})`).toEqual(open)
+  }
+  await kb.pinch(0.89)
+  expect(await seen(), 'пальці зводять посеред набору').toEqual(open)
   await kb.pinch(1)
   expect(await seen(), 'після щипка повна висота не повернулась').toEqual(open)
   await kb.close()
   await kb.settled()
   expect(await seen()).toEqual(closed)
+})
+
+// Доти через 0.9 с після закриття код викидав навіть звіт, що вже прийшов, і вірив вікну — ще стиснутому.
+test('клавіатуру змінив календар, а вебвʼю забарилось: екран не стискається до половини', async ({ page }) => {
+  const kb = await at(page, 'rent-property')
+  await page.getByLabel('Орендар').click()
+  await kb.open(KB_IOS27.text)
+  expect(await keyboardState(page)).toMatchObject({ shell: kb.full, cover: KB_IOS27.text, open: true })
+  await page.getByLabel('Договір від').focus()
+  const full = { shell: kb.full, cover: 0, open: false }
+  await page.waitForTimeout(1300)
+  expect(await keyboardState(page), 'ні звіту, ні вікна — а екран уже стиснуто').toMatchObject(full)
+  await kb.stall()
+  await page.waitForTimeout(1300)
+  expect(await keyboardState(page), 'звіт є, вікно ще стиснуте').toMatchObject(full)
+  expect(await page.evaluate(() => window.innerHeight), 'вікно вже виросло — тест нічого не перевіряє').toBe(kb.full - KB_IOS27.text)
+  await kb.grow()
+  await page.waitForTimeout(1300)
+  expect(await keyboardState(page)).toMatchObject(full)
 })
 
 test('поки людина друкує, нижнього хрому немає — і він повертається разом із висотою', async ({ page }) => {

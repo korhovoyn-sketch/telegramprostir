@@ -158,9 +158,9 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   /* Рух самої клавіатури iOS 26 (пружина UIKit: маса 1, жорсткість 555, згасання 47) — щоб відступ під
      вмістом зникав разом із нею, а не поруч. */
   --ease-kb:cubic-bezier(.38,.7,.125,1);
-  /* Врізи: env() — базове джерело, --tg-safe-* приходить від Telegram (у його
-     iOS-webview env() не наповнюється, тому Bot API 8.0 і додав власні
-     safeAreaInset/contentSafeAreaInset). max() бере те, що більше, тож там, де
+  /* Врізи: env() — базове джерело (на iOS — лише з viewport-fit=cover, app/layout.tsx),
+     --tg-safe-* приходить від Telegram і враховує ще й його власні контроли
+     (safeAreaInset/contentSafeAreaInset, Bot API 8.0). max() бере те, що більше, тож там, де
      env() працює, поведінка не змінюється. Фолбек 0px, а НЕ 0: у calc() до
      довжини не можна додати безрозмірний нуль — уся декларація стала б
      невалідною. */

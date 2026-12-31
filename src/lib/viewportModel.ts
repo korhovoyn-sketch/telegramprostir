@@ -76,10 +76,15 @@ export class ViewportModel {
 
   /**
    * Клавіатура мала закритись, а нового звіту так і немає — далі віримо самому вікну. Інакше оболонка
-   * чекала б на звіт, якого не буде.
+   * чекала б на звіт, якого не буде. Звіт, що вже прийшов без поля у фокусі, лишається: він новіший за вікно.
    */
   settle(): void {
-    this.reportW = 0
+    if (this.reportTyping) this.reportW = 0
+  }
+
+  /** Вебвʼю ще стиснуте під клавіатуру, якої вже немає: клієнт забарився, і повірити вікну — показати пів екрана. */
+  squeezed(s: ViewportSignals): boolean {
+    return this.fullH - s.layoutH > KB_MIN
   }
 
   resolve(s: ViewportSignals): ViewportView {
