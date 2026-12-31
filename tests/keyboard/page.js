@@ -6,6 +6,8 @@
  *                                                 Справжні тапи лишаються для полів і клавіатури.
  *   ?kbopts=lite                                  без блюру й анімацій: на раннері без GPU сторінка інакше
  *                                                 відповідає за 300 мс замість 20 і ховає дефекти порядку подій
+ *   ?kbopts=nodoc | notransform | nohold          вимкнути одну з трьох умов, за яких WebKit тримає намальованим
+ *                                                 те, що під клавіатурою (globals.css), — чи кожна справді потрібна
  *
  * Пише: `ev` — стрічка подій (фокус, вікно, visualViewport, звіт Telegram, наші змінні) і знімок стану кадру.
  */
@@ -54,11 +56,18 @@
         p.receiveEvent = function (n, d) { if (n === 'viewport_changed') push('tg.viewport', d && d.height); return o.apply(this, arguments) }
       })
     }, 100)
-    if (opts.indexOf('lite') >= 0) {
-      var s = document.createElement('style')
-      s.textContent = '*,*::before,*::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important}'
-      document.head.appendChild(s)
+    var OPT = {
+      lite: '*,*::before,*::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important}',
+      nodoc: 'html body{min-height:100vh!important}',
+      notransform: '#app-root#app-root{transform:none!important}',
+      nohold: '#app-root#app-root{animation:none!important}',
     }
+    opts.forEach(function (o) {
+      if (!OPT[o]) return
+      var s = document.createElement('style')
+      s.textContent = OPT[o]
+      document.head.appendChild(s)
+    })
     setTimeout(walk, 300)
   })
 

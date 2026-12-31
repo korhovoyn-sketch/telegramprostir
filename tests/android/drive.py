@@ -87,14 +87,22 @@ def report(step, problems):
 
 
 def start(nav, first):
-    adb('shell', 'am', 'start', '-W', '-n', 'app.prostir.kb/.Main', '--es', 'nav', quote('|'.join(nav), safe=''), '--es', 'opts', 'lite')
-    for _ in range(300):
-        if T.field(first): break
-        time.sleep(0.3)
-    else:
-        print(f'::error::{SCENARIO}: екран не відкрився ({first}); поля: {[f[0] for f in T.fields][:12]}')
-        sys.exit(1)
-    settle(2.5)
+    """Відкрити екран. Не відкрився — причина (журнал падінь) і одна повторна спроба: емулятор на раннері теж падає."""
+    for attempt in (1, 2):
+        T.fields = []
+        adb('shell', 'am', 'force-stop', 'app.prostir.kb')
+        adb('logcat', '-b', 'crash', '-c')
+        adb('shell', 'am', 'start', '-W', '-n', 'app.prostir.kb/.Main', '--es', 'nav', quote('|'.join(nav), safe=''), '--es', 'opts', 'lite')
+        for _ in range(150):
+            if T.field(first):
+                settle(2.5)
+                return
+            time.sleep(0.3)
+        top = re.search(r'topResumedActivity.*', adb('shell', 'dumpsys', 'activity', 'activities'))
+        print(f'::warning::{SCENARIO}: екран не відкрився, спроба {attempt} ({first}); на екрані: {top[0][:120] if top else "?"}')
+        print(adb('logcat', '-b', 'crash', '-d')[-3000:])
+    print(f'::error::{SCENARIO}: екран не відкрився двічі')
+    sys.exit(1)
 
 
 def tap(name):
@@ -110,7 +118,9 @@ def tap_at(x, y):
 
 
 def swipe(y1, y2, ms=350):
-    x = 200 * T.density
+    # Поле екрана ліворуч від карток: під навантаженням емулятор інколи бере початок свайпу за тап, і
+    # посеред форми він відкривав би клавіатуру не тому полю.
+    x = 6 * T.density
     adb('shell', 'input', 'swipe', *[str(round(v)) for v in (x, (T.frame[0] + y1) * T.density, x, (T.frame[0] + y2) * T.density, ms)])
     settle(1.2)
 

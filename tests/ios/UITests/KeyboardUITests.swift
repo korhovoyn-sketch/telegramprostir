@@ -98,6 +98,17 @@ final class KeyboardUITests: XCTestCase {
         tapOutside(); pause(1.4)
     }
 
+    /// Екран зі списком, таббаром і «створити»: пошук вище середини, під ним — хром, якого під час набору немає.
+    func testSearch() {
+        open("БЦ Рубін", until: "Пошук обʼєкта...")
+        tap(field("Пошук обʼєкта...")); pause(1.8)
+        app.typeText("102"); pause(1.0)
+        tapOutside(); pause(1.8)
+        tap(field("Пошук обʼєкта...")); pause(1.6)
+        app.typeText("\n"); pause(1.8)
+        XCTAssertEqual(app.keyboards.count, 0, "клавіша вводу не закрила клавіатуру")
+    }
+
     /// Клавіша вводу закриває літерну клавіатуру й підписана «Готово» (`enterkeyhint`).
     func testEnter() {
         open("БЦ Рубін|Офіс 102|@Редагувати обʼєкт", until: "Назва обʼєкта")
