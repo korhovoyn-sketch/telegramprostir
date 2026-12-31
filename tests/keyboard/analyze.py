@@ -17,7 +17,7 @@
   ПОРОЖНЄ    найвища смуга ОДНОГО кольору на всю ширину: рушій ще не домалював екран. Окремо від чорного,
              бо підфарбована сторінка перетворює чорну діру на синю — міра «чорного» її вже не бачить.
 """
-import json, os, re, subprocess, sys
+import bisect, json, math, os, re, subprocess, sys
 
 BITS = 20
 
@@ -66,6 +66,19 @@ def runs(flags):
         elif cur is not None: out.append(cur); cur = None
     if cur: out.append(cur)
     return out
+
+def in_order(frames):
+    """Кадр без нашого годинника (домашній екран, перехід між застосунками) дає випадковий час. Час справжніх не спадає —
+    лишаємо найдовший такий ряд: відкинути «менший за попередній» не можна, один випадковий кадр зʼїв би секунди після себе."""
+    tops, idx, prev = [], [], [None] * len(frames)
+    for i, f in enumerate(frames):
+        k = bisect.bisect_right(tops, f[0])
+        prev[i] = idx[k - 1] if k else None
+        if k == len(tops): tops.append(f[0]); idx.append(i)
+        else: tops[k], idx[k] = f[0], i
+    out, i = [], idx[-1] if idx else None
+    while i is not None: out.append(frames[i]); i = prev[i]
+    return out[::-1]
 
 def main():
     path = sys.argv[1]
@@ -178,14 +191,15 @@ def main():
     m = re.search(r'екран ([\d.]+)x([\d.]+) top=([\d.]+)', info)
     W, H, top = (float(m[1]), float(m[2]), float(m[3])) if m else (390, 844, 125)
     frames = []
-    base = int(rows[0][0] / 8) >> BITS
+    # У кадрі лише 20 молодших бітів часу, тож він «перекручується» кожні 2.3 год — буває й посеред сценарію.
+    lo, hi, lap = rows[0][0] - 2000, rows[-1][0] + 2000, (1 << BITS) * 8.0
     for f in sorted(x for x in os.listdir(d) if x.endswith('.png')):
         im = np.asarray(Image.open(os.path.join(d, f)).convert('RGB')).astype(int)
         sc = im.shape[1] / W
         y = int((top - 12) * sc); w = (W - 40) / BITS
         v = 0
         for i in range(BITS): v = (v << 1) | int(im[y, int((20 + (i + .5) * w) * sc)].mean() > 128)
-        ms = ((base << BITS) | v) * 8.0
+        ms = v * 8.0 + lap * math.ceil((lo - v * 8.0) / lap)
         a = im[int(top * sc) + 2:, 4:-4:6]
         def tallest(flags):
             best, s = 0, None
@@ -196,9 +210,8 @@ def main():
         dark = (a.max(axis=2) <= 24).mean(axis=1) > 0.985
         # Рядок вмісту однаковим не буває: картка й поле екрана різного кольору. Допуск 7 — шум H.264.
         flat = (a.max(axis=1) - a.min(axis=1)).max(axis=1) <= 7
-        # Кадр без нашого годинника (домашній екран, перехід між застосунками) дає випадковий час — не наш кадр.
-        if not rows[0][0] - 2000 <= ms <= rows[-1][0] + 2000 or frames and ms < frames[-1][0]: continue
-        frames.append((ms, tallest(dark), f, tallest(flat)))
+        if ms <= hi: frames.append((ms, tallest(dark), f, tallest(flat)))
+    frames = in_order(frames)
     json.dump({'t0': t0, 'frames': frames, 'top': top, 'W': W, 'H': H}, open(os.path.join(d, 'index.json'), 'w'))
     print('— ЧОРНЕ: смуга в кадрах відео (≥ 24px)')
     r = runs([(fr[0], fr[1] if fr[1] >= 24 else None) for fr in frames if fr[0] >= t0])

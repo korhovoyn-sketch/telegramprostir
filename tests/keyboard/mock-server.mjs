@@ -39,12 +39,14 @@ const prop = (n, over = {}) => ({
   photos: [], property_photos: [], property_views: [], ...over,
 })
 const PROPS = [prop(1), prop(2, { rent_rate: 18, utilities_rate: 2.5 }), prop(3, { status: 'occupied', tenant_name: 'ФОП Плотко', rent_rate: 12 })]
-const TABLES = {
+const fresh = () => structuredClone({
   users: [OWNER],
   databases: [{ ...DB, properties: PROPS.map(({ status, rent_rate, area_useful, area_total, area_basis, rent_type }) =>
     ({ status, rent_rate, area_useful, area_total, area_basis, rent_type })) }],
   properties: PROPS,
-}
+})
+/** Кожне відкриття застосунку починає з чистих даних: інакше зданий у сценарії обʼєкт лишився б зданим для наступного. */
+let TABLES = fresh()
 
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url')
 const nowS = () => Math.floor(Date.now() / 1000)
@@ -101,6 +103,7 @@ function file(res, url) {
   const hit = tries.find((f) => existsSync(f) && statSync(f).isFile())
   if (!hit) { res.writeHead(404); return res.end('not found') }
   res.writeHead(200, { 'content-type': MIME[extname(hit)] ?? 'application/octet-stream', 'cache-control': 'no-store' })
+  if (extname(hit) === '.html') TABLES = fresh()
   // Функція, а не рядок: `$&` у коді page.js інакше підставився б як шаблон заміни.
   res.end(extname(hit) === '.html' ? readFileSync(hit, 'utf8').replace(/<head[^>]*>/, (m) => m + PAGE) : readFileSync(hit))
 }
