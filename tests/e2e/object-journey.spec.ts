@@ -90,7 +90,7 @@ test('зайнятий офіс: КОЖНЕ поле форми лягає в з
   // 120 × 18 = 2 160 оренди; 120 × 2.5 = 300 експлуатаційних; разом 2 460.
   await expect(page.locator('.ps-price')).toHaveText(new RegExp(`\\$2${N}460`), { timeout: 5_000 })
   await expect(card).toContainText(new RegExp(`\\$2${N}160`))
-  await expect(card).toContainText('+$300')
+  await expect(card).toContainText('Експлуатаційні$300')
   await expect(card).toContainText('100 м²')
   await expect(card).toContainText('120 м²')
   await expect(card).toContainText('ТОВ «Орендар»')
@@ -199,6 +199,9 @@ test('опис: абзаци й довге посилання доходять �
   await page.locator('.obj-card', { hasText: 'Офіс 888' }).locator('.obj-t').click()
   const d = page.locator('.descr-t')
   await expect(d).toBeVisible({ timeout: 15_000 })
+  // Екран вʼїжджає збоку (`navRight`): замір посеред переходу бачить його на кілька пікселів правіше.
+  await page.waitForFunction(() => document.querySelector('.nav-wrap')!.getAnimations({ subtree: true })
+    .every((a) => a.playState !== 'running' || a.effect!.getComputedTiming().iterations === Infinity))
   const m = await d.evaluate((el) => ({
     ws: getComputedStyle(el).whiteSpace,
     lines: Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)),

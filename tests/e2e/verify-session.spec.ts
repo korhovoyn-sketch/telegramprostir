@@ -153,6 +153,8 @@ test('drive-through: home → objects → compact → action sheet → form → 
   await expect(cta).toHaveCount(1)
   await cta.scrollIntoViewIfNeeded()
   await page.screenshot({ path: testInfo.outputPath('05-form-inflow-cta.png') })
+  // Шапка ховається на гортанні вниз — людина спершу тягне вгору.
+  await page.locator('.scr .hdr + .body').evaluate((el) => { el.scrollTop = 0 })
   await page.getByText('База', { exact: true }).click() // header back
 
   // ── 6. ShareSheet via Аналітика і поширення ────────────────────────────────
