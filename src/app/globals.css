@@ -396,6 +396,12 @@ body{
 .hdr{pointer-events:none}
 .hdr > :not(.hdr-t):not(.hdr-sp){pointer-events:auto}
 .hdr + .body{margin-top:calc(-1 * (var(--hdr-h) + var(--safe-top)));padding-top:calc(var(--hdr-h) + var(--safe-top));scroll-padding-top:calc(var(--hdr-h) + var(--safe-top) + var(--g2))}
+/* Гортаєш униз — шапка зʼїжджає за верх, потягнув угору — повертається (рішення власника 12/2026; стан ставить
+   `lib/scrollHide.ts`). Вміст і так заходить під неї, тож нічого не перерозкладається. У режимах вибору й порядку
+   лишається: «Готово»/«Скасувати» — єдиний вихід із них. */
+.hdr{transition:transform var(--dur-lg) var(--ease-out),opacity var(--dur-md) var(--ease-out)}
+.hdr[data-off]:not(:has(.hdr-pill)){transform:translateY(-100%);opacity:0;transition-timing-function:var(--ease-soft)}
+.hdr[data-off]:not(:has(.hdr-pill)) > *{pointer-events:none}
 .hdr-back{display:flex;align-items:center;gap:var(--g1);padding:7px var(--g3) 7px var(--g2-5);color:var(--t1);font-size:var(--fs-note);font-weight:500;background:none;border:none;cursor:pointer;transition:transform var(--dur-xs),filter var(--dur-sm),opacity .15s}
 .hdr-back:active{transform:scale(.92)}
 /* Header title — Subhead Semibold (Apple navigation bar title tier) */

@@ -55,6 +55,10 @@ for (const group of ALL_GROUPS) {
     for (const step of group.screens) {
       await step.go(page)
       await page.waitForTimeout(350)
+      // Крок обходу міг прокрутити вниз — шапка тоді схована (`header-autohide.spec.ts`). Угорі вона мусить бути.
+      await page.evaluate(() => { const b = document.querySelector('.scr .hdr + .body'); if (b) b.scrollTop = 0 })
+      await expect(page.locator('.scr .hdr[data-off]')).toHaveCount(0)
+      await page.waitForTimeout(450)
       const st = await headerState(page)
       if (!st) continue
       if (st.scrim) problems.push(`${step.label}: шапка має затемнення/лінію`)
