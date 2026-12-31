@@ -103,7 +103,7 @@ export function initErrorReporting(): void {
           sendDefaultPii: false,
           maxBreadcrumbs: 0,
           tracesSampleRate: 0,
-          // Глобальні `error`/`unhandledrejection` ловить `layout.tsx` і шле
+          // Глобальні `error`/`unhandledrejection` ловить `AppFrame` і шле
           // сюди ж — дві підписки дали б кожен збій двічі. Сесії (release
           // health) і крихти не потрібні й лише розширюють те, що йде назовні.
           integrations: (defaults) => defaults.filter((i) =>

@@ -48,8 +48,9 @@ final class KeyboardUITests: XCTestCase {
 
     /// Прокрутити пальцем, доки поле не стане у видимій частині: на малому екрані воно під клавіатурою, і тап
     /// за координатами влучив би в клавішу, а не в поле (так на iPhone SE зміна клавіатур не перевірялась узагалі).
-    private func bring(_ label: String) -> XCUIElement {
-        let e = field(label)
+    private func bring(_ label: String) -> XCUIElement { bring(field(label)) }
+
+    private func bring(_ e: XCUIElement) -> XCUIElement {
         for _ in 0..<8 {
             let top = web.frame.minY + 60
             let bottom = app.keyboards.count > 0 ? app.keyboards.firstMatch.frame.minY : app.frame.height
@@ -59,6 +60,11 @@ final class KeyboardUITests: XCTestCase {
             drag(fromY: mid + half, toY: mid - half); pause(0.7)
         }
         return e
+    }
+
+    /// `<input type="date">`: у дереві доступності він не текстове поле, а роль у різних iOS різна.
+    private func dateField(_ label: String) -> XCUIElement {
+        web.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", label)).firstMatch
     }
 
     /// Поле екрана ліворуч від карток: тут не буває нічого, крім порожнього місця.
@@ -127,6 +133,75 @@ final class KeyboardUITests: XCTestCase {
             tap(bring(i % 2 == 0 ? "Назва обʼєкта" : "Корисна площа, м²")); pause(1.6)
             tapOutside(); pause(1.6)
         }
+    }
+
+    private func pinch(_ scale: CGFloat) { web.pinch(withScale: scale, velocity: scale > 1 ? 1.5 : -1.5); pause(1.2) }
+
+    /// Випадковий щипок двома пальцями — до набору й посеред нього. Масштабу в застосунку немає, тож не мусить
+    /// змінитись нічого. `testPinch:zoomable` — та сама пригода в клієнта, який на заборону не зважає.
+    func testPinch() {
+        open("БЦ Рубін|Офіс 102|Здати в оренду", until: "Орендар")
+        pinch(1.6); pinch(0.3)
+        tap(field("Орендар")); pause(1.6)
+        app.typeText("Про"); pause(0.6)
+        pinch(1.3); pinch(0.3)
+        tap(bring("Орендна ставка")); pause(1.4)
+        tapOutside(); pause(1.8)
+    }
+
+    /// Текст → дата → текст: календар — не клавіатура, а перехід між ними робить кожен, хто здає в оренду.
+    func testDates() {
+        open("БЦ Рубін|Офіс 102|Здати в оренду", until: "Орендар")
+        tap(field("Орендар")); pause(1.6)
+        app.typeText("Про"); pause(0.6)
+        print("Test Case дата: тип \(dateField("Договір від").elementType.rawValue) \(dateField("Договір від").frame)")
+        tap(bring(dateField("Договір від"))); pause(2.4)
+        tapOutside(); pause(1.4)                          // перший тап повз — закриває календар
+        tap(bring("Орендна ставка")); pause(1.6)
+        type("8"); pause(0.6)
+        tap(bring(dateField("Договір до"))); pause(2.4)
+        tapOutside(); pause(1.4)
+        tap(bring("Орендар")); pause(1.6)
+        tapOutside(); pause(1.8)
+    }
+
+    /// Натиснули саму дію, не ховаючи клавіатури: поле зникає разом з екраном, а `focusout` WebKit на це не шле.
+    func testSubmit() {
+        open("БЦ Рубін|Офіс 102|Здати в оренду", until: "Орендар")
+        tap(field("Орендар")); pause(1.6)
+        app.typeText("Про"); pause(0.8)
+        let b = web.buttons["Здати в оренду"].firstMatch
+        print("Test Case кнопка: \(b.exists) \(b.frame)")
+        tap(bring(b)); pause(3.5)
+        print("Test Case клавіатур після дії: \(app.keyboards.count)")
+    }
+
+    /// Повернули телефон посеред набору — і назад; удруге сховали клавіатуру вже в альбомі.
+    func testRotate() {
+        open("БЦ Рубін|Офіс 102|Здати в оренду", until: "Орендар")
+        tap(field("Орендар")); pause(1.6)
+        app.typeText("Про"); pause(0.8)
+        XCUIDevice.shared.orientation = .landscapeRight; pause(2.8)
+        XCUIDevice.shared.orientation = .portrait; pause(2.8)
+        tap(bring("Орендна ставка")); pause(1.6)
+        XCUIDevice.shared.orientation = .landscapeRight; pause(2.8)
+        tapOutside(); pause(1.8)
+        XCUIDevice.shared.orientation = .portrait; pause(2.2)
+    }
+
+    /// Вийшли посеред набору — глянути номер у чаті — і повернулись: клавіатура й екран мусять стояти, як стояли.
+    func testAway() {
+        open("БЦ Рубін|Офіс 102|Здати в оренду", until: "Орендар")
+        tap(field("Орендар")); pause(1.6)
+        app.typeText("Про"); pause(0.8)
+        XCUIDevice.shared.press(.home); pause(2.5)
+        app.activate(); pause(2.5)
+        print("Test Case клавіатура після повернення: \(app.keyboards.count)")
+        tap(bring("Орендна ставка")); pause(1.6)
+        type("8"); pause(0.8)
+        XCUIDevice.shared.press(.home); pause(2.5)
+        app.activate(); pause(2.5)
+        tapOutside(); pause(1.8)
     }
 
     /// Довга форма: поле внизу екрана (його накриває клавіатура), прокрутка, багаторядкове поле, «Зберегти».

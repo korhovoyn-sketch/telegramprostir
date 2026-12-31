@@ -45,9 +45,10 @@ export function onTelegram(run: (tg: NonNullable<Window['Telegram']>['WebApp']) 
 /**
  * Врізи, які застосунок мусить обійти знизу і зверху, у px.
  *
- * НАВІЩО, якщо є `env(safe-area-inset-*)`: у webview Telegram на iOS ці
- * CSS-змінні історично не наповнюються (відкритий issue Telegram-iOS #1377) —
- * саме тому Bot API 8.0 і додав власні `safeAreaInset`/`contentSafeAreaInset`.
+ * НАВІЩО, якщо є `env(safe-area-inset-*)`: про власні контроли Telegram (шапка у
+ * fullscreen) ці CSS-змінні не знають, а в його webview на iOS наповнюються лише
+ * з чинним `viewport-fit=cover` (пор. issue Telegram-iOS #1377).
+ * Bot API 8.0 дає обидва врізи сам: `safeAreaInset` і `contentSafeAreaInset`.
  * У нас на цих значеннях висить УВЕСЬ хром: таббар, плаваюча CTA, панель
  * обраних, тост, кнопки шита. Якщо вріз читається як 0, кнопка сідає під
  * home-індикатор — і в Chromium цього не видно, бо там env() працює.

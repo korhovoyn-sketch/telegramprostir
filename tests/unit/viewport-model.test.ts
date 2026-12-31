@@ -182,6 +182,20 @@ describe('межі', () => {
     expect(model.resolve(signals)).toMatchObject({ shellH: 640, coverH: 0 })
   })
 
+  // iOS 27.2 (tests/ios, testDates): клавіатуру змінив календар, звіт прийшов за 0.7 с, а вікно — аж за 4.
+  it('звіт уже прийшов, а вікно ще стиснуте: пауза не скидає повної висоти', () => {
+    const { model, signals } = play({ h: FULL }, [...OPEN, { at: 6011, focus: false }, { at: 6702, tg: FULL }])
+    model.settle()
+    expect(model.resolve(signals)).toMatchObject({ shellH: FULL, coverH: 0, open: false })
+  })
+
+  it('стиснуте вікно після закриття — клієнт забарився, а не повна висота', () => {
+    const { model, signals } = play({ h: FULL }, [...OPEN, { at: 5000, focus: false }])
+    expect(model.squeezed(signals)).toBe(true)
+    signals.layoutH = FULL
+    expect(model.squeezed(signals)).toBe(false)
+  })
+
   it('повний екран посеред набору з апаратної клавіатури: висота росте разом із вікном', () => {
     const { last } = play({ h: FULL }, [{ at: 0, focus: true }, { at: 100, tg: 800 }, { at: 120, win: 800 }])
     expect(last).toMatchObject({ open: false, shellH: 800, coverH: 0 })

@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
   push:
     branches: ['claude/**']
-    paths: ['tests/ios/**', 'tests/keyboard/**', 'src/lib/viewport*.ts', '.github/workflows/ios-keyboard.yml']
+    paths: ['tests/ios/**', 'tests/keyboard/**', 'src/lib/viewport*.ts', 'src/app/layout.tsx', '.github/workflows/ios-keyboard.yml']
 
 permissions:
   contents: read
@@ -49,7 +49,7 @@ jobs:
           retention-days: 3
 
   ios:
-    name: ${{ matrix.device }} · iOS ${{ matrix.os }} · ${{ matrix.web }}
+    name: ${{ matrix.device }} · iOS ${{ matrix.os }} · ${{ matrix.web }} · ${{ matrix.set }}
     needs: web
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
@@ -57,10 +57,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { runner: macos-26, xcode: '26.5', os: '26.5', device: 'iPhone 17e', web: out-head, tests: 'testSwitch:lite testRent testEdit testEnter testSearch testCycle testEdit:busy' }
-          - { runner: macos-26, xcode: '26.5', os: '26.5', device: 'iPhone 17 Pro Max', web: out-head, tests: 'testRent testEdit testSearch testEdit:busy' }
-          - { runner: macos-15, xcode: '16.4', os: '18.6', device: 'iPhone SE (3rd generation)', web: out-head, tests: 'testSwitch:lite testRent testEdit testEnter testSearch testCycle testEdit:busy' }
-          - { runner: xcode-27, xcode: '27.2', os: '27.2', device: 'iPhone 17e', web: out-head, tests: 'testSwitch:lite testRent testEdit testEnter testSearch testCycle testEdit:busy' }
+          # Те, що трапляється ПОСЕРЕД набору: щипок двома пальцями, вихід з Telegram, дія без сховання клавіатури, поворот,
+          # календар. Він останній: у симуляторі iOS 27.2 XCUITest на ньому висне до межі сценарію, журнал при цьому є.
+          - { runner: xcode-27, xcode: '27.2', os: '27.2', device: 'iPhone 17e', web: out-head, set: пригоди, tests: 'testPinch testPinch:zoomable testAway testSubmit testRotate testDates' }
+          - { runner: macos-26, xcode: '26.5', os: '26.5', device: 'iPhone 17e', web: out-head, set: пригоди, tests: 'testPinch testPinch:zoomable testAway testSubmit testRotate testDates' }
+          - { runner: macos-15, xcode: '16.4', os: '18.6', device: 'iPhone SE (3rd generation)', web: out-head, set: пригоди, tests: 'testPinch testPinch:zoomable testAway testSubmit testRotate testDates' }
+          # Набір: літерна й цифрова, довга форма, «Готово», зайнятий телефон.
+          - { runner: xcode-27, xcode: '27.2', os: '27.2', device: 'iPhone 17e', web: out-head, set: набір, tests: 'testSwitch:lite testRent testEdit testEnter testSearch testCycle testEdit:busy' }
+          - { runner: macos-26, xcode: '26.5', os: '26.5', device: 'iPhone 17e', web: out-head, set: набір, tests: 'testSwitch:lite testRent testEdit testEnter testSearch testCycle testEdit:busy' }
+          - { runner: macos-26, xcode: '26.5', os: '26.5', device: 'iPhone 17 Pro Max', web: out-head, set: набір, tests: 'testRent testEdit testSearch testEdit:busy' }
+          - { runner: macos-15, xcode: '16.4', os: '18.6', device: 'iPhone SE (3rd generation)', web: out-head, set: набір, tests: 'testSwitch:lite testRent testEdit testEnter testSearch testCycle testEdit:busy' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

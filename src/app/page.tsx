@@ -188,10 +188,10 @@ export default function Page() {
       document.documentElement.dataset.tgClient = 'mobile'
     }
 
-    // Врізи від Telegram: у його iOS-webview env(safe-area-inset-*) не
-    // наповнюється, тож весь наш хром (таббар, CTA, панель обраних) сідав би під
-    // home-індикатор. CSS бере max(env, --tg-safe-*), тобто це підсилення, а не
-    // заміна: де env працює, нічого не змінюється.
+    // Врізи від Telegram: на сам env(safe-area-inset-*) у його iOS-webview
+    // покладатись не можна (див. telegramSafeArea), а на врізах стоїть увесь наш
+    // хром — таббар, CTA, панель обраних. CSS бере max(env, --tg-safe-*), тобто це
+    // підсилення, а не заміна: де env працює, нічого не змінюється.
     function applySafeArea() {
       const { top, bottom, left, right } = telegramSafeArea()
       const root = document.documentElement.style

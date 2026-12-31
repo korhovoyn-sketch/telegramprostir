@@ -3,6 +3,8 @@ import LegalPage, { H, P, UL } from '@/components/LegalPage'
 import { tx } from '@/lib/tx'
 import { tr } from '@/lib/i18n'
 
+export { publicViewport as viewport } from '@/lib/publicViewport'
+
 export const metadata: Metadata = {
   title: tr('Політика конфіденційності — prostir'),
   description: tr('Які дані збирає prostir, навіщо, де вони зберігаються і як їх видалити.'),

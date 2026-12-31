@@ -241,6 +241,62 @@ test('закриття: відступ зникає плавно тільки к
   expect(Math.max(...pos.slice(1).map((v, i) => pos[i] - v)), 'стрибок замість руху').toBeLessThan(total * 0.6)
 })
 
+// Застосунок масштаб вимикає (`head-tags.spec.ts`), але останнє слово за клієнтом. Доти щипок читався як поворот:
+// `--tg-vh` стискався з 667 до 371, а посеред набору губилась повна висота — і вже не поверталась.
+test('сторінку збільшили двома пальцями: ні висота екрана, ні клавіатура від цього не міняються', async ({ page }) => {
+  const kb = await at(page, 'rent-property')
+  const seen = async () => {
+    const { shell, cover, open, docked } = await keyboardState(page)
+    // `--tg-vh` окремо: у портреті оболонку знизу підпирає ще й 100svh, і стискання видно не завжди.
+    return { shell, cover, open, docked, vh: await page.evaluate(() => document.documentElement.style.getPropertyValue('--tg-vh')) }
+  }
+  const closed = { shell: kb.full, cover: 0, open: false, docked: false, vh: `${kb.full}px` }
+  await kb.pinch(1.8)
+  expect(await page.evaluate(() => window.innerHeight), 'масштаб не діє — тест нічого не перевіряє').toBeLessThan(kb.full * 0.6)
+  expect(await seen(), 'щипок читається як поворот').toEqual(closed)
+  // Поле у фокусі, а звіту Telegram ще немає: менший visualViewport — це масштаб, а не клавіатура.
+  await page.getByLabel('Орендар').focus()
+  expect(await seen(), 'масштаб читається як клавіатура').toEqual(closed)
+  await kb.pinch(0.89)
+  expect(await seen(), 'пальці зводять: вікно на мить більше за себе').toEqual(closed)
+  await kb.pinch(1)
+
+  await kb.open(KB_IOS27.text)
+  const open = { shell: kb.full, cover: KB_IOS27.text, open: true, docked: true, vh: `${kb.full}px` }
+  expect(await seen()).toEqual(open)
+  // 1.003 — найперший кадр щипка: вікно вже 374 із 375.
+  for (const k of [1.003, 1.1]) {
+    await kb.pinch(k)
+    expect(await seen(), `щипок посеред набору змінив екран (×${k})`).toEqual(open)
+  }
+  await kb.pinch(0.89)
+  expect(await seen(), 'пальці зводять посеред набору').toEqual(open)
+  await kb.pinch(1)
+  expect(await seen(), 'після щипка повна висота не повернулась').toEqual(open)
+  await kb.close()
+  await kb.settled()
+  expect(await seen()).toEqual(closed)
+})
+
+// Доти через 0.9 с після закриття код викидав навіть звіт, що вже прийшов, і вірив вікну — ще стиснутому.
+test('клавіатуру змінив календар, а вебвʼю забарилось: екран не стискається до половини', async ({ page }) => {
+  const kb = await at(page, 'rent-property')
+  await page.getByLabel('Орендар').click()
+  await kb.open(KB_IOS27.text)
+  expect(await keyboardState(page)).toMatchObject({ shell: kb.full, cover: KB_IOS27.text, open: true })
+  await page.getByLabel('Договір від').focus()
+  const full = { shell: kb.full, cover: 0, open: false }
+  await page.waitForTimeout(1300)
+  expect(await keyboardState(page), 'ні звіту, ні вікна — а екран уже стиснуто').toMatchObject(full)
+  await kb.stall()
+  await page.waitForTimeout(1300)
+  expect(await keyboardState(page), 'звіт є, вікно ще стиснуте').toMatchObject(full)
+  expect(await page.evaluate(() => window.innerHeight), 'вікно вже виросло — тест нічого не перевіряє').toBe(kb.full - KB_IOS27.text)
+  await kb.grow()
+  await page.waitForTimeout(1300)
+  expect(await keyboardState(page)).toMatchObject(full)
+})
+
 test('поки людина друкує, нижнього хрому немає — і він повертається разом із висотою', async ({ page }) => {
   const kb = await at(page, 'db-objects')
   const chrome = page.locator('.tabbar, .fbtn')

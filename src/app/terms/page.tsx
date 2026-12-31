@@ -2,6 +2,8 @@ import type { Metadata } from 'next'
 import LegalPage, { H, P, UL } from '@/components/LegalPage'
 import { tr } from '@/lib/i18n'
 
+export { publicViewport as viewport } from '@/lib/publicViewport'
+
 export const metadata: Metadata = {
   title: tr('Умови використання — prostir'),
   description: tr('Правила користування застосунком prostir.'),

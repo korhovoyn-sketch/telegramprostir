@@ -83,8 +83,9 @@ describe('заголовки безпеки', () => {
   })
 
   it('мета robots noindex у кореневому layout (шар на випадок хостингу без vercel.json)', () => {
+    // Діє саме `metadata` Next, а не розмітка: та двоїлась би з тегом, який він дописує сам (`head-tags.spec.ts`).
     const layout = readFileSync(resolve(process.cwd(), 'src/app/layout.tsx'), 'utf8')
-    expect(layout).toMatch(/<meta name="robots" content="[^"]*noindex[^"]*"/)
+    expect(layout).toMatch(/export const metadata[\s\S]*?robots: '[^']*noindex[^']*'/)
   })
 
   // robots.txt із Disallow ЗАБОРОНЯЄ обхід, а заборонену сторінку пошуковик не

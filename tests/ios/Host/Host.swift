@@ -286,7 +286,8 @@ final class HostController: UIViewController, WKScriptMessageHandler, WKNavigati
             if web.frame != webFrame { Log.shared.add("FRAME", "рамка одразу h=\(f1(webFrame.height)) dur=\(duration)") }
             updateFrame(web, webFrame, duration: duration)
         }
-        web.customInsets = UIEdgeInsets(top: 0, left: 0, bottom: inputHeight > 0 ? 0 : bottomSafe, right: 0)
+        let sides = view.window?.safeAreaInsets ?? view.safeAreaInsets // виріз камери збоку — в альбомі
+        web.customInsets = UIEdgeInsets(top: 0, left: sides.left, bottom: inputHeight > 0 ? 0 : bottomSafe, right: sides.right)
         web.updateMetrics(height: webFrame.height)
         web.sendEvent("content_safe_area_changed", "{top:0,bottom:0,left:0,right:0}")
     }

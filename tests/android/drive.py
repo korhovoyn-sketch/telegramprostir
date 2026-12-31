@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Водій емулятора: справжні тапи (`adb input`) по справжніх полях і перевірка після кожного.
 
-    python3 tests/android/drive.py <журнал> <edit|rent|search>
+    python3 tests/android/drive.py <журнал> <edit|rent|search|aside>
 
 Координати полів сторінка пише сама (рядки `F` від tests/keyboard/page.js): дерево доступності WebView
 вмикає в рушії інші гілки коду, а тут перевіряємо те, що бачить звичайна людина.
@@ -232,9 +232,30 @@ def search():
     outside(); closed('тап повз поле')
 
 
+def aside():
+    """Те, що трапляється посеред набору: календар замість клавіатури, вихід із застосунку й повернення."""
+    start(['БЦ Рубін', 'Офіс 102', 'Здати в оренду'], 'Орендар')
+    tap('Орендар'); opened('Орендар'); text('Pro')
+    into_view('Договір від', 0.95)
+    tap('Договір від'); closed('дата: відкрито календар, а не клавіатуру')
+    back(); closed('календар закрито')
+    into_view('Орендна ставка', 0.95)
+    tap('Орендна ставка'); opened('Орендна ставка', 'ставка після дати'); text('8')
+    adb('shell', 'input', 'keyevent', '3'); time.sleep(2.5)
+    adb('shell', 'am', 'start', '--activity-reorder-to-front', '-n', 'app.prostir.kb/.Main'); settle(2.5)
+    # Чи поверне система клавіатуру — її справа; екран мусить відповідати тому, що є.
+    if T.kb > KB_MIN: opened('Орендна ставка', 'повернулись: клавіатура на місці')
+    else: closed('повернулись: клавіатури немає')
+    into_view('Орендар')
+    tap('Орендар'); opened('Орендар', 'орендар після повернення')
+    # Дію натиснули, не ховаючи клавіатури: поле зникає разом з екраном.
+    into_view('Здати в оренду', 0.95)
+    tap('Здати в оренду'); closed('здано в оренду: екран інший, клавіатури немає')
+
+
 for attempt in (1, 2):
     try:
-        {'edit': edit, 'rent': rent, 'search': search}[SCENARIO]()
+        {'edit': edit, 'rent': rent, 'search': search, 'aside': aside}[SCENARIO]()
         break
     except HostGone:
         bad.clear(); T.worst.clear()
