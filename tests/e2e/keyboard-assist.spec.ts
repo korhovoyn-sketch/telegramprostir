@@ -10,8 +10,8 @@ import { OWNER_SCREENS, ownerFixtures } from './helpers/screens'
  * Висота, відступ і прокрутка до поля — `keyboard-ios.spec.ts`.
  */
 
-async function atNewObject(page: Page) {
-  await ownerFixtures(page)
+async function atNewObject(page: Page, platform = 'ios') {
+  await ownerFixtures(page, platform)
   await OWNER_SCREENS.find((s) => s.label === 'property-form-new')!.go(page)
 }
 
@@ -65,6 +65,15 @@ test('«Готово» на літерній клавіатурі закрива
   await page.keyboard.press('Enter')
   await expect.poll(() => activeLabel(page)).toBe('BODY')
   await expect(field).toHaveValue('вул. Садова')
+})
+
+test('на компʼютері Enter фокуса не забирає — екранної клавіатури там немає', async ({ page }) => {
+  await atNewObject(page, 'tdesktop')
+  const field = page.getByLabel('Адреса')
+  await field.click()
+  await page.keyboard.press('Enter')
+  await page.waitForTimeout(150)
+  await expect(field).toBeFocused()
 })
 
 test('Enter у полі, де ввід — це дія, робить ДІЮ, а в описі — новий рядок', async ({ page }) => {

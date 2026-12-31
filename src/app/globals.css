@@ -291,9 +291,9 @@ body{
   height:max(var(--tg-vh,100svh),100svh);
   overflow:hidden;
   display:flex;flex-direction:column;
-  /* Під клавіатуру екран висоти не змінює, а вебвʼю стискається — і WebKit перестає малювати усе нижче його краю
-     (RenderLayerBacking::updateCompositedBounds обрізає фіксований шар видимою ділянкою). На закритті клавіатура
-     зʼїжджала з порожнього місця, і форма зʼявлялась мить по тому. Шар із transform рушій не обрізає. */
+  /* WebKit малює фіксований шар лише в межах видимого (RenderLayerBacking::updateCompositedBounds), тож під
+     клавіатурою екрана не існувало б. Шар із transform він не обрізає. Решта умов — «СТОРІНКА ЗАВЖДИ НА ПОВНИЙ
+     ЕКРАН» нижче. */
   transform:translateZ(0);
 }
 
@@ -2741,6 +2741,16 @@ html[data-tg-client='mobile'] #app-root {
   height: max(var(--tg-vh, 100svh), 100svh);
   border-radius: 0;
   box-shadow: none;
+}
+
+/* iOS: СТОРІНКА ЗАВЖДИ НА ПОВНИЙ ЕКРАН, хоч клієнт і стискає вебвʼю під клавіатуру. WebKit показує не більше за
+   розмір ДОКУМЕНТА (`_fixedClippingView` у WKContentView.mm): документ на висоту вікна тримав новий край вебвʼю
+   обрізаним, доки сторінка не перерахується, — і на закритті форма до 0.25 с була порожньою плямою.
+   `overflow:hidden` на корені вимикає нативну прокрутку такого документа (WKWebViewIOS.mm, scrollingEnabled).
+   Chromium цього блока не читає: там такої властивості немає. */
+@supports (-webkit-touch-callout: none) {
+  html[data-tg-client='mobile'] { overflow: hidden; }
+  html[data-tg-client='mobile'] body { min-height: var(--tg-vh, 100svh); }
 }
 
 /* ПОРТАЛ ШИТА ТЕЖ. Оболонку розтягнули, а `.modal-overlay` лишився приколотий

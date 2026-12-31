@@ -158,6 +158,12 @@ describe('межі', () => {
     expect(play({ h: 667, tg: 568 }, []).last).toMatchObject({ shellH: 667, visibleH: 667, coverH: 0 })
   })
 
+  it('занижений звіт ДО фокуса — не клавіатура: курсор у полі нічого не ховає, доки вона не рушить', () => {
+    const { out, last } = play({ h: 1133, tg: 568, width: 744 }, [{ at: 0, focus: true }, { at: 120, tg: 700 }])
+    expect(out[1], 'сам фокус прочитано як відкриту клавіатуру').toMatchObject({ open: false, coverH: 0, visibleH: 1133 })
+    expect(last, 'справжній звіт про клавіатуру не помічено').toMatchObject({ open: true, coverH: 433, visibleH: 700 })
+  })
+
   it('поворот без нового звіту: стара портретна висота не тримає оболонку', () => {
     const { last } = play({ h: FULL }, [{ at: 1000, win: 340, width: 844 }])
     expect(last).toMatchObject({ shellH: 340, open: false, coverH: 0 })

@@ -104,8 +104,10 @@ export class ViewportModel {
     // Видиме — не більше за саме вікно: на Android воно стискається раніше, ніж приходить звіт. А вікно, що
     // ВИРОСЛО відтоді, як звіт прийшов, означає, що звіт застарів («Назад» ховає клавіатуру, фокус лишається).
     // Відкриття на iOS сюди не потрапляє: там звіт нижчий за вікно, яке ще НЕ МІНЯЛОСЬ.
+    // Звіт, що прийшов ДО фокуса, про клавіатуру не знає: деякі клієнти висоту недорапортовують, і сам фокус поля
+    // тоді читався б як відкрита клавіатура.
     const outgrown = s.layoutH - this.minLayoutH > KB_MIN && s.layoutH > s.tgH
-    let visibleH = fresh && !outgrown ? Math.min(s.tgH, s.layoutH) : s.layoutH
+    let visibleH = fresh && this.reportTyping && !outgrown ? Math.min(s.tgH, s.layoutH) : s.layoutH
     const full = this.fullH || Math.max(s.layoutH, visibleH)
     // Клієнт, що накриває сторінку й мовчить. Там, де Telegram звітує сам, visualViewport не питаємо
     // зовсім: він відстає і на закритті, і під час зміни літерної клавіатури на цифрову.

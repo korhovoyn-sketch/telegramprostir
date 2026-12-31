@@ -65,6 +65,8 @@ export function installKeyboardAssist(): () => void {
   function onKeyDown(e: KeyboardEvent) {
     // `isComposing`: Enter підтверджує варіант у клавіатурі з підбором (японська, китайська), а не «готово».
     if (e.key !== 'Enter' || e.defaultPrevented || e.isComposing) return
+    // На компʼютері закривати нема чого, а втрата фокуса збила б того, хто ходить полями з клавіатури.
+    if (document.documentElement.dataset.tgClient !== 'mobile') return
     if (e.target instanceof HTMLInputElement && raisesKeyboard(e.target)) closeKeyboard(e.target)
   }
 
