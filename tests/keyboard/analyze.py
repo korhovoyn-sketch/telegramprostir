@@ -183,6 +183,8 @@ def main():
         dark = (a.max(axis=2) <= 24).mean(axis=1) > 0.985
         # Рядок вмісту однаковим не буває: картка й поле екрана різного кольору. Допуск 7 — шум H.264.
         flat = (a.max(axis=1) - a.min(axis=1)).max(axis=1) <= 7
+        # Кадр без нашого годинника (домашній екран, перехід між застосунками) дає випадковий час — не наш кадр.
+        if not rows[0][0] - 2000 <= ms <= rows[-1][0] + 2000 or frames and ms < frames[-1][0]: continue
         frames.append((ms, tallest(dark), f, tallest(flat)))
     json.dump({'t0': t0, 'frames': frames, 'top': top, 'W': W, 'H': H}, open(os.path.join(d, 'index.json'), 'w'))
     print('— ЧОРНЕ: смуга в кадрах відео (≥ 24px)')

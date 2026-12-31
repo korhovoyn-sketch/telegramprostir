@@ -49,7 +49,7 @@ jobs:
           retention-days: 3
 
   ios:
-    name: ${{ matrix.device }} · iOS ${{ matrix.os }} · ${{ matrix.web }}
+    name: ${{ matrix.device }} · iOS ${{ matrix.os }} · ${{ matrix.web }} · ${{ matrix.set }}
     needs: web
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
@@ -57,13 +57,18 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { runner: macos-26, xcode: '26.5', os: '26.5', device: 'iPhone 17e', web: out-head, tests: 'testSwitch:lite testRent testEdit testEnter testSearch testCycle testPinch testEdit:busy' }
-          - { runner: macos-26, xcode: '26.5', os: '26.5', device: 'iPhone 17 Pro Max', web: out-head, tests: 'testRent testEdit testSearch testEdit:busy' }
-          - { runner: macos-15, xcode: '16.4', os: '18.6', device: 'iPhone SE (3rd generation)', web: out-head, tests: 'testSwitch:lite testRent testEdit testEnter testSearch testCycle testPinch:zoomable testEdit:busy' }
-          - { runner: xcode-27, xcode: '27.2', os: '27.2', device: 'iPhone 17e', web: out-head, tests: 'testSwitch:lite testRent testPinch testPinch:zoomable testEdit testEnter testSearch testCycle testEdit:busy' }
-          # ТИМЧАСОВО: код, що зараз у проді, — щипок до виправлення.
-          - { runner: xcode-27, xcode: '27.2', os: '27.2', device: 'iPhone 17e', web: out-main, tests: 'testPinch' }
-          - { runner: macos-26, xcode: '26.5', os: '26.5', device: 'iPhone 17e', web: out-main, tests: 'testPinch' }
+          # Набір: літерна й цифрова, довга форма, «Готово», зайнятий телефон.
+          - { runner: xcode-27, xcode: '27.2', os: '27.2', device: 'iPhone 17e', web: out-head, set: набір, tests: 'testSwitch:lite testRent testEdit testEnter testSearch testCycle testEdit:busy' }
+          - { runner: macos-26, xcode: '26.5', os: '26.5', device: 'iPhone 17e', web: out-head, set: набір, tests: 'testSwitch:lite testRent testEdit testEnter testSearch testCycle testEdit:busy' }
+          - { runner: macos-26, xcode: '26.5', os: '26.5', device: 'iPhone 17 Pro Max', web: out-head, set: набір, tests: 'testRent testEdit testSearch testEdit:busy' }
+          - { runner: macos-15, xcode: '16.4', os: '18.6', device: 'iPhone SE (3rd generation)', web: out-head, set: набір, tests: 'testSwitch:lite testRent testEdit testEnter testSearch testCycle testEdit:busy' }
+          # Те, що трапляється ПОСЕРЕД набору: щипок двома пальцями, календар, вихід з Telegram і повернення.
+          - { runner: xcode-27, xcode: '27.2', os: '27.2', device: 'iPhone 17e', web: out-head, set: пригоди, tests: 'testPinch testPinch:zoomable testDates testAway' }
+          - { runner: macos-26, xcode: '26.5', os: '26.5', device: 'iPhone 17e', web: out-head, set: пригоди, tests: 'testPinch testPinch:zoomable testDates testAway' }
+          - { runner: macos-15, xcode: '16.4', os: '18.6', device: 'iPhone SE (3rd generation)', web: out-head, set: пригоди, tests: 'testPinch testPinch:zoomable testDates testAway' }
+          # ТИМЧАСОВО: код, що зараз у проді, — ті самі пригоди до виправлення.
+          - { runner: xcode-27, xcode: '27.2', os: '27.2', device: 'iPhone 17e', web: out-main, set: пригоди, tests: 'testPinch testDates testAway' }
+          - { runner: macos-26, xcode: '26.5', os: '26.5', device: 'iPhone 17e', web: out-main, set: пригоди, tests: 'testPinch testDates testAway' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

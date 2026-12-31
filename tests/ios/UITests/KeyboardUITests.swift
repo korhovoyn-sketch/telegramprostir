@@ -48,8 +48,9 @@ final class KeyboardUITests: XCTestCase {
 
     /// Прокрутити пальцем, доки поле не стане у видимій частині: на малому екрані воно під клавіатурою, і тап
     /// за координатами влучив би в клавішу, а не в поле (так на iPhone SE зміна клавіатур не перевірялась узагалі).
-    private func bring(_ label: String) -> XCUIElement {
-        let e = field(label)
+    private func bring(_ label: String) -> XCUIElement { bring(field(label)) }
+
+    private func bring(_ e: XCUIElement) -> XCUIElement {
         for _ in 0..<8 {
             let top = web.frame.minY + 60
             let bottom = app.keyboards.count > 0 ? app.keyboards.firstMatch.frame.minY : app.frame.height
@@ -59,6 +60,11 @@ final class KeyboardUITests: XCTestCase {
             drag(fromY: mid + half, toY: mid - half); pause(0.7)
         }
         return e
+    }
+
+    /// `<input type="date">`: у дереві доступності він не текстове поле, а роль у різних iOS різна.
+    private func dateField(_ label: String) -> XCUIElement {
+        web.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", label)).firstMatch
     }
 
     /// Поле екрана ліворуч від карток: тут не буває нічого, крім порожнього місця.
@@ -140,6 +146,37 @@ final class KeyboardUITests: XCTestCase {
         app.typeText("Про"); pause(0.6)
         pinch(1.3); pinch(0.3)
         tap(bring("Орендна ставка")); pause(1.4)
+        tapOutside(); pause(1.8)
+    }
+
+    /// Текст → дата → текст: календар — не клавіатура, а перехід між ними робить кожен, хто здає в оренду.
+    func testDates() {
+        open("БЦ Рубін|Офіс 102|Здати в оренду", until: "Орендар")
+        tap(field("Орендар")); pause(1.6)
+        app.typeText("Про"); pause(0.6)
+        print("Test Case дата: тип \(dateField("Договір від").elementType.rawValue) \(dateField("Договір від").frame)")
+        tap(bring(dateField("Договір від"))); pause(2.4)
+        tapOutside(); pause(1.4)                          // перший тап повз — закриває календар
+        tap(bring("Орендна ставка")); pause(1.6)
+        type("8"); pause(0.6)
+        tap(bring(dateField("Договір до"))); pause(2.4)
+        tapOutside(); pause(1.4)
+        tap(bring("Орендар")); pause(1.6)
+        tapOutside(); pause(1.8)
+    }
+
+    /// Вийшли посеред набору — глянути номер у чаті — і повернулись: клавіатура й екран мусять стояти, як стояли.
+    func testAway() {
+        open("БЦ Рубін|Офіс 102|Здати в оренду", until: "Орендар")
+        tap(field("Орендар")); pause(1.6)
+        app.typeText("Про"); pause(0.8)
+        XCUIDevice.shared.press(.home); pause(2.5)
+        app.activate(); pause(2.5)
+        print("Test Case клавіатура після повернення: \(app.keyboards.count)")
+        tap(bring("Орендна ставка")); pause(1.6)
+        type("8"); pause(0.8)
+        XCUIDevice.shared.press(.home); pause(2.5)
+        app.activate(); pause(2.5)
         tapOutside(); pause(1.8)
     }
 

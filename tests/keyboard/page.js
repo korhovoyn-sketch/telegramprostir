@@ -38,6 +38,7 @@
     if (e.target === document) push('doc.scroll', scrollY)
     else if (e.target.id === 'app-root') push('ROOT.scroll', e.target.scrollTop)
   }, true)
+  document.addEventListener('visibilitychange', function () { push('видимість', document.visibilityState) })
   var vv = window.visualViewport
   if (vv) {
     vv.addEventListener('resize', function () { push('vv.resize', vv.height) })
