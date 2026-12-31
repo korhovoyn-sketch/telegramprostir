@@ -129,6 +129,20 @@ final class KeyboardUITests: XCTestCase {
         }
     }
 
+    private func pinch(_ scale: CGFloat) { web.pinch(withScale: scale, velocity: scale > 1 ? 1.5 : -1.5); pause(1.2) }
+
+    /// Випадковий щипок двома пальцями — до набору й посеред нього. Масштабу в застосунку немає, тож не мусить
+    /// змінитись нічого. `testPinch:zoomable` — та сама пригода в клієнта, який на заборону не зважає.
+    func testPinch() {
+        open("БЦ Рубін|Офіс 102|Здати в оренду", until: "Орендар")
+        pinch(1.6); pinch(0.3)
+        tap(field("Орендар")); pause(1.6)
+        app.typeText("Про"); pause(0.6)
+        pinch(1.3); pinch(0.3)
+        tap(bring("Орендна ставка")); pause(1.4)
+        tapOutside(); pause(1.8)
+    }
+
     /// Довга форма: поле внизу екрана (його накриває клавіатура), прокрутка, багаторядкове поле, «Зберегти».
     func testEdit() {
         open("БЦ Рубін|Офіс 102|@Редагувати обʼєкт", until: "Назва обʼєкта")

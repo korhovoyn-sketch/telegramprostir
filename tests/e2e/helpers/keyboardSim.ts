@@ -14,6 +14,9 @@ import type { Page } from '@playwright/test'
  *   закриття   фокус знято → звіт про повну висоту → вікно виросло → visualViewport ЩЕ ~0.5 с показує
  *              клавіатуру, якої вже немає → аж тоді оновлюється
  *
+ *   масштаб    сторінку збільшено двома пальцями: МЕНШАЮТЬ і visualViewport, і innerWidth/innerHeight (WebKit рахує їх
+ *              у координатах сторінки — LocalDOMWindow::innerHeight), `resize` приходить лише від visualViewport
+ *
  * Android (вихідний код клієнта: SOFT_INPUT_ADJUST_RESIZE і відступ вікна на висоту клавіатури):
  *   відкриття  вікно стискається ОДРАЗУ → звіт із тією самою висотою
  *   «Назад»    ховає клавіатуру, а поле ЛИШАЄТЬСЯ у фокусі; тап по ньому піднімає її знову без focusin
@@ -26,6 +29,7 @@ export const KB_IOS18 = { text: 336, numeric: 291 }
 
 type W = {
   __vvHold: (h: number | null) => void
+  __pinch: (scale: number) => void
   __tgViewportStable: (h: number) => void
 }
 
@@ -43,11 +47,19 @@ export async function installKeyboardSim(page: Page) {
     const get = Object.getOwnPropertyDescriptor(VisualViewport.prototype, 'height')?.get
     if (!vv || !get) return
     let held: number | null = null
-    Object.defineProperty(vv, 'height', { configurable: true, get: () => held ?? get.call(vv) })
-    ;(window as unknown as { __vvHold: (h: number | null) => void }).__vvHold = (h) => {
+    let zoom = 1
+    Object.defineProperty(vv, 'height', { configurable: true, get: () => (held ?? get.call(vv)) / zoom })
+    Object.defineProperty(vv, 'scale', { configurable: true, get: () => zoom })
+    for (const name of ['innerWidth', 'innerHeight'] as const) {
+      const real = Object.getOwnPropertyDescriptor(window, name)!.get!
+      Object.defineProperty(window, name, { configurable: true, get: () => Math.round(real.call(window) / zoom) })
+    }
+    const w = window as unknown as { __vvHold: (h: number | null) => void; __pinch: (scale: number) => void }
+    w.__vvHold = (h) => {
       held = h
       if (h === null) vv.dispatchEvent(new Event('resize'))
     }
+    w.__pinch = (scale) => { zoom = scale; vv.dispatchEvent(new Event('resize')) }
   }, page.viewportSize()!.height)
 }
 
@@ -75,6 +87,11 @@ export class IosKeyboard {
   /** Старт сеансу: клієнт повідомив повну висоту. */
   async ready() {
     await this.report(this.full)
+  }
+
+  /** Сторінку збільшено двома пальцями; `1` — повернули назад. */
+  async pinch(scale: number) {
+    await this.page.evaluate((k) => (window as unknown as W).__pinch(k), scale)
   }
 
   /** Клавіатура рушила: звіт уже є, вебвʼю ще ціле. Поле мусить бути у фокусі. */

@@ -209,10 +209,11 @@ describe('tr() на рівні модуля', () => {
     //
     // Юридичні сторінки — законний виняток: `metadata` і дата оновлення
     // обчислюються НА ЗБІРЦІ (Next.js `Metadata`), а самі сторінки статичні
-    // й українські за побудовою.
+    // й українські за побудовою. Те саме з `metadata` кореневого layout — але
+    // лише з нею.
     const out = execFileSync('node', ['scripts/i18n/toplevel.js'], { encoding: 'utf8' })
     const rows = out.split('\n').filter((l) => /^\s+\d+×/.test(l))
-    const bad = rows.filter((l) => !/app\/(privacy|terms)\/page\.tsx/.test(l))
+    const bad = rows.filter((l) => !/app\/(privacy|terms)\/page\.tsx|app\/layout\.tsx → metadata$/.test(l))
     expect(bad, `застигли українською:\n${bad.join('\n')}`).toEqual([])
   })
 })

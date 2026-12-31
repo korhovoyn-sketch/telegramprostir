@@ -8,6 +8,8 @@
  *                                                 відповідає за 300 мс замість 20 і ховає дефекти порядку подій
  *   ?kbopts=busy                                  сторінка зайнята 0.7 с одразу після звіту про клавіатуру — як на
  *                                                 повільному телефоні: Telegram встигає прокрутити вебвʼю сам
+ *   ?kbopts=zoomable                              масштаб двома пальцями НЕ заборонено, хоч застосунок і просить: чи
+ *                                                 тримається висота в клієнта, який на заборону не зважає
  *
  * Пише: `ev` — стрічка подій (фокус, вікно, visualViewport, звіт Telegram, наші змінні) і знімок стану кадру.
  */
@@ -85,10 +87,21 @@
     while ((n = w.nextNode())) if (n.nodeValue.trim() === step && visible(n.parentElement)) return n.parentElement
     return null
   }
+  /** Екран уже намальовано, тобто React узяв сторінку: доти він повернув би змінений тег на місце. */
+  function drawn() {
+    if (opts.indexOf('zoomable') >= 0) document.querySelectorAll('meta[name=viewport]').forEach(function (m) { m.content = 'width=device-width, initial-scale=1' })
+    var d = document.createElement('div')
+    d.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);margin-bottom:var(--safe-bottom)'
+    document.body.appendChild(d)
+    var c = getComputedStyle(d)
+    push('врізи', 'env ' + c.padding + ' · --safe-bottom ' + c.marginBottom + ' · тегів viewport ' + document.querySelectorAll('meta[name=viewport]').length)
+    d.remove()
+  }
   var at = 0
   function walk() {
     if (at >= plan.length) return
     var e = find(plan[at])
+    if (e && !at) drawn()
     if (e) { at++; e.click(); setTimeout(walk, 700) } else setTimeout(walk, 150)
   }
 

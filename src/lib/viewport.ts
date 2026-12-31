@@ -136,14 +136,24 @@ export function installViewport(tg: TelegramViewport): () => void {
   telegram = tg
 
   const px = (v: number | undefined) => (typeof v === 'number' && v > 0 ? Math.round(v) : 0)
-  const read = (): ViewportSignals => ({
-    width: window.innerWidth,
-    layoutH: window.innerHeight,
-    visualH: Math.round(window.visualViewport?.height ?? window.innerHeight),
-    tgH: px(tg.viewportHeight),
-    tgStableH: px(tg.viewportStableHeight),
-    typing: raisesKeyboard(document.activeElement),
-  })
+  /**
+   * Розміри — у пікселях НЕзбільшеної сторінки. Масштаб застосунок вимикає (`app/layout.tsx`), але вирішує клієнт,
+   * а під збільшенням усе «менше»: `visualViewport` — всюди, у WebKit iOS — ще й innerWidth/innerHeight. Без цього
+   * щипок двома пальцями читався як поворот, і повна висота з відкритою клавіатурою губилась назавжди.
+   */
+  const read = (): ViewportSignals => {
+    const vv = window.visualViewport
+    const zoom = vv?.scale ?? 1
+    const zoomed = zoom !== 1
+    return {
+      width: zoomed ? root.clientWidth : window.innerWidth,
+      layoutH: zoomed ? root.clientHeight : window.innerHeight,
+      visualH: Math.round((vv?.height ?? window.innerHeight) * zoom),
+      tgH: px(tg.viewportHeight),
+      tgStableH: px(tg.viewportStableHeight),
+      typing: raisesKeyboard(document.activeElement),
+    }
+  }
 
   /**
    * Прокрутка своїми кадрами, а не `behavior: 'smooth'`: тривалість того задає рушій, а нам треба встигнути.

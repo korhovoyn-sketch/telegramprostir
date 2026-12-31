@@ -48,10 +48,11 @@ describe('звіти про збої — без креденшлів', () => {
     expect(src('src/components/ErrorBoundary.tsx')).toMatch(/reportError\(error/)
     expect(src('src/components/ErrorBoundary.tsx'), 'мертвий шлях через window.Sentry повернувся')
       .not.toMatch(/window as typeof window & \{ Sentry/)
-    const layout = src('src/app/layout.tsx')
-    expect(layout).toMatch(/initErrorReporting\(\)/)
-    expect(layout).toMatch(/reportError\(event\.error/)
-    expect(layout).toMatch(/reportError\(event\.reason/)
+    const frame = src('src/components/AppFrame.tsx')
+    expect(frame).toMatch(/initErrorReporting\(\)/)
+    expect(frame).toMatch(/reportError\(event\.error/)
+    expect(frame).toMatch(/reportError\(event\.reason/)
+    expect(src('src/app/layout.tsx'), 'рамку з ловцем збоїв не підключено').toMatch(/<AppFrame>\{children\}<\/AppFrame>/)
   })
 
   it('ErrorBoundary не показує сирий текст винятку', () => {
