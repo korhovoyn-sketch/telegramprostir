@@ -21,6 +21,8 @@ UPDATE_SCHEMA_SNAPSHOT=1 bash scripts/verify-migrations.sh  # перезняти
 
 Повна верифікація перед пушем: type-check → lint → test → build → playwright.
 Chromium для Playwright уже встановлений (`PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers`) — НЕ запускай `playwright install`.
+Міняв геометрію — `CI_FONT=1 npx playwright test devices`: шрифт раннера (DejaVu) ширший за шрифт пісочниці, і рядок, що
+тут вміщається, там заходить під сусідній контрол.
 
 ## Історія рішень — поза контекстом
 
