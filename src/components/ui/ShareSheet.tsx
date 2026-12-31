@@ -246,26 +246,25 @@ export default function ShareSheet({ open, kind, id, name, shareText, onClose }:
             {isExpired ? tr('закінчився') : expiresAt ? tr('до {0}', formatLeaseDate(expiresAt)) : tr('безстрокове')}
           </span>
         </div>
-        <div style={{ padding: 'var(--g2-5) 14px var(--g3)' }}>
-          <Segmented
-            label={tr('Термін дії')}
-            value={!expiresAt ? 'never' : daysLeft !== null && daysLeft > 0 && daysLeft <= 7 ? '7' : daysLeft !== null && daysLeft > 7 && daysLeft <= 30 ? '30' : null}
-            disabled={busy}
-            onChange={(v) => {
-              const action = v === 'never' ? 'clear_expiry' as const : 'set_expiry' as const
-              const days = v === 'never' ? undefined : Number(v)
-              // Мертвий лінк (revoke/протухання) пресет ОЖИВЛЯЄ з тим самим
-              // токеном — це має бути свідоме рішення, не випадковий тап
-              if (isExpired) askRevive(action, days)
-              else runManage(action, days)
-            }}
-            options={[
-              { value: '7', label: tr('7 днів') },
-              { value: '30', label: tr('30 днів') },
-              { value: 'never', label: tr('Без обмежень') },
-            ]}
-          />
-        </div>
+        <Segmented
+          bar
+          label={tr('Термін дії')}
+          value={!expiresAt ? 'never' : daysLeft !== null && daysLeft > 0 && daysLeft <= 7 ? '7' : daysLeft !== null && daysLeft > 7 && daysLeft <= 30 ? '30' : null}
+          disabled={busy}
+          onChange={(v) => {
+            const action = v === 'never' ? 'clear_expiry' as const : 'set_expiry' as const
+            const days = v === 'never' ? undefined : Number(v)
+            // Мертвий лінк (revoke/протухання) пресет ОЖИВЛЯЄ з тим самим
+            // токеном — це має бути свідоме рішення, не випадковий тап
+            if (isExpired) askRevive(action, days)
+            else runManage(action, days)
+          }}
+          options={[
+            { value: '7', label: tr('7 днів') },
+            { value: '30', label: tr('30 днів') },
+            { value: 'never', label: tr('Без обмежень') },
+          ]}
+        />
       </div>
 
       {/* Management */}

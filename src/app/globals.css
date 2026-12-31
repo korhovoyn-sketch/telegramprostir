@@ -666,10 +666,13 @@ button.row{width:100%;font:inherit;color:inherit;text-align:left}
 
 /* ── SEGMENT CONTROL ── */
 /* ОДИН перемикач на застосунок — `Segmented.tsx`: фільтри, вкладки, статус, мова, валюта, вигляд списку.
-   Низька пігулка завширшки з власні підписи. Видно 32px, а зона дотику — 44: `::after` вищий за пігулку. Обрізання
+   Низька пігулка: сам у рядку — на всю ширину, поруч із підписом чи кнопкою — за підписами. Видно 32px, а зона дотику — 44: `::after` вищий за пігулку. Обрізання
    довгого підпису — `overflow-x:clip`, НЕ `hidden`: той обрізав би й `::after`, і зона знову стала б розміром бокса. */
 .seg-bar{display:flex;margin:0 var(--g3) var(--g3)}
 .seg{position:relative;display:flex;width:fit-content;max-width:100%;min-width:0;padding:2px;border-radius:var(--r-pill);background:var(--glass-2)}
+.sheet-group>.seg-bar{margin:var(--g2-5) var(--pad-card) var(--g3)}
+:is(.seg-bar,.fr-stack)>.seg{width:100%}
+:is(.seg-bar,.fr-stack)>.seg>.seg-b{flex-grow:1}
 .seg-thumb{position:absolute;inset:2px;background:var(--glass-3);pointer-events:none}
 .seg-thumb.glide{transition:clip-path .3s var(--ease-out)}
 .seg-thumb.none{opacity:0}
