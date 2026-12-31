@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
   push:
     branches: ['claude/**']
-    paths: ['tests/android/**', '.github/workflows/android-keyboard.yml']
+    paths: ['tests/android/**', 'tests/keyboard/**', 'src/lib/viewport*.ts', '.github/workflows/android-keyboard.yml']
 
 permissions:
   contents: read

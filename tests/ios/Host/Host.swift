@@ -186,14 +186,7 @@ final class HostController: UIViewController, WKScriptMessageHandler, WKNavigati
         let conf = WKWebViewConfiguration()
         let ucc = WKUserContentController()
         ucc.add(self, name: "performAction")
-        ucc.addUserScript(WKUserScript(source: Self.proxyScript + Self.seedScript + Self.traceScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
-        let plan = ProcessInfo.processInfo.environment["KB_NAV"] ?? ""
-        let planJson = (try? JSONSerialization.data(withJSONObject: plan.split(separator: "|").map(String.init))).flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
-        ucc.addUserScript(WKUserScript(source: "window.__navPlan = \(planJson);" + Self.navScript, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
-        for name in (ProcessInfo.processInfo.environment["KB_PATCH"] ?? "").split(separator: ",").map(String.init) {
-            guard let src = Self.patches[name] else { continue }
-            ucc.addUserScript(WKUserScript(source: src, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
-        }
+        ucc.addUserScript(WKUserScript(source: Self.proxyScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         ucc.addUserScript(WKUserScript(source: Self.selectionScript, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
         conf.userContentController = ucc
         conf.allowsInlineMediaPlayback = true
@@ -244,7 +237,9 @@ final class HostController: UIViewController, WKScriptMessageHandler, WKNavigati
             let q = { (s: String) -> String in s.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? s }
             let initData = "user=\(q(user))&auth_date=\(Int(Date().timeIntervalSince1970))&hash=mock"
             let theme = "{\"bg_color\":\"#000000\",\"text_color\":\"#ffffff\",\"secondary_bg_color\":\"#1c1c1d\"}"
-            let url = "\(base)/#tgWebAppData=\(q(initData))&tgWebAppVersion=9.6&tgWebAppPlatform=ios&tgWebAppThemeParams=\(q(theme))"
+            // Шлях до екрана й режим «без блюру» читає tests/keyboard/page.js — його вставляє мок-сервер.
+            let env = ProcessInfo.processInfo.environment
+            let url = "\(base)/?kbnav=\(q(env["KB_NAV"] ?? ""))&kbopts=\(q(env["KB_OPTS"] ?? ""))#tgWebAppData=\(q(initData))&tgWebAppVersion=9.6&tgWebAppPlatform=ios&tgWebAppThemeParams=\(q(theme))"
             Log.shared.add("INFO", "екран \(f1(view.bounds.width))x\(f1(view.bounds.height)) top=\(f1(topInset)) bottom=\(f1(bottomSafe)) iOS \(UIDevice.current.systemVersion) \(UIDevice.current.name)")
             lastSize = view.bounds.size
             web.load(URLRequest(url: URL(string: url)!))
@@ -372,95 +367,8 @@ final class HostController: UIViewController, WKScriptMessageHandler, WKNavigati
     private static let proxyScript = #"""
     (function(){ var P = function(){}; P.prototype.postEvent = function(n, d){ window.webkit.messageHandlers.performAction.postMessage({eventName:n, eventData:d}); }; window.TelegramWebviewProxy = new P(); })();
     """#
-    private static let seedScript = #"""
-    try { localStorage.setItem('ob_v1', JSON.stringify(['owner-fab','obj-fab','realtor-qr','col-fab'])); localStorage.setItem('ps_lang','uk'); } catch (e) {}
-    """#
     private static let selectionScript = #"""
     (function(){ var css='*{-webkit-touch-callout:none;} :not(input):not(textarea):not([contenteditable="true"]){-webkit-user-select:none;}'; var s=document.createElement('style'); s.appendChild(document.createTextNode(css)); (document.head||document.getElementsByTagName('head')[0]).appendChild(s); })();
-    """#
-    // Експерименти поверх ГОТОВОЇ збірки (KB_PATCH=lite,slack,…): перевірити гіпотезу про рушій, не
-    // перезбираючи застосунок. `lite` знімає блюр і анімації — на раннері без GPU вебпроцес інакше
-    // відповідає за 300 мс замість 20, і дефекти, що залежать від порядку подій, ховаються.
-    private static func css(_ c: String) -> String {
-        "(function(){var s=document.createElement('style');s.textContent=\(String(reflecting: c));document.head.appendChild(s);})();"
-    }
-    private static let patches: [String: String] = [
-        "lite": css("*,*::before,*::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important}"),
-        "slack": css("html.kb-shrunk body{min-height:calc(100vh + 80px)!important}"),
-        "bigdoc": css("body{min-height:1000px!important}"),
-        "trick": #"""
-        document.addEventListener('mousedown', function(e){
-          var el = e.target && e.target.closest && e.target.closest('input,textarea');
-          if (!el || el === document.activeElement) return;
-          var old = el.style.transform; el.style.transform = 'translateY(-2000px)';
-          requestAnimationFrame(function(){ el.style.transform = old; });
-        }, true);
-        """#,
-        "nudge": #"""
-        document.addEventListener('focusin', function(){
-          if (!document.documentElement.classList.contains('kb-shrunk')) return;
-          setTimeout(function(){ document.body.style.minHeight = 'calc(100vh + 1px)'; requestAnimationFrame(function(){ requestAnimationFrame(function(){ document.body.style.minHeight = ''; }); }); }, 350);
-        }, true);
-        """#,
-        "reset": #"""
-        (function(){ var back = function(){ if (window.scrollY !== 0 || (window.visualViewport && window.visualViewport.pageTop !== 0)) window.scrollTo(0, 0); };
-          document.addEventListener('scroll', function(e){ if (e.target === document) back(); }, true);
-          if (window.visualViewport) window.visualViewport.addEventListener('scroll', back); })();
-        """#,
-    ]
-    /// Дійти до потрібного екрана без тапів: тапи XCUITest лишаються лише для полів і клавіатури.
-    private static let navScript = #"""
-    (function(){ var plan = window.__navPlan || []; var i = 0;
-      var visible = function(e){ var r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
-      var hit = function(step){
-        if (step[0] === '@') return Array.prototype.filter.call(document.querySelectorAll('[aria-label]'), function(e){ return e.getAttribute('aria-label') === step.slice(1) && visible(e); })[0];
-        var w = document.createTreeWalker(document.getElementById('app-root') || document.body, NodeFilter.SHOW_TEXT), n;
-        while ((n = w.nextNode())) if (n.nodeValue.trim() === step && visible(n.parentElement)) return n.parentElement;
-        return null;
-      };
-      var go = function(){ if (i >= plan.length) { window.__navDone = 1; return; } var e = hit(plan[i]); if (e) { i++; e.click(); setTimeout(go, 700); } else setTimeout(go, 150); };
-      setTimeout(go, 300);
-    })();
-    """#
-    private static let traceScript = #"""
-    (function(){
-      var ev = []; var t = function(){ return Math.round(performance.timeOrigin + performance.now()); };
-      var push = function(n, d){ ev.push([t(), n, d == null ? '' : d]); };
-      var lab = function(e){ return e && e.getAttribute ? (e.getAttribute('aria-label') || e.tagName) : ''; };
-      addEventListener('focusin', function(e){ push('focusin', lab(e.target)); }, true);
-      addEventListener('focusout', function(e){ push('focusout', lab(e.target)); }, true);
-      addEventListener('error', function(e){ push('JSERROR', (e.message || '') + ' @' + (e.filename || '') + ':' + e.lineno); }, true);
-      addEventListener('unhandledrejection', function(e){ push('JSREJECT', String(e.reason)); });
-      addEventListener('resize', function(){ push('win.resize', innerHeight); }, true);
-      document.addEventListener('scroll', function(e){ if (e.target === document) push('doc.scroll', scrollY); else if (e.target.id === 'app-root') push('ROOT.scroll', e.target.scrollTop); }, true);
-      var vv = window.visualViewport;
-      if (vv) { vv.addEventListener('resize', function(){ push('vv.resize', vv.height); }); vv.addEventListener('scroll', function(){ push('vv.scroll', vv.offsetTop + '/' + vv.pageTop); }); }
-      document.addEventListener('DOMContentLoaded', function(){
-        var de = document.documentElement, last = '';
-        new MutationObserver(function(){
-          var cur = 'kbh=' + de.style.getPropertyValue('--keyboard-h') + ' tgvh=' + de.style.getPropertyValue('--tg-vh') + ' cls=' + de.className;
-          if (cur !== last) { last = cur; push('css', cur); }
-        }).observe(de, { attributes: true, attributeFilter: ['style', 'class'] });
-        setInterval(function(){
-          var p = window.TelegramGameProxy; if (!p || p.__h || !p.receiveEvent) return; var o = p.receiveEvent; p.__h = 1;
-          p.receiveEvent = function(n, d){ if (n === 'viewport_changed') push('tg.viewport', d && d.height); return o.apply(this, arguments); };
-        }, 100);
-      });
-      window.__kbSample = function(){
-        var a = document.activeElement; if (a === document.body) a = null;
-        var r = a ? a.getBoundingClientRect() : null;
-        var root = document.getElementById('app-root'); var rr = root ? root.getBoundingClientRect() : null;
-        var b = (a && a.closest && a.closest('.body')) || document.querySelector('.body');
-        var veil = document.querySelector('.kb-veil'); var cs = getComputedStyle(document.documentElement);
-        return JSON.stringify({ ih: innerHeight, dsh: document.documentElement.scrollHeight, sy: scrollY,
-          vv: vv ? [Math.round(vv.height * 10) / 10, vv.offsetTop, vv.pageTop] : null,
-          kbh: cs.getPropertyValue('--keyboard-h').trim(), tgvh: cs.getPropertyValue('--tg-vh').trim(),
-          root: rr ? [Math.round(rr.top * 10) / 10, Math.round(rr.height * 10) / 10] : null, rst: root ? root.scrollTop : null,
-          act: r ? [lab(a), Math.round(r.top * 10) / 10, Math.round(r.height * 10) / 10] : null,
-          body: b ? [Math.round(b.scrollTop), b.scrollHeight, b.clientHeight] : null,
-          veil: veil ? Math.round(veil.getBoundingClientRect().height) : null, ev: ev.splice(0) });
-      };
-    })();
     """#
 }
 

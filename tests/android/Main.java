@@ -260,7 +260,8 @@ public final class Main extends Activity {
 
     private void handle(String name, String data) {
         try {
-            JSONObject j = data == null || data.isEmpty() || data.equals("undefined") || data.equals("null") ? new JSONObject() : new JSONObject(data);
+            // SDK шле `JSON.stringify(data)`: для подій без даних це `""`, а не обʼєкт.
+            JSONObject j = data != null && data.startsWith("{") ? new JSONObject(data) : new JSONObject();
             switch (name) {
                 case "web_app_request_viewport": reportViewport(); break;
                 case "web_app_request_safe_area": event("safe_area_changed", "{left:0,top:0,right:0,bottom:0}"); break;

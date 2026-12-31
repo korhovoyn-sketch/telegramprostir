@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Один пристрій × одна збірка: зібрати хост, пройти сценарії в симуляторі, зняти відео, віддати журнал.
 #   DEVICE="iPhone 17e" OS="26.5" WEB=out-head TESTS="testRent testSwitch:lite" bash tests/ios/run.sh
-# Сценарій:латки — `testSwitch:lite,slack` (латки див. Host.swift, `patches`).
+# Сценарій:режим — `testSwitch:lite` (без блюру й анімацій, див. tests/keyboard/page.js).
 # Відео й журнал друкуються в лог завдання (base64 між маркерами): сховище артефактів із робочого
-# середовища Claude недоступне, а логи — доступні. Розпаковує tests/ios/fetch.py.
+# середовища Claude недоступне, а логи — доступні. Розпаковує tests/keyboard/fetch.py.
 set -uo pipefail
 cd "$(dirname "$0")"
 ROOT=$(cd ../.. && pwd)
@@ -58,17 +58,17 @@ RC=$?; grep -E "error:|BUILD|TEST BUILD" "$OUT/build.log" | head -40
 end
 
 step "сценарії"
-node mock-server.mjs "$ROOT/$WEB" 3000 "$OUT/kb.log" & SRV=$!
+node ../keyboard/mock-server.mjs "$ROOT/$WEB" 3000 "$OUT/kb.log" & SRV=$!
 sleep 1
 NAMES=""
 for SPEC in $TESTS; do
-  T=${SPEC%%:*}; PATCH=""; [ "$SPEC" != "$T" ] && PATCH=${SPEC#*:}
+  T=${SPEC%%:*}; OPTS=""; [ "$SPEC" != "$T" ] && OPTS=${SPEC#*:}
   N=$(echo "$SPEC" | tr ':,' '__'); NAMES="$NAMES $N"
   : > "$OUT/kb.log"
   xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/$N.mov" > "$OUT/rec.log" 2>&1 & REC=$!
   sleep 2
   run_test() {
-    TEST_RUNNER_KB_PATCH="$PATCH" xcodebuild test-without-building -project KbHost.xcodeproj -scheme KbHost -destination "id=$UDID" -derivedDataPath "$OUT/dd" \
+    TEST_RUNNER_KB_OPTS="$OPTS" xcodebuild test-without-building -project KbHost.xcodeproj -scheme KbHost -destination "id=$UDID" -derivedDataPath "$OUT/dd" \
       -only-testing:"KbUITests/KeyboardUITests/$T" > "$OUT/test.log" 2>&1
     grep -E "error|failed|passed|Test Case" "$OUT/test.log" | tail -12
   }

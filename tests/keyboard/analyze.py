@@ -8,7 +8,9 @@
   ЗСУВ       вебвʼю прокручене нативно (contentOffset ≠ 0) — увесь екран стрибає разом із шапкою;
   КУРСОР     каретка UIKit відірвана від поля, в якому стоїть фокус (на Android її малює сам рушій — не міряється);
   ПОЛЕ       поле у фокусі лишається під клавіатурою після того, як вона відкрилась;
-  ЧОРНЕ      найвища чорна смуга вмісту в кадрах відео (потрібні ffmpeg, numpy, Pillow).
+  ЧОРНЕ      найвища чорна смуга вмісту в кадрах відео (потрібні ffmpeg, numpy, Pillow);
+  ПОРОЖНЄ    найвища смуга ОДНОГО кольору на всю ширину: рушій ще не домалював екран. Окремо від чорного,
+             бо підфарбована сторінка перетворює чорну діру на синю — міра «чорного» її вже не бачить.
 """
 import json, os, re, subprocess, sys, tempfile
 
@@ -149,21 +151,29 @@ def main():
         for i in range(BITS): v = (v << 1) | int(im[y, int((20 + (i + .5) * w) * sc)].mean() > 128)
         ms = ((base << BITS) | v) * 8.0
         a = im[int(top * sc) + 2:, 4:-4:6]
+        def tallest(flags):
+            best, s = 0, None
+            for y2, b in enumerate(list(flags) + [False]):
+                if b and s is None: s = y2
+                if not b and s is not None: best = max(best, y2 - s); s = None
+            return best / sc
         dark = (a.max(axis=2) <= 24).mean(axis=1) > 0.985
-        best, s = 0, None
-        for y2, b in enumerate(list(dark) + [False]):
-            if b and s is None: s = y2
-            if not b and s is not None: best = max(best, y2 - s); s = None
-        frames.append((ms, best / sc, f))
+        # Рядок вмісту однаковим не буває: картка й поле екрана різного кольору. Допуск 7 — шум H.264.
+        flat = (a.max(axis=1) - a.min(axis=1)).max(axis=1) <= 7
+        frames.append((ms, tallest(dark), f, tallest(flat)))
     json.dump({'t0': t0, 'frames': frames, 'top': top, 'W': W, 'H': H}, open(os.path.join(d, 'index.json'), 'w'))
     print('— ЧОРНЕ: смуга в кадрах відео (≥ 24px)')
-    r = runs([(ms, h if h >= 24 else None) for ms, h, _ in frames if ms >= t0])
+    r = runs([(fr[0], fr[1] if fr[1] >= 24 else None) for fr in frames if fr[0] >= t0])
     for a, b, v in r: print(f'   {(a - t0) / 1000:7.3f}–{(b - t0) / 1000:7.3f}s  {b - a:5.0f} мс  до {v:.0f}px')
     print(f'   разом: {len(r)}  ({len(frames)} кадрів)')
+    print('— ПОРОЖНЄ: смуга одного кольору (≥ 60px; низ цифрової клавіатури — до 46)')
+    r = runs([(fr[0], fr[3] if fr[3] >= 60 else None) for fr in frames if fr[0] >= t0])
+    for a, b, v in r: print(f'   {(a - t0) / 1000:7.3f}–{(b - t0) / 1000:7.3f}s  {b - a:5.0f} мс  до {v:.0f}px')
+    print(f'   разом: {len(r)}')
 
     if '--strip' in sys.argv:
         i = sys.argv.index('--strip'); a, b, out = float(sys.argv[i + 1]), float(sys.argv[i + 2]), sys.argv[i + 3]
-        pick = [(ms, f) for ms, _, f in frames if a <= (ms - t0) / 1000 <= b]
+        pick = [(fr[0], fr[2]) for fr in frames if a <= (fr[0] - t0) / 1000 <= b]
         step = max(1, len(pick) // 26); pick = pick[::step][:28]
         from PIL import ImageDraw
         tw = 180; ims = []

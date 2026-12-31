@@ -65,6 +65,21 @@ def settle(seconds=1.8):
     T.pump()
 
 
+def until_calm(check, limit=8.0):
+    """Перевіряти, доки зійдеться або вийде час: перший показ клавіатури на емуляторі триває секунди.
+    Рух між станами міряється окремо — покадрово (`worst` і analyze.py)."""
+    end = time.time() + limit
+    while True:
+        time.sleep(0.5)
+        T.pump()
+        p = check()
+        if not p:
+            time.sleep(0.8); T.pump()   # не проскочив — стоїть
+            p = check()
+            if not p: return p
+        if time.time() > end: return p
+
+
 def report(step, problems):
     print(f'  {"ПРОБЛЕМА" if problems else "ок":9s}{step}' + (': ' + '; '.join(problems) if problems else ''), flush=True)
     bad.extend(f'{step}: {p}' for p in problems)
@@ -100,6 +115,9 @@ def swipe(y1, y2, ms=350):
     settle(1.2)
 
 
+def px(v): return float(v[:-2]) if v and v.endswith('px') else 0.0
+
+
 def common():
     j, p = T.js, []
     if abs(j['root'][0]) > 1: p.append(f'екран зсунуто на {j["root"][0]}px')
@@ -110,28 +128,30 @@ def common():
 
 
 def opened(name, step=None):
-    settle()
-    j, p = T.js, common()
-    if T.kb < KB_MIN: p.append('клавіатура не відкрилась')
-    if not j.get('act') or j['act'][0] != name: p.append(f'у фокусі не те поле: {j.get("act")}')
-    else:
-        top, bottom = j['act'][1], j['act'][1] + min(j['act'][2], 40)
-        if bottom > j['ih'] + 1: p.append(f'поле під клавіатурою на {bottom - j["ih"]:.0f}px')
-        if top < 44: p.append(f'поле під шапкою: top={top}')
-    if 'kb-open' not in j['cls']: p.append('застосунок не знає про клавіатуру')
-    full, cover = float(j['tgvh'][:-2]), float(j['kbh'][:-2])
-    if abs(full - cover - j['ih']) > 2: p.append(f'висота: екран {full}, під клавіатурою {cover}, видно {j["ih"]}')
-    report(step or f'відкрито «{name}»', p)
+    def check():
+        j, p = T.js, common()
+        if T.kb < KB_MIN: p.append('клавіатура не відкрилась')
+        if not j.get('act') or j['act'][0] != name: p.append(f'у фокусі не те поле: {j.get("act")}')
+        else:
+            top, bottom = j['act'][1], j['act'][1] + min(j['act'][2], 40)
+            if bottom > j['ih'] + 1: p.append(f'поле під клавіатурою на {bottom - j["ih"]:.0f}px')
+            if top < 44: p.append(f'поле під шапкою: top={top}')
+        if 'kb-open' not in j['cls']: p.append('застосунок не знає про клавіатуру')
+        full, cover = px(j['tgvh']), px(j['kbh'])
+        if abs(full - cover - j['ih']) > 2: p.append(f'висота: екран {full}, під клавіатурою {cover}, видно {j["ih"]}')
+        return p
+    report(step or f'відкрито «{name}»', until_calm(check))
 
 
 def closed(step):
-    settle()
-    j, p = T.js, common()
-    if T.kb > 0: p.append('клавіатура не закрилась')
-    if 'kb-open' in j['cls']: p.append('застосунок вважає клавіатуру відкритою')
-    if j['kbh'] not in ('0px', '0', ''): p.append(f'відступ під клавіатуру лишився: {j["kbh"]}')
-    if abs(float(j['tgvh'][:-2]) - j['ih']) > 1.5: p.append(f'екран {j["tgvh"]} ≠ вікно {j["ih"]}')
-    report(step, p)
+    def check():
+        j, p = T.js, common()
+        if T.kb > 0: p.append('клавіатура не закрилась')
+        if 'kb-open' in j['cls']: p.append('застосунок вважає клавіатуру відкритою')
+        if px(j['kbh']) != 0: p.append(f'відступ під клавіатуру лишився: {j["kbh"]}')
+        if abs(px(j['tgvh']) - j['ih']) > 1.5: p.append(f'екран {j["tgvh"]} ≠ вікно {j["ih"]}')
+        return p
+    report(step, until_calm(check))
 
 
 def text(s): adb('shell', 'input', 'text', s); time.sleep(0.6)
