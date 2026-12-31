@@ -18,6 +18,7 @@ import { IconWifiOff } from '@/components/Icons'
 import SplashScreen from '@/screens/SplashScreen'
 import { tr } from '@/lib/i18n'
 import { installLiquidLens } from '@/lib/liquidLens'
+import { installHeaderAutoHide } from '@/lib/scrollHide'
 import { installKeyboardAssist } from '@/lib/keyboardAssist'
 import { installKeepWarm } from '@/lib/keepWarm'
 import { loadPropertyDetail, loadPropertyForm, loadRentProperty, loadPaymentCalendar, loadPhotoUpload, readyScreen, type ScreenLoader } from '@/lib/screenLoaders'
@@ -235,6 +236,9 @@ export default function Page() {
     window.addEventListener('resize', onResize)
     return () => { window.removeEventListener('resize', onResize); clearTimeout(t) }
   }, [])
+
+  // Шапка ховається на гортанні вниз і повертається на гортанні вгору — див. lib/scrollHide.ts.
+  useEffect(() => installHeaderAutoHide(), [])
 
   // Закрити клавіатуру тапом повз поле чи клавішею «Готово», фокус поля тапом по його
   // рядку — див. lib/keyboardAssist.ts. Гард — `keyboard-assist.spec.ts`.

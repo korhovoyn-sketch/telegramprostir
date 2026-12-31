@@ -396,6 +396,12 @@ body{
 .hdr{pointer-events:none}
 .hdr > :not(.hdr-t):not(.hdr-sp){pointer-events:auto}
 .hdr + .body{margin-top:calc(-1 * (var(--hdr-h) + var(--safe-top)));padding-top:calc(var(--hdr-h) + var(--safe-top));scroll-padding-top:calc(var(--hdr-h) + var(--safe-top) + var(--g2))}
+/* Гортаєш униз — шапка зʼїжджає за верх, потягнув угору — повертається (рішення власника 12/2026; стан ставить
+   `lib/scrollHide.ts`). Вміст і так заходить під неї, тож нічого не перерозкладається. У режимах вибору й порядку
+   лишається: «Готово»/«Скасувати» — єдиний вихід із них. */
+.hdr{transition:transform var(--dur-lg) var(--ease-out),opacity var(--dur-md) var(--ease-out)}
+.hdr[data-off]:not(:has(.hdr-pill)){transform:translateY(-100%);opacity:0;transition-timing-function:var(--ease-soft)}
+.hdr[data-off]:not(:has(.hdr-pill)) > *{pointer-events:none}
 .hdr-back{display:flex;align-items:center;gap:var(--g1);padding:7px var(--g3) 7px var(--g2-5);color:var(--t1);font-size:var(--fs-note);font-weight:500;background:none;border:none;cursor:pointer;transition:transform var(--dur-xs),filter var(--dur-sm),opacity .15s}
 .hdr-back:active{transform:scale(.92)}
 /* Header title — Subhead Semibold (Apple navigation bar title tier) */
@@ -1290,24 +1296,43 @@ button.obj-price:active{transform:scale(.94)}
 .ps-fact+.ps-fact{border-left:.5px solid var(--glass-bd);padding-left:var(--g4)}
 .ps-fact b{font-size:var(--fs-sub);font-weight:var(--fw-semi);color:var(--t1);line-height:var(--lh-snug);overflow-wrap:anywhere}
 .ps-fact span{display:inline-flex;align-items:center;gap:var(--g1);font-size:var(--fs-cap1);color:var(--t3);line-height:var(--lh-snug)}
-.ps-ten{display:flex;align-items:center;gap:var(--g3);margin-top:var(--g3);padding-top:var(--g3);border-top:.5px solid var(--glass-bd)}
-.ps-avt{width:36px;height:36px;border-radius:var(--r-pill);flex-shrink:0;display:flex;align-items:center;justify-content:center;background:var(--violet-bg);color:var(--violet);font-size:var(--fs-foot);font-weight:var(--fw-bold)}
+/* Сторони договору: орендодавець і орендар — рівні рядки, зʼєднані лінією,
+   під ними строк. Лінія тягнеться до наступного кружка і за довгою назвою. */
+.ps-deal{margin-top:var(--g3);padding-top:var(--g3);border-top:.5px solid var(--glass-bd)}
+.ps-party{position:relative;display:flex;align-items:flex-start;gap:var(--g3)}
+.ps-party.linked{padding-bottom:var(--g5)}
+.ps-party-t{flex:1;min-width:0}
+.ps-avt{width:36px;height:36px;border-radius:var(--r-pill);flex-shrink:0;display:flex;align-items:center;justify-content:center;background:var(--violet-bg);color:var(--violet)}
+.ps-avt.key{background:var(--info-bg);color:var(--info-fg)}
+.ps-party.linked::before,.ps-party.linked::after{content:'';position:absolute;left:17px;border-radius:var(--r-pill)}
+.ps-party.linked::before{top:calc(36px + var(--g1));bottom:var(--g1);width:2px;background:linear-gradient(var(--info),var(--violet));transform-origin:top;animation:psLink .5s var(--ease-out) .35s backwards}
 .ps-ten-n{font-size:var(--fs-sub);font-weight:var(--fw-semi);color:var(--t1);line-height:var(--lh-snug);overflow-wrap:anywhere}
-.ps-ten-d{font-size:var(--fs-cap1);color:var(--t3);line-height:var(--lh-snug);margin-top:2px}
-.ps-ten-d .soon,.ps-ten-d .ended{color:var(--warn-fg);font-weight:var(--fw-semi)}
-.ps-ten-d .ended{color:var(--err-fg)}
+.ps-party+.ps-term{margin-top:var(--g4)}
+.ps-term-r{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px var(--g2);font-size:var(--fs-cap1);color:var(--t2);line-height:var(--lh-snug)}
+.ps-term-d{display:inline-flex;align-items:center;gap:var(--g1-5)}
+.ps-term-d svg{flex-shrink:0}
+.ps-term .soon,.ps-term .ended{color:var(--warn-fg);font-weight:var(--fw-semi)}
+.ps-term .ended{color:var(--err-fg)}
 .ps-bar{height:4px;border-radius:var(--r-pill);background:var(--glass-2);overflow:hidden;margin-top:var(--g1-5)}
 .ps-bar>div{height:100%;border-radius:var(--r-pill)}
 .ps-empty{display:flex;align-items:center;gap:var(--g1-5);margin-top:var(--g3);padding-top:var(--g3);border-top:.5px solid var(--glass-bd);font-size:var(--fs-foot);color:var(--t3)}
-.ps-line{display:flex;align-items:center;gap:var(--g1-5);margin-top:var(--g2-5);font-size:var(--fs-foot);color:var(--t3);min-width:0}
-.ps-line b{font-weight:var(--fw-semi);color:var(--t1);overflow-wrap:anywhere}
 .ps-chips{display:flex;flex-wrap:wrap;gap:var(--g1-5);margin-top:var(--g3)}
 .ps-chips span{display:inline-flex;align-items:center;gap:var(--g1);padding:var(--g1-5) var(--g2-5);border-radius:var(--r-pill);background:var(--glass-2);font-size:var(--fs-cap1);font-weight:var(--fw-semi);color:var(--t1)}
 .shared-utils{margin:var(--g3) var(--g3) 0}
 .ps-chips.v-utils{margin-top:0}
-.ps-fin{margin-top:var(--g3);padding-top:var(--g1-5);border-top:.5px solid var(--glass-bd)}
-.ps-fin-r{display:flex;justify-content:space-between;align-items:baseline;gap:var(--g3);padding:var(--g1-5) 0;font-size:var(--fs-foot);color:var(--t2)}
-.ps-fin-r span:last-child{color:var(--t1);font-weight:var(--fw-semi)}
+/* З чого складається сума: смужка часток і підписи під нею. */
+.ps-fin{margin-top:var(--g3)}
+.ps-split{display:flex;gap:3px;height:6px;margin-bottom:var(--g2-5)}
+.ps-split i{flex-basis:0;min-width:6px;border-radius:var(--r-pill);background:var(--ok-light);transform-origin:left;animation:progressFill .5s var(--ease-out) .12s backwards}
+.ps-split i.utils{background:var(--info);animation-delay:.34s}
+.ps-legend{display:flex;justify-content:space-between;gap:var(--g3)}
+.ps-part{min-width:0}
+.ps-split+.ps-legend .ps-part:last-child{text-align:right}
+.ps-part .ps-cap{display:inline-flex;align-items:center;gap:var(--g1-5)}
+.ps-part .ps-cap::before{content:'';width:8px;height:8px;flex-shrink:0;border-radius:var(--r-pill);background:var(--ok-light);animation:psPop .42s var(--ease-out) .3s backwards}
+.ps-part.utils .ps-cap::before{background:var(--info);animation-delay:.52s}
+.ps-part b{display:block;margin-top:2px;font-size:var(--fs-sub);font-weight:var(--fw-semi);color:var(--t1);line-height:var(--lh-snug);overflow-wrap:anywhere}
+.ps-part small{font-size:var(--fs-cap1);font-weight:var(--fw-reg);color:var(--t3)}
 /* Дії обʼєкта — чипи замість плит на всю ширину. */
 /* Адреса, платежі, гості — ОДИН рядок: адреса забирає вільну ширину й
    обрізається трикрапкою (повна — в aria-label), дії — круглі іконки 44px. */
@@ -1326,8 +1351,27 @@ button.obj-price:active{transform:scale(.94)}
 .ps-card>*{animation:psIn var(--dur-lg) var(--ease-out) backwards}
 .ps-card>*:nth-child(2){animation-delay:40ms}.ps-card>*:nth-child(3){animation-delay:80ms}.ps-card>*:nth-child(n+4){animation-delay:120ms}
 @keyframes psIn{from{opacity:0;transform:translateY(6px)}}
-.ps-ten-d .soon::before{content:'';display:inline-block;width:6px;height:6px;margin:0 var(--g1) 1px 0;border-radius:var(--r-pill);background:var(--warn);animation:psPulse 1.8s ease-in-out infinite}
+.ps-term .soon::before{content:'';display:inline-block;width:6px;height:6px;margin:0 var(--g1) 1px 0;border-radius:var(--r-pill);background:var(--warn);animation:psPulse 1.8s ease-in-out infinite}
 @keyframes psPulse{50%{opacity:.35;transform:scale(.7)}}
+/* «Ключ передано»: раз на 7 с ключ повертається, іскра пробігає лінією до
+   орендаря, і його іконка ледь підскакує. Три анімації — ОДНА тривалість,
+   інакше вони розійшлися б; понад ¾ циклу все стоїть. Лише transform/opacity. */
+@keyframes psLink{from{transform:scaleY(0)}}
+@keyframes psPop{from{opacity:0;transform:scale(.4)}}
+.ps-avt,.ps-term-d svg{animation:psPop .42s var(--ease-out) .2s backwards}
+.ps-party.tenant .ps-avt{animation-delay:.6s}
+.ps-term-d svg{animation-delay:.7s}
+.ps-avt.key svg{animation:psKey 7s var(--ease-soft) 1.2s infinite}
+@keyframes psKey{0%,16%,to{transform:none}5%,9%{transform:rotate(-24deg)}}
+/* Смуга на всю довжину лінії з крапкою вгорі: translateY(100%) — рівно до її
+   кінця за будь-якої довжини назви. */
+.ps-party.linked::after{top:calc(36px + var(--g1));bottom:var(--g1-5);left:15px;width:6px;background:radial-gradient(circle at 50% 3px,var(--t1) 0 1.5px,transparent 3px);opacity:0;animation:psSpark 7s var(--ease-soft) 1.2s infinite}
+.ps-party.linked+.tenant .ps-avt svg{animation:psNod 7s var(--ease-soft) 1.2s infinite}
+.ps-term .ps-cap{margin-bottom:var(--g1)}
+/* Глобальне правило вкорочує лише тривалість — затримки тримали б іконки схованими. */
+@media (prefers-reduced-motion:reduce){.ps-card>*,.ps-split i,.ps-part .ps-cap::before,.ps-avt,.ps-avt svg,.ps-term-d svg,.ps-party.linked::before,.ps-party.linked::after{animation:none!important}}
+@keyframes psSpark{0%,9%{opacity:0;transform:none}11%,18%{opacity:1}22%,to{opacity:0;transform:translateY(100%)}}
+@keyframes psNod{0%,18%,30%,to{transform:none}23%{transform:translateY(-2px) scale(1.1)}}
 
 /* «Мої бази»: те саме «парящее» зведення, що й на екрані обʼєкта. */
 .stat-g.dl-sum{display:block;padding:0;margin-bottom:0}
