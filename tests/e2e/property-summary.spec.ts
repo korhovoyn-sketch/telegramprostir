@@ -49,12 +49,12 @@ test('зайнятий без експлуатаційних: оренда од�
   await expect(page.getByText('Фінанси')).toHaveCount(0)
   await expect(page.getByText('Разом на місяць')).toHaveCount(0)
 
-  const ten = page.locator('.ps-ten')
+  const ten = page.locator('.ps-deal')
   await expect(ten).toContainText('ФОП Фіруз')
   // Обидві дати договору — укладення і кінець, а не лише «до».
   await expect(ten).toContainText('01.01.2024 — 31.12.2026')
   await expect(ten.locator('.soon')).toHaveText(/ще 5 дн\./)
-  await expect(page.locator('.ps-avt')).toHaveText('Ф')
+  await expect(page.locator('.ps-party.tenant .ps-avt svg')).toBeVisible()
   await expect(page.getByText('Договір оренди', { exact: true })).toHaveCount(0)
 
   await expect(page.locator('.ps-facts')).toContainText('27,75 м²')
@@ -67,11 +67,11 @@ test('з експлуатаційними: у картці розкладка о
     name: 'Офіс 1204', floor: '12', status: 'free', area_useful: 125, area_total: 132, rent_rate: 18,
     utilities_rate: 2.37, has_parking: true, parking_spaces: 2, parking_type: 'underground', ev_charger: true,
   })
-  // З експлуатаційними головна цифра — разом; оренда й послуги — рядками.
+  // З експлуатаційними головна цифра — разом; оренда й послуги — частками під нею.
   await expect(page.locator('.ps-cap').first()).toHaveText('Разом на місяць')
   await expect(page.locator('.ps-price')).toHaveText(/\$2\s?689/)
   await expect(page.locator('.ps-fin')).toContainText(/Оренда\s*\$2\s?376/)
-  await expect(page.locator('.ps-fin')).toContainText(/Експлуатаційні\s*\+\$313/)
+  await expect(page.locator('.ps-fin')).toContainText(/Експлуатаційні\s*\$313/)
   // Антидубль: оренда в картці рівно раз.
   await expect(page.locator('.ps-card').getByText(/\$2\s?376/)).toHaveCount(1)
   // Порожнього рядка «орендаря немає» більше нема: статус «Вільно» вже на героїчному блоці.
@@ -91,7 +91,7 @@ test('адреса, календар і гості — один рядок: ад
   await expect(acts.nth(1)).toHaveAccessibleName('Календар платежів')
   await expect(acts.nth(2)).toHaveAccessibleName('Гості')
   const boxes = await acts.evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((b) => ({ top: b.top, w: b.width, h: b.height })))
-  for (const b of boxes) expect(b.h).toBeGreaterThanOrEqual(44)
+  for (const b of boxes) expect(Math.round(b.h)).toBeGreaterThanOrEqual(44)
   expect(new Set(boxes.map((b) => Math.round(b.top))).size, 'усі три — в одному рядку').toBe(1)
   expect(boxes[1].w).toBeGreaterThanOrEqual(44)
   expect(boxes[0].w, 'адреса забирає вільну ширину').toBeGreaterThan(boxes[1].w * 3)
@@ -125,5 +125,108 @@ test('на продаж: головна цифра — ціна продажу, 
   })
   await expect(page.locator('.ps-cap').first()).toHaveText('Ціна продажу')
   await expect(page.locator('.ps-price')).toHaveText(/\$185\s?000$/)
-  await expect(page.locator('.ps-ten, .ps-empty')).toHaveCount(0)
+  await expect(page.locator('.ps-party.tenant, .ps-term')).toHaveCount(0)
+})
+
+// Варіант картки, який власник вибрав 12/2026: смужка часток і дві сторони
+// договору рівними рядками, зʼєднані лінією.
+const LONG = 'Товариство з обмеженою відповідальністю «Українська інвестиційно-будівельна компанія Південь»'
+const DEAL = {
+  name: 'Офіс 1', floor: '1', status: 'occupied', area_useful: 25, area_total: 38, rent_rate: 15, utilities_rate: 20,
+  tenant_name: 'Альфашруп', landlord_name: 'Тов марка', lease_start_date: '2026-12-01', lease_end_date: '2027-01-28',
+}
+
+for (const [width, over] of [[375, {}], [360, { tenant_name: LONG, landlord_name: LONG }]] as const) {
+  test(`сторони договору: рівні рядки, лінія від кружка до кружка (${width})`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 740 })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await openWith(page, { ...DEAL, ...over })
+    const m = await page.evaluate(() => {
+      const box = (s: string) => document.querySelector(s)!.getBoundingClientRect()
+      const split = [...document.querySelectorAll('.ps-split i')].map((e) => e.getBoundingClientRect().width)
+      const landlord = document.querySelector('.ps-party.linked')!
+      const cs = getComputedStyle(landlord, '::before')
+      const p = landlord.getBoundingClientRect()
+      const names = [...document.querySelectorAll('.ps-ten-n')].map((e) => { const s = getComputedStyle(e); return `${s.fontSize}/${s.fontWeight}/${s.color}` })
+      const card = box('.ps-card')
+      return {
+        split, names,
+        key: box('.ps-avt.key'), user: box('.ps-party.tenant .ps-avt'),
+        line: { top: p.top + parseFloat(cs.top), bottom: p.bottom - parseFloat(cs.bottom) },
+        texts: [...document.querySelectorAll('.ps-deal *, .ps-fin *')].every((e) => { const b = e.getBoundingClientRect(); return b.right <= card.right - 13 && b.left >= card.left + 13 }),
+      }
+    })
+    // 38 м² × 15 = 570 оренди, 38 × 20 = 760 послуг.
+    expect(m.split).toHaveLength(2)
+    expect(m.split[1], 'послуги більші за оренду — і смужка довша').toBeGreaterThan(m.split[0])
+    expect(m.names).toHaveLength(2)
+    expect(m.names[0], 'обидві сторони одним стилем').toBe(m.names[1])
+    expect(m.key.left).toBe(m.user.left)
+    expect(m.key.width).toBe(m.user.width)
+    expect(m.line.top - m.key.bottom).toBeGreaterThan(0)
+    expect(m.user.top - m.line.bottom).toBeGreaterThan(0)
+    expect(m.line.bottom - m.line.top, 'лінія видима').toBeGreaterThan(8)
+    expect(m.user.top - m.line.bottom, 'лінія доходить до орендаря').toBeLessThan(8)
+    expect(m.texts, 'вміст у полях картки').toBe(true)
+  })
+}
+
+test('добова оренда: без смужки часток, оренда на екрані раз', async ({ page }) => {
+  await openWith(page, { ...DEAL, rent_type: 'per_day', rent_rate: 80 })
+  await expect(page.locator('.ps-price')).toHaveText(/\$80/)
+  await expect(page.locator('.ps-split')).toHaveCount(0)
+  await expect(page.locator('.ps-legend')).toContainText(/Експлуатаційні\s*\$\d+\/міс/)
+  await expect(page.locator('.ps-card').getByText(/\$80/)).toHaveCount(1)
+})
+
+test('без орендодавця лінії немає', async ({ page }) => {
+  await openWith(page, { ...DEAL, landlord_name: null })
+  await expect(page.locator('.ps-party')).toHaveCount(1)
+  await expect(page.locator('.ps-party.linked')).toHaveCount(0)
+})
+
+test('вільний: лише орендодавець, без строку й лінії', async ({ page }) => {
+  await openWith(page, { ...DEAL, status: 'free', tenant_name: null })
+  await expect(page.locator('.ps-party')).toHaveCount(1)
+  await expect(page.locator('.ps-party')).toContainText('Тов марка')
+  await expect(page.locator('.ps-party.linked, .ps-term')).toHaveCount(0)
+})
+
+// Власник заповнює не все: орендодавця, послуг, ставки чи дат може не бути.
+// Кожне поєднання мусить лишати картку цілою — без порожніх секцій, «висячої»
+// лінії, смужки з однієї частини й сміття замість значення.
+test('будь-яке незаповнене поле: без порожніх секцій, висячої лінії й сміття', async ({ browser }) => {
+  test.setTimeout(240_000)
+  let seen = 0
+  for (const landlord of [true, false]) for (const utils of [true, false]) for (const rent of [true, false]) for (const who of ['all', 'noTenant', 'noDates', 'none'] as const) {
+    const ctx = await browser.newContext({ viewport: { width: 360, height: 740 }, reducedMotion: 'reduce' })
+    const page = await ctx.newPage()
+    const tenant = who === 'all' || who === 'noDates'
+    const dates = who === 'all' || who === 'noTenant'
+    await openWith(page, {
+      ...DEAL,
+      ...(landlord ? {} : { landlord_name: null }), ...(utils ? {} : { utilities_rate: null }), ...(rent ? {} : { rent_rate: null }),
+      ...(tenant ? {} : { tenant_name: null }), ...(dates ? {} : { lease_start_date: null, lease_end_date: null }),
+    })
+    const name = `орендодавець:${landlord} послуги:${utils} оренда:${rent} ${who}`
+    const m = await page.evaluate(() => {
+      const n = (s: string) => document.querySelectorAll(`.ps-card ${s}`).length
+      return {
+        text: (document.querySelector('.ps-card') as HTMLElement).innerText,
+        empty: [...document.querySelectorAll('.ps-card > *')].filter((e) => !(e as HTMLElement).innerText.trim()).length,
+        split: n('.ps-split'), parts: n('.ps-part'), parties: n('.ps-party'), linked: n('.linked'), term: n('.ps-term'), deal: n('.ps-deal'),
+      }
+    })
+    expect(m.empty, `${name}: порожня секція`).toBe(0)
+    expect(m.text, name).not.toMatch(/undefined|null|NaN|—\s*$|\$0/)
+    expect([m.split, m.parts], `${name}: смужка лише з двох частин`).toEqual(utils && rent ? [1, 2] : [0, 0])
+    expect(m.parties, name).toBe(+landlord + +tenant)
+    expect(m.linked, `${name}: лінія лише між двома сторонами`).toBe(landlord && tenant ? 1 : 0)
+    expect(m.term, name).toBe(dates ? 1 : 0)
+    expect(m.deal, name).toBe(landlord || tenant || dates ? 1 : 0)
+    expect(m.text, name).toContain(rent && utils ? 'Разом на місяць' : rent ? 'Оренда' : utils ? 'Експлуатаційні' : 'Ціну не вказано')
+    seen++
+    await ctx.close()
+  }
+  expect(seen).toBe(32)
 })

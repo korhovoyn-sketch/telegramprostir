@@ -28,16 +28,6 @@ import { useOwnerCurrency } from '@/hooks/useOwnerCurrency'
 import { tr, locale } from '@/lib/i18n'
 
 
-// Ініціали для аватара орендаря. Юридична форма («ФОП», «ТОВ»…) — не імʼя:
-// «ФОП Фіруз» мусить дати «Ф», а не «ФФ», інакше в усіх ФОП-ів однаковий кружок.
-const LEGAL_FORMS = new Set(['фоп', 'тов', 'пп', 'прат', 'ат', 'тзов', 'llc', 'ltd'])
-function initials(name: string): string {
-  const words = name.replace(/[«»"'.,]/g, ' ').split(/\s+/).filter(Boolean)
-  const meaningful = words.filter(w => !LEGAL_FORMS.has(w.toLowerCase()))
-  const src = meaningful.length ? meaningful : words
-  return src.slice(0, 2).map(w => [...w][0]).join('').toUpperCase()
-}
-
 export default function PropertyDetailScreen() {
   const { screenParams, navigate, user, showToast, databases } = useAppSlice('screenParams', 'navigate', 'user', 'showToast', 'databases')
   const { properties, loading, error, loadSingleProperty, deletePhoto, updateProperty } = useProperties(screenParams.dbId)
@@ -178,8 +168,9 @@ export default function PropertyDetailScreen() {
         ? { kind: 'sale', label: tr('Ціна продажу'), amount: property.sale_price, unit: '' }
         : utils > 0 && !isDaily
           // Ставки оренди немає, а послуги є: головна — сума за місяць, інакше
-          // картка казала «Ціну не вказано» над рядком «+X/міс».
-          ? { kind: 'rent', label: tr('Разом на місяць'), amount: total, unit: tr('/міс') }
+          // картка казала «Ціну не вказано» над рядком «+X/міс». Підпис — що це
+          // за сума: «Разом» із однієї частини читалось би як повна оренда.
+          ? { kind: 'rent', label: tr('Експлуатаційні'), amount: utils, unit: tr('/міс') }
           : null
   const facts = [
     hasArea(property.area_useful) && { icon: <IconRuler size={12} />, label: isParking ? tr('Площа місця') : tr('Корисна'), value: `${num(property.area_useful)} ${tr('м²')}` },
@@ -219,7 +210,19 @@ export default function PropertyDetailScreen() {
     const meta = UTILITY_META().find(m => m.id === uid)
     if (meta) chips.push({ text: meta.label, icon: <meta.Icon size={14} color={meta.color} /> })
   }
-  if (primary?.kind === 'sale' && rent > 0) chips.push({ text: `${tr('Оренда')} ${formatPrice(rent, cur)}${computedRentUnit(property.rent_type)}`, icon: <IconKey size={14} /> })
+  // Розкладка. Кожна цифра — раз: добова оренда вже стоїть угорі картки, тож
+  // під нею лише послуги; з розкладкою чип «Оренда …» у продажу зайвий.
+  const isSplit = rent > 0 && utils > 0 && primary?.kind === 'rent' && !isDaily
+  const parts = rent > 0 && utils > 0 ? [
+    ...(primary?.kind === 'rent' && isDaily ? [] : [{ id: 'rent', label: tr('Оренда'), amount: rent, unit: computedRentUnit(property.rent_type) }]),
+    { id: 'utils', label: tr('Експлуатаційні'), amount: utils, unit: tr('/міс') },
+  ] : []
+  // Договір і орендар — лише для зайнятого: у вільного зі старими датами
+  // картка показувала б «Договір оренди · Завершено».
+  const occupied = property.status === 'occupied'
+  const tenant = occupied && canSeeTenant ? property.tenant_name : null
+  const lease = occupied && !!leaseLine
+  if (primary?.kind === 'sale' && rent > 0 && parts.length === 0) chips.push({ text: `${tr('Оренда')} ${formatPrice(rent, cur)}${computedRentUnit(property.rent_type)}`, icon: <IconKey size={14} /> })
   if (primary?.kind === 'rent' && property.sale_price != null) chips.push({ text: `${tr('Продаж')} ${formatPrice(property.sale_price, cur)}`, icon: <IconCurrencyDollar size={14} /> })
 
   function openGallery(index: number) {
@@ -387,6 +390,27 @@ export default function PropertyDetailScreen() {
             </div>
           </div>
 
+          {/* З чого складається сума. Смужка — ЛИШЕ коли обидві частини справді
+              сумуються в цифру над нею: добова оренда з місячними послугами чи
+              ціна продажу частками не діляться. */}
+          {parts.length > 0 && (
+            <div className="ps-fin">
+              {isSplit && (
+                <div className="ps-split" aria-hidden="true">
+                  {parts.map(x => <i key={x.id} className={x.id} style={{ flexGrow: x.amount }} />)}
+                </div>
+              )}
+              <div className="ps-legend">
+                {parts.map(x => (
+                  <div key={x.id} className={`ps-part ${x.id}`}>
+                    <span className="ps-cap">{x.label}</span>
+                    <b>{formatPrice(x.amount, cur)}{!isSplit && <small>{x.unit}</small>}</b>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {facts.length > 1 && (
             <div className="ps-facts" style={{ gridTemplateColumns: `repeat(${facts.length}, max-content)` }}>
               {facts.map(f => (
@@ -399,62 +423,54 @@ export default function PropertyDetailScreen() {
           )}
 
 
-          {/* Розкладка — лише коли є експлуатаційні: без них «Разом» = оренда,
-              яка вже стоїть угорі картки. Усередині картки, а не окремим блоком:
-              екран складався з шести поспіль скляних плит. */}
-          {utils > 0 && rent > 0 && (
-            <div className="ps-fin">
-              {rent > 0 && (
-                <div className="ps-fin-r"><span>{tr('Оренда')}</span><span>{formatPrice(rent, cur)}{computedRentUnit(property.rent_type)}</span></div>
+          {(landlord || tenant || lease) && (
+            <div className="ps-deal">
+              {/* Хто здає і хто орендує — дві сторони одного договору: однакові
+                  рядки, зʼєднані лінією. Доти орендодавець був дрібним рядком
+                  упритул під орендарем і читався як його продовження. */}
+              {landlord && (
+                <div className={`ps-party${tenant ? ' linked' : ''}`}>
+                  <div className="ps-avt key" aria-hidden="true"><IconKey size={18} /></div>
+                  <div className="ps-party-t">
+                    <div className="ps-cap">{tr('Орендодавець')}</div>
+                    <div className="ps-ten-n">{landlord}</div>
+                  </div>
+                </div>
               )}
-              <div className="ps-fin-r"><span>{tr('Експлуатаційні')}</span><span>+{formatPrice(utils, cur)}{tr('/міс')}</span></div>
-            </div>
-          )}
-
-          {/* Договір і орендар — лише для зайнятого: у вільного зі старими
-              датами картка показувала б «Договір оренди · Завершено». */}
-          {property.status === 'occupied' && ((canSeeTenant && property.tenant_name) || property.lease_start_date || property.lease_end_date) ? (
-            <div className="ps-ten">
-              <div className="ps-avt" aria-hidden="true">
-                {canSeeTenant && property.tenant_name ? initials(property.tenant_name) : <IconKey size={16} />}
-              </div>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div className="ps-ten-n">{(canSeeTenant && property.tenant_name) || tr('Договір оренди')}</div>
-                {leaseLine && (
-                  <div className="ps-ten-d">
-                    {leaseLine}
+              {tenant && (
+                <div className="ps-party tenant">
+                  <div className="ps-avt" aria-hidden="true"><IconUser size={18} /></div>
+                  <div className="ps-party-t">
+                    <div className="ps-cap">{tr('Орендар')}</div>
+                    <div className="ps-ten-n">{tenant}</div>
+                  </div>
+                </div>
+              )}
+              {lease && (
+                <div className="ps-term">
+                  {/* Імені орендаря немає (або його не можна показати рієлтору) —
+                      голі дати без слова «договір» нічого не кажуть. */}
+                  {!tenant && <div className="ps-cap">{tr('Договір оренди')}</div>}
+                  <div className="ps-term-r">
+                    <span className="ps-term-d"><IconCalendar size={14} />{leaseLine}</span>
                     {leaseDaysLeft !== null && (
-                      <>
-                        {' · '}
-                        {/* Текст і рівень — ті самі, що на картці в списку (`LeaseTrack`):
-                            там було «ще 27 міс.» і червоне «закінчився», тут —
-                            «ще 820 дн.» і помаранчеве «Завершено». */}
-                        <span className={leaseLevel(leaseDaysLeft) === 'over' ? 'ended' : leaseLevel(leaseDaysLeft) === 'soon' ? 'soon' : undefined}>
-                          {leaseRemaining(leaseDaysLeft)}
-                        </span>
-                      </>
+                      // Текст і рівень — ті самі, що на картці в списку (`LeaseTrack`):
+                      // там було «ще 27 міс.» і червоне «закінчився», тут — «ще 820 дн.».
+                      <span className={leaseLevel(leaseDaysLeft) === 'over' ? 'ended' : leaseLevel(leaseDaysLeft) === 'soon' ? 'soon' : undefined}>
+                        {leaseRemaining(leaseDaysLeft)}
+                      </span>
                     )}
                   </div>
-                )}
-                {leaseProgress !== null && (
-                  <div className="ps-bar">
-                    <div
-                      className="anim-progress"
-                      style={{ '--pw': `${leaseProgress}%`, background: leaseLevel(leaseDaysLeft) === 'over' ? 'var(--err)' : leaseLevel(leaseDaysLeft) === 'soon' ? 'var(--warn)' : 'var(--ok-light)' } as React.CSSProperties}
-                    />
-                  </div>
-                )}
-              </div>
-            </div>
-          ) : null}
-          {/* «Орендаря немає — обʼєкт вільний» прибрано: це той самий факт, що
-              бейдж «Вільно» на героїчному блоці (правило «кожна цифра один раз»). */}
-
-          {landlord && (
-            <div className="ps-line">
-              <IconKey size={14} color="var(--t3)" />
-              <span>{tr('Орендодавець')}</span>
-              <b>{landlord}</b>
+                  {leaseProgress !== null && (
+                    <div className="ps-bar">
+                      <div
+                        className="anim-progress"
+                        style={{ '--pw': `${leaseProgress}%`, background: leaseLevel(leaseDaysLeft) === 'over' ? 'var(--err)' : leaseLevel(leaseDaysLeft) === 'soon' ? 'var(--warn)' : 'var(--ok-light)' } as React.CSSProperties}
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           )}
 
