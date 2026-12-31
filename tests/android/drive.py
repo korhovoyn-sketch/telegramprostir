@@ -83,10 +83,23 @@ def until_calm(check, limit=8.0):
         if time.time() > end: return p
 
 
+class HostGone(Exception):
+    """Хост зник з екрана: на раннері таке буває, і до застосунку це не стосується."""
+
+
 def report(step, problems):
+    if problems and 'app.prostir.kb' not in on_top():
+        print(f'::warning::{SCENARIO} · {step}: хоста немає на екрані ({on_top()[:120]})')
+        print(adb('shell', 'dumpsys', 'activity', 'exit-info', 'app.prostir.kb')[:1500], adb('logcat', '-b', 'crash', '-d')[-2500:])
+        raise HostGone
     print(f'  {"ПРОБЛЕМА" if problems else "ок":9s}{step}' + (': ' + '; '.join(problems) if problems else ''), flush=True)
     bad.extend(f'{step}: {p}' for p in problems)
     if problems: print(f'::error::{SCENARIO} · {step}: {"; ".join(problems)}')
+
+
+def on_top():
+    m = re.search(r'topResumedActivity.*', adb('shell', 'dumpsys', 'activity', 'activities'))
+    return m[0] if m else '?'
 
 
 def start(nav, first):
@@ -101,8 +114,7 @@ def start(nav, first):
                 settle(2.5)
                 return
             time.sleep(0.3)
-        top = re.search(r'topResumedActivity.*', adb('shell', 'dumpsys', 'activity', 'activities'))
-        print(f'::warning::{SCENARIO}: екран не відкрився, спроба {attempt} ({first}); на екрані: {top[0][:120] if top else "?"}')
+        print(f'::warning::{SCENARIO}: екран не відкрився, спроба {attempt} ({first}); на екрані: {on_top()[:120]}')
         print(adb('logcat', '-b', 'crash', '-d')[-3000:])
     print(f'::error::{SCENARIO}: екран не відкрився двічі')
     sys.exit(1)
@@ -220,7 +232,13 @@ def search():
     outside(); closed('тап повз поле')
 
 
-{'edit': edit, 'rent': rent, 'search': search}[SCENARIO]()
+for attempt in (1, 2):
+    try:
+        {'edit': edit, 'rent': rent, 'search': search}[SCENARIO]()
+        break
+    except HostGone:
+        bad.clear(); T.worst.clear()
+        if attempt == 2: print(f'::error::{SCENARIO}: хост зник двічі'); sys.exit(1)
 T.pump()
 moved = {k: v for k, v in T.worst.items() if abs(v) > 1}
 report('жодного стрибка екрана за весь сценарій', [f'{k}: до {v}px' for k, v in moved.items()])

@@ -164,12 +164,15 @@ export const smallTargets = (page: Page, min: number) => page.evaluate<SmallTarg
   // Те саме для повноекранного діалогу (`aria-modal`: перегляд документа, коучмарк) —
   // він накриває сторінку, тож її кнопки під ним теж давали «1×1».
   const sheet = document.querySelector('.modal:not(.closing)') ?? document.querySelector('[aria-modal="true"]')
-  // Шит лежить ПОВЕРХ таббару: з його верхом замість низу екрана нижні рядки шита не міряв ніхто.
-  const fold = bar && !sheet ? bar.getBoundingClientRect().top : Math.min(sheet ? window.innerHeight : shell, window.innerHeight)
+  // Шит лежить ПОВЕРХ таббару: з його верхом замість низу екрана нижні рядки шита не міряв ніхто. А «Скасувати»
+  // закріплене поверх рядків — під ним рядок просто ще не догорнутий.
+  const pinned = sheet?.querySelector('.modal-actions') ?? null
+  const screenFold = bar && !sheet ? bar.getBoundingClientRect().top : Math.min(sheet ? window.innerHeight : shell, window.innerHeight)
   const hdr = document.querySelector('.hdr')?.getBoundingClientRect()
   document.querySelectorAll('button,[role="button"],a,select,input[type="checkbox"],.sheet-row,.notif-tab,.seg-b,.view-seg-b,.fr-seg-b,.tab,.obj-more,.hdr-back').forEach((el) => {
     const e = el as HTMLElement
     if (sheet && !sheet.contains(e)) return
+    const fold = pinned && !pinned.contains(e) ? pinned.getBoundingClientRect().top : screenFold
     const r = e.getBoundingClientRect()
     if (r.width < 4 || r.height < 4) return
     if (r.top < 0 || r.bottom > fold) return
@@ -276,7 +279,7 @@ export const smallTargets = (page: Page, min: number) => page.evaluate<SmallTarg
 export async function smallTargetsWhole(page: Page, min: number): Promise<SmallTarget[]> {
   const found = new Map<string, SmallTarget>()
   const toStop = (i: number) => page.evaluate((k) => {
-    const body = [...document.querySelectorAll<HTMLElement>('.body')].pop()
+    const body = document.querySelector<HTMLElement>('.modal:not(.closing) .modal-body') ?? [...document.querySelectorAll<HTMLElement>('.body')].pop()
     if (!body) return false
     const step = Math.max(120, body.clientHeight - 260)
     body.scrollTop = k * step
