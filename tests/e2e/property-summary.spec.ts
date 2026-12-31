@@ -93,7 +93,7 @@ test('адреса, календар і гості — один рядок: ад
   const boxes = await acts.evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((b) => ({ top: b.top, w: b.width, h: b.height })))
   for (const b of boxes) expect(Math.round(b.h)).toBeGreaterThanOrEqual(44)
   expect(new Set(boxes.map((b) => Math.round(b.top))).size, 'усі три — в одному рядку').toBe(1)
-  expect(boxes[1].w).toBeGreaterThanOrEqual(44)
+  expect(Math.round(boxes[1].w)).toBeGreaterThanOrEqual(44)
   expect(boxes[0].w, 'адреса забирає вільну ширину').toBeGreaterThan(boxes[1].w * 3)
   await acts.nth(1).click()
   await expect(page.getByText(/Календар платежів|Платежі —/).first()).toBeVisible({ timeout: 15_000 })
