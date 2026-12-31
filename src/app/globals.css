@@ -291,6 +291,10 @@ body{
   height:max(var(--tg-vh,100svh),100svh);
   overflow:hidden;
   display:flex;flex-direction:column;
+  /* Під клавіатуру екран висоти не змінює, а вебвʼю стискається — і WebKit перестає малювати усе нижче його краю
+     (RenderLayerBacking::updateCompositedBounds обрізає фіксований шар видимою ділянкою). На закритті клавіатура
+     зʼїжджала з порожнього місця, і форма зʼявлялась мить по тому. Шар із transform рушій не обрізає. */
+  transform:translateZ(0);
 }
 
 .scr{
@@ -435,6 +439,11 @@ html.kb-open :is(.tabbar,.fbtn,.fplus-tip,.batchbar,.mbtn:not(.mbtn-flow)){visib
    падала вниз одним кадром). На ВІДКРИТТІ переходу немає навмисно: відступ зростає ПІД клавіатурою, його не
    видно, а поле має бути куди прокрутити тієї ж миті. */
 html.kb-glide .body{transition:padding-bottom .38s var(--ease-kb)}
+/* Скляні картки — окремі шари, і тим, що лишились під клавіатурою, WebKit памʼять забирає. Нащадкам шару з
+   анімацією transform він її повертає (GraphicsLayerCA: ancestorWithTransformAnimation…) — тож на час закриття
+   оболонка «анімується» на місці, і картки намальовані раніше, ніж клавіатура з них зʼїде. */
+@keyframes kbHold{from,to{transform:translateZ(0)}}
+html.kb-glide #app-root{animation:kbHold .5s linear}
 /* Запас знизу екран задає ЗМІННОЮ, а не власним `padding-bottom`: доти екрани з «створити» перекривали правило
    цілком і губили в ньому клавіатуру — короткий список не було куди прокрутити, і пошук лишався під нею. */
 .body{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-bottom:calc(var(--body-pb,80px) + var(--safe-bottom) + var(--keyboard-h,0px));position:relative;z-index:var(--z-above)}
@@ -2732,7 +2741,6 @@ html[data-tg-client='mobile'] #app-root {
   height: max(var(--tg-vh, 100svh), 100svh);
   border-radius: 0;
   box-shadow: none;
-  transform: none;
 }
 
 /* ПОРТАЛ ШИТА ТЕЖ. Оболонку розтягнули, а `.modal-overlay` лишився приколотий
@@ -2961,7 +2969,6 @@ html[data-tg-client='mobile'] body::after { content: none; }
     height: var(--tg-vh, 100svh);
     border-radius: 0;
     flex-shrink: initial;
-    transform: none;
     box-shadow: none;
   }
 

@@ -187,6 +187,54 @@ test('SDK Telegram прийшов ПІЗНІШЕ за застосунок: ви
   await expect.poll(() => page.evaluate(() => (window as unknown as { Telegram: { WebApp: { BackButton: { isVisible: boolean } } } }).Telegram.WebApp.BackButton.isVisible)).toBe(true)
 })
 
+test('колір під клавіатурою стоїть із ФОКУСА, а не зі звіту, — і лишається, доки вона не зʼїде', async ({ page }) => {
+  const kb = await at(page, 'rent-property')
+  const colour = () => page.evaluate(() => (window as unknown as { __tgBgColor: string }).__tgBgColor)
+  const token = await page.evaluate(() => {
+    const cs = getComputedStyle(document.querySelector('#app-root .scr[class*="bg-"]')!)
+    return { kb: cs.getPropertyValue('--bg-kb').trim(), end: cs.getPropertyValue('--bg-end').trim() }
+  })
+  expect(token.kb, 'обидва кольори однакові — перевіряти нема чого').not.toBe(token.end)
+  expect(await colour()).toBe(token.end)
+
+  await page.getByLabel('Орендар').click()
+  // Звіту ще немає. Telegram Android стискає вебвʼю одразу, а клавіатура ще їде — у цю мить видно голий фон.
+  await expect.poll(colour, { message: 'фон світлий, доки не прийде звіт', timeout: 1_000 }).toBe(token.kb)
+  await kb.open(KB_IOS26.text)
+  await kb.close()
+  expect(await colour(), 'колір зник раніше, ніж зʼїхала клавіатура').toBe(token.kb)
+  await expect.poll(colour, { timeout: 2_000 }).toBe(token.end)
+})
+
+/**
+ * WebKit малює лише те, що видно: нижче краю стиснутого вебвʼю фіксований шар обрізано, а шарам скляних карток
+ * забрано памʼять. На закритті клавіатура зʼїжджала з порожнього місця, і форма зʼявлялась мить по тому (заміряно
+ * в симуляторі iOS 27: до 250 мс). Сам рушій тут не відтворити — тримаємо дві умови, за яких він цього не робить:
+ * RenderLayerBacking::shouldClipCompositedBounds і GraphicsLayerCA::updateBackingStoreAttachment.
+ */
+test('екран під клавіатурою лишається намальованим: оболонка з transform, а на закритті — «анімована»', async ({ page }) => {
+  const kb = await at(page, 'property-form-new')
+  const shell = () => page.evaluate(() => {
+    const el = document.getElementById('app-root')!
+    return { transform: getComputedStyle(el).transform, hold: el.getAnimations().map((a) => (a as CSSAnimation).animationName) }
+  })
+  expect((await shell()).transform, 'WebKit обріже екран по краю вебвʼю').not.toBe('none')
+
+  await page.getByLabel('Назва обʼєкта').click()
+  await kb.open(KB_IOS26.text)
+  // Поки людина друкує, анімації бути не може: вона змушує перемальовувати скло щокадру.
+  expect(await shell()).toMatchObject({ hold: [] })
+  await kb.close()
+  expect((await shell()).hold, 'картки під клавіатурою зʼявляться аж після неї').toEqual(['kbHold'])
+  await expect.poll(async () => (await shell()).hold, { timeout: 2_000 }).toEqual([])
+
+  // Планшет і телефон в альбомі мають власні правила оболонки — саме там transform уже раз скидали.
+  for (const size of [{ width: 744, height: 1133 }, { width: 844, height: 390 }]) {
+    await page.setViewportSize(size)
+    expect((await shell()).transform, `${size.width}×${size.height}`).not.toBe('none')
+  }
+})
+
 /** Колір під клавіатурою (фон Telegram) мусить бути кольором екрана НА ЦІЙ ЛІНІЇ — інакше кути світяться або чорніють. */
 test('`--bg-kb` кожного фону збігається з тим, що намальовано на лінії клавіатури', async ({ page }) => {
   await ownerFixtures(page, 'ios')

@@ -49,10 +49,13 @@ export function raisesKeyboard(el: Element | null): el is HTMLElement {
 /**
  * Фокус без нативної прокрутки (чому — `onPress` нижче) і з підписом клавіші вводу. Підпис мусить стояти ДО
  * фокуса: WebKit iOS 18–26 зчитує його раніше, ніж приходить `focusin`, і поставлене там запізнюється.
+ *
+ * Telegram Web у браузері телефона тримає застосунок в <iframe>: про клавіатуру там не скаже ні клієнт, ні
+ * `visualViewport`, тож показати поле може лише сам браузер — не заважаємо йому.
  */
 export function focusQuietly(el: HTMLElement) {
   if (el instanceof HTMLInputElement && !el.enterKeyHint) el.enterKeyHint = 'done'
-  el.focus({ preventScroll: true })
+  el.focus({ preventScroll: window.parent === window })
 }
 
 /** `ref` замість `autoFocus`: той фокусує з нативною прокруткою. */
@@ -73,7 +76,16 @@ function scrollersOf(el: HTMLElement): HTMLElement[] {
 const currentScreen = () => document.querySelector<HTMLElement>('#app-root .scr[class*="bg-"]:not(.scr-wait)')
 
 let telegram: TelegramViewport | null = null
-let keyboardTint = false
+
+/**
+ * Клавіатура відкрита, ще зʼїжджає або от-от зʼявиться (поле вже у фокусі). «От-от» — не дрібниця: Telegram
+ * Android стискає вебвʼю одразу, а клавіатура ще їде, і в цю мить видно голий фон.
+ */
+function keyboardNear(): boolean {
+  const { classList, dataset } = document.documentElement
+  return dataset.tgClient === 'mobile'
+    && (raisesKeyboard(document.activeElement) || classList.contains('kb-open') || classList.contains('kb-glide'))
+}
 
 /**
  * Колір фону Telegram — те, що видно ПІД вебвʼю.
@@ -94,7 +106,7 @@ export function paintTelegramChrome(): boolean {
   const under = cs.getPropertyValue('--bg-kb').trim() || end
   document.documentElement.style.setProperty('--kb-tint', under)
   try {
-    telegram?.setBackgroundColor?.(keyboardTint ? under : end)
+    telegram?.setBackgroundColor?.(keyboardNear() ? under : end)
     telegram?.setBottomBarColor?.(end)
   } catch { /* старий клієнт — лишається типовий колір */ }
   return true
@@ -170,24 +182,22 @@ export function installViewport(tg: TelegramViewport): () => void {
   function apply(next: ViewportView) {
     const prev = view
     view = next
+    const opened = next.open && !prev.open
     if (prev.open && !next.open) {
       // Відступ під вмістом зникає РАЗОМ із клавіатурою (`.kb-glide`), а колір під нею тримаємо, доки не зʼїде.
       root.classList.add('kb-glide')
       clearTimeout(leaveTimer)
       leaveTimer = window.setTimeout(() => {
         root.classList.remove('kb-glide')
-        keyboardTint = false
         paintTelegramChrome()
       }, LEAVE_MS)
       // Звіт про повну висоту так і не прийшов — далі віримо самому вікну.
       clearTimeout(settleTimer)
       settleTimer = window.setTimeout(() => { if (!raisesKeyboard(document.activeElement)) { model.settle(); sync() } }, SETTLE_MS)
-    } else if (next.open && !prev.open) {
+    } else if (opened) {
       clearTimeout(leaveTimer)
       clearTimeout(settleTimer)
       root.classList.remove('kb-glide')
-      keyboardTint = true
-      paintTelegramChrome()
     }
     const st = root.style
     st.setProperty('--tg-vh', `${next.shellH}px`)
@@ -195,6 +205,7 @@ export function installViewport(tg: TelegramViewport): () => void {
     st.setProperty('--keyboard-h', `${next.coverH}px`)
     root.classList.toggle('kb-open', next.open)
     root.classList.toggle('kb-docked', next.docked)
+    if (opened) paintTelegramChrome()
     if (next.open && (!prev.open || next.visibleH !== prev.visibleH)) reveal()
   }
 
@@ -219,9 +230,12 @@ export function installViewport(tg: TelegramViewport): () => void {
 
   function onReport() { const s = read(); model.reported(s); apply(model.resolve(s)) }
   function onActivated() { tg.expand?.(); sync() }
-  function onFocusIn() { clearTimeout(blurTimer); sync(); reveal() }
+  function onFocusIn() { clearTimeout(blurTimer); paintTelegramChrome(); sync(); reveal() }
   // Через тік: перехід між полями — це focusout+focusin поспіль, клавіатура при цьому не ховається.
-  function onFocusOut() { clearTimeout(blurTimer); blurTimer = window.setTimeout(sync, 0) }
+  function onFocusOut() {
+    clearTimeout(blurTimer)
+    blurTimer = window.setTimeout(() => { sync(); paintTelegramChrome() }, 0)
+  }
   // Багаторядкове поле росте вниз разом із текстом — тримаємо його низ над клавіатурою.
   function onInput(e: Event) { if (e.target instanceof HTMLTextAreaElement) requestAnimationFrame(() => reveal(true)) }
   function stopGlide() { cancelAnimationFrame(raf) }
@@ -252,7 +266,6 @@ export function installViewport(tg: TelegramViewport): () => void {
     clearTimeout(leaveTimer); clearTimeout(settleTimer); clearTimeout(blurTimer)
     cancelAnimationFrame(raf)
     root.classList.remove('kb-open', 'kb-docked', 'kb-glide')
-    keyboardTint = false
     telegram = null
   }
 }
