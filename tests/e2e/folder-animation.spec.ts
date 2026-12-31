@@ -184,7 +184,7 @@ async function openWith(page: Page, collapsed: string[], props: { folder_id: str
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20000 })
   await page.getByText('Міком Палац').first().click()
-  await expect(page.getByText(`Всі (${props.length})`)).toBeVisible()
+  await expect(page.getByText(`Всі ${props.length}`)).toBeVisible()
   await expect(page.locator('.fold-hd')).toHaveCount(props.some((p) => !p.folder_id) ? 2 : 1)
   await page.waitForTimeout(700)
 }

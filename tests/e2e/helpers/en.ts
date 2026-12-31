@@ -64,10 +64,12 @@ function trTemplate(s: string): string | null {
   return null
 }
 
-/** Варіант перемикача з лічильником («Всі 3»): підпис — ключ, число — окремий вузол, у словнику його немає. */
+/** Варіант перемикача з лічильником («Всі 3»): підпис — ключ, число — окремий вузол, у словнику його немає. Список
+ *  явний: «Склад 7» — назва обʼєкта, хоч «Склад» і є ключем. */
+const COUNTED = ['Всі', 'Вільно', 'Зайнято', 'Продаж', 'Договори', 'Платежі']
 function trCounted(s: string): string | null {
   const m = /^(\^?)(\S.*) (\d+|\\d\+?)(\$?)$/.exec(s)
-  return m && EN[m[2]] ? `${m[1]}${EN[m[2]]} ${m[3]}${m[4]}` : null
+  return m && COUNTED.includes(m[2]) ? `${m[1]}${EN[m[2]]} ${m[3]}${m[4]}` : null
 }
 
 const tr = (s: string) => (FIXTURE_DATA.includes(s) ? s : EN[s] ?? trCounted(s) ?? trTemplate(s) ?? s)

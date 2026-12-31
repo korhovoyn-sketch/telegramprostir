@@ -168,12 +168,12 @@ for (const lang of LANGS) {
       await expect(page.getByText(t('Мої бази'))).toBeVisible({ timeout: 20_000 })
       await page.getByText('Rubin BC').first().click()
 
-      await expect(page.getByText(`${t('Всі')} (1)`)).toBeVisible({ timeout: 10_000 })
+      await expect(page.getByText(`${t('Всі')} 1`)).toBeVisible({ timeout: 10_000 })
       // «Вільно» англійською — Vacant, а не Free: `free` читається як
       // «безкоштовно», тобто статус став би обіцянкою ціни.
-      await expect(page.getByText(`${t('Вільно')} (1)`)).toBeVisible()
-      await expect(page.getByText(`${t('Зайнято')} (0)`)).toBeVisible()
-      await expect(page.getByText(`${t('Продаж')} (0)`)).toBeVisible()
+      await expect(page.getByText(`${t('Вільно')} 1`)).toBeVisible()
+      await expect(page.getByText(`${t('Зайнято')} 0`)).toBeVisible()
+      await expect(page.getByText(`${t('Продаж')} 0`)).toBeVisible()
 
       // ГРОШІ: база розрахунку 'total' → 60 м² × 18 = 1080 оренда,
       // × 2.5 = 150 експлуатаційні, разом 1230.
