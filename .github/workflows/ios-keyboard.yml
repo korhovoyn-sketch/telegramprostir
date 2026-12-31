@@ -52,7 +52,7 @@ jobs:
     name: ${{ matrix.device }} · iOS ${{ matrix.os }} · ${{ matrix.web }}
     needs: web
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 40
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:

@@ -10,8 +10,13 @@ ROOT=$(cd ../.. && pwd)
 : "${DEVICE:?}" "${OS:?}" "${WEB:?}"
 TESTS=${TESTS:-"testRent testEdit"}
 OUT=${OUT:-/tmp/kb-$RANDOM}; mkdir -p "$OUT"
+TAG="$(echo "${DEVICE}_${OS}_${WEB}" | tr ' ()' '___')"
 step() { echo "::group::$1"; }
 end() { echo "::endgroup::"; }
+# Раннер буває таким повільним, що xcodebuild висить чверть години ПІСЛЯ пройденого тесту. Межа — на кожен крок, а
+# журнал друкується одразу за сценарієм: інакше завдання, що вийшло за час, згорає разом з усім, що вже знято.
+limit() { perl -e 'alarm shift @ARGV; exec @ARGV' "$@"; }
+give() { echo "<<<FILE $TAG/$(basename "$1")"; base64 < "$1" | fold -w 3000; echo ">>>FILE"; }
 
 step "симулятор"
 xcodebuild -version
@@ -68,20 +73,22 @@ for RUN in $TESTS; do
   xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/$N.mov" > "$OUT/rec.log" 2>&1 & REC=$!
   sleep 2
   run_test() {
-    TEST_RUNNER_KB_OPTS="$OPTS" xcodebuild test-without-building -project KbHost.xcodeproj -scheme KbHost -destination "id=$UDID" -derivedDataPath "$OUT/dd" \
+    TEST_RUNNER_KB_OPTS="$OPTS" limit 300 xcodebuild test-without-building -project KbHost.xcodeproj -scheme KbHost -destination "id=$UDID" -derivedDataPath "$OUT/dd" \
       -only-testing:"KbUITests/KeyboardUITests/$T" > "$OUT/test.log" 2>&1
     grep -E "error|failed|passed|Test Case" "$OUT/test.log" | tail -12
   }
   run_test
-  # Сторінка не відкрилась узагалі — на раннері таке буває (падає процес вебвʼю). Одна повторна спроба, і журнал
-  # каже, що це було: рядки CRASH/NAVFAIL/JSERROR.
-  if grep -q "екран не відкрився" "$OUT/test.log"; then
-    echo "::warning::$N: екран не відкрився — $(grep -E ' (CRASH|NAVFAIL|JSERROR) ' "$OUT/kb.log" | head -3 | cut -c1-200)"; run_test
+  # Сторінка не відкрилась узагалі (падає процес вебвʼю) або симулятор не прийняв тап — на раннері таке буває. Одна
+  # повторна спроба, і журнал каже, що це було: рядки CRASH/NAVFAIL/JSERROR.
+  if grep -qE "екран не відкрився|Failed to synthesize|does not have a process" "$OUT/test.log"; then
+    echo "::warning::$N: ще раз — $(grep -oE "екран не відкрився|Failed to synthesize[^.]*|does not have a process" "$OUT/test.log" | head -1) $(grep -E ' (CRASH|NAVFAIL|JSERROR) ' "$OUT/kb.log" | head -3 | cut -c1-200)"
+    : > "$OUT/kb.log"; run_test
   fi
   sleep 1
   kill -INT $REC; wait $REC 2>/dev/null
   cp "$OUT/kb.log" "$OUT/$N.log"
   ls -la "$OUT/$N.mov" "$OUT/$N.log"
+  gzip -9 -c "$OUT/$N.log" > "$OUT/$N.log.gz"; give "$OUT/$N.log.gz"
 done
 kill $SRV
 end
@@ -90,17 +97,7 @@ step "відео"
 python3 -m venv "$OUT/v" && "$OUT/v/bin/pip" -q install imageio-ffmpeg 2>&1 | tail -1
 FF=$("$OUT/v/bin/python" -c 'import imageio_ffmpeg as f; print(f.get_ffmpeg_exe())')
 for T in $NAMES; do
-  "$FF" -v error -y -i "$OUT/$T.mov" -vf "scale=390:-2" -fps_mode passthrough -c:v libx264 -preset slow -crf 27 -pix_fmt yuv420p -an "$OUT/$T.mp4"
-  ls -la "$OUT/$T.mp4"
+  limit 180 "$FF" -v error -y -i "$OUT/$T.mov" -vf "scale=390:-2" -fps_mode passthrough -c:v libx264 -preset veryfast -crf 27 -pix_fmt yuv420p -an "$OUT/$T.mp4" \
+    && ls -la "$OUT/$T.mp4" && give "$OUT/$T.mp4"
 done
 end
-
-TAG="$(echo "${DEVICE}_${OS}_${WEB}" | tr ' ()' '___')"
-for T in $NAMES; do
-  for f in "$OUT/$T.mp4" "$OUT/$T.log.gz"; do
-    [ "${f##*.}" = gz ] && gzip -9 -c "$OUT/$T.log" > "$f"
-    echo "<<<FILE $TAG/$(basename "$f")"
-    base64 < "$f" | fold -w 3000
-    echo ">>>FILE"
-  done
-done

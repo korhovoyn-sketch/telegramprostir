@@ -1017,8 +1017,9 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 .obj-dot.occupied{background:var(--warn)}.obj-dot.free{background:var(--ok)}.obj-dot.for_sale{background:var(--info)}
 .obj-body .obj-t{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:var(--fs-body)}
 .obj-price{display:flex;align-items:baseline;gap:1px;white-space:nowrap;font:inherit;color:inherit;background:none;border:0;padding:0}
-/* Зона дотику 44px без зміни вигляду: падінг + такий самий відʼємний маргін. */
-button.obj-price{padding:11px var(--g1);margin:-11px calc(-1 * var(--g1));cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform var(--dur-sm) var(--ease-spr)}
+/* Зона дотику 44px без зміни вигляду: падінг + такий самий відʼємний маргін. `relative` — щоб довгий рядок
+   «поверх · площа» не забирав її низ: він іде в DOM пізніше і лягав зверху, а тап по ціні відкривав обʼєкт. */
+button.obj-price{position:relative;padding:11px var(--g1);margin:-11px calc(-1 * var(--g1));cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform var(--dur-sm) var(--ease-spr)}
 button.obj-price:active{transform:scale(.94)}
 .obj-body .obj-tot-v{color:var(--ok-fg)}
 .obj-price.u .obj-tot-v{color:var(--cyan-fg)}
