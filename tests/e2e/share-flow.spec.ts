@@ -51,7 +51,7 @@ async function openShareSheet(page: Page) {
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText('Всі (0)')).toBeVisible()
+  await expect(page.getByText('Всі 0')).toBeVisible()
   await page.getByLabel('Меню бази').click()
   await page.getByText('Аналітика і поширення').click()
   await expect(page.getByText('Аналітика бази')).toBeVisible()
@@ -79,15 +79,15 @@ test('share: expiry presets call manage_share', async ({ page }) => {
   await openShareSheet(page)
   await expect(page.getByText('безстрокове')).toBeVisible()
 
-  await page.locator('.fr-seg-b', { hasText: '7 днів' }).click()
+  await page.locator('.seg-b', { hasText: '7 днів' }).click()
   await expect.poll(() => manageCalls.at(-1)).toMatchObject({ p_kind: 'db', p_id: DB_ID, p_action: 'set_expiry', p_days: 7 })
   // UI reflects the new expiry (no longer "безстрокове")
   await expect(page.getByText('безстрокове')).toHaveCount(0)
 
-  await page.locator('.fr-seg-b', { hasText: '30 днів' }).click()
+  await page.locator('.seg-b', { hasText: '30 днів' }).click()
   await expect.poll(() => manageCalls.at(-1)).toMatchObject({ p_action: 'set_expiry', p_days: 30 })
 
-  await page.locator('.fr-seg-b', { hasText: 'Без обмежень' }).click()
+  await page.locator('.seg-b', { hasText: 'Без обмежень' }).click()
   await expect.poll(() => manageCalls.at(-1)).toMatchObject({ p_action: 'clear_expiry' })
 })
 
@@ -134,13 +134,13 @@ test('share: revoked link — dead QR is dimmed, copy/telegram disabled, hint sh
 
   // Пресет терміну на мертвому лінку НЕ оживляє його мовчки — спершу підтвердження
   const callsBefore = manageCalls.length
-  await page.locator('.fr-seg-b', { hasText: 'Без обмежень' }).click()
+  await page.locator('.seg-b', { hasText: 'Без обмежень' }).click()
   await expect(page.getByText('Активувати старе посилання?')).toBeVisible()
   await page.getByRole('button', { name: 'Скасувати', exact: true }).click()
   expect(manageCalls.length).toBe(callsBefore) // RPC не викликався
 
   // Свідома реактивація через підтвердження — працює
-  await page.locator('.fr-seg-b', { hasText: 'Без обмежень' }).click()
+  await page.locator('.seg-b', { hasText: 'Без обмежень' }).click()
   await page.getByRole('button', { name: 'Активувати старе' }).click()
   await expect.poll(() => manageCalls.at(-1)).toMatchObject({ p_action: 'clear_expiry' })
   await expect(page.getByRole('button', { name: 'Скопіювати' })).toBeEnabled()

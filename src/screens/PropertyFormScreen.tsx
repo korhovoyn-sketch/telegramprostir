@@ -17,6 +17,7 @@ import AutoTextarea from '@/components/ui/AutoTextarea'
 import { IconRuler, IconLayers, IconLayoutGrid, IconActivity, IconBuilding, IconCurrencyDollar, IconBolt, IconCarGarage, IconFile, IconUser, IconKey, IconMapPin, IconEdit, IconFolder, IconChevronRight, IconTrash, IconCheck, IconPlus, IconAlertTriangle } from '@/components/Icons'
 import { UTILITY_META } from '@/lib/utilityMeta'
 import FilesList from '@/components/ui/FilesList'
+import Segmented from '@/components/ui/Segmented'
 import { currencySymbol, formatPrice, calcRent, calcUtilities, basisArea, rentUnitLabel, nextCopyName, bulkCreateNames, objectsWord, caretEdit, editDecimal, editInt } from '@/lib/utils'
 import type { PropertyStatus, RentType, ParkingType, AreaBasis } from '@/types'
 import { tr, locale } from '@/lib/i18n'
@@ -723,15 +724,16 @@ export default function PropertyFormScreen() {
           </div>
           <div className="fr">
             <span className="fr-l" style={{ display: 'flex', alignItems: 'center', gap: 5 }}><IconActivity size={14} color="var(--t3)" />{tr('Статус')}</span>
-            <div className="fr-seg" style={{ maxWidth: 220 }}>
-              {([
-                { v: 'free', l: tr('Вільно') },
-                { v: 'occupied', l: tr('Зайнято') },
-                { v: 'for_sale', l: tr('Продаж') },
-              ] as const).map(({ v, l }) => (
-                <button type="button" key={v} className={`fr-seg-b ${status === v ? 'on' : ''}`} onClick={() => { hapticSelection(); setStatus(v) }}>{l}</button>
-              ))}
-            </div>
+            <Segmented
+              label={tr('Статус')}
+              value={status}
+              onChange={setStatus}
+              options={[
+                { value: 'free', label: tr('Вільно') },
+                { value: 'occupied', label: tr('Зайнято') },
+                { value: 'for_sale', label: tr('Продаж') },
+              ]}
+            />
           </div>
           {/* Вибір папки — ІНЛАЙНОВИЙ, а не шит і не окремий екран. Причина
               структурна: значення потрібне НЕЗБЕРЕЖЕНІЙ формі, а перехід на
@@ -982,10 +984,15 @@ export default function PropertyFormScreen() {
           {!isParking && (
             <div className="fr fr-stack">
               <span className="fr-l" style={{ display: 'flex', alignItems: 'center', gap: 5, minWidth: 0 }}><IconRuler size={14} color="var(--t3)" />{tr('Рахувати від')}</span>
-              <div className="fr-seg">
-                <button type="button" className={`fr-seg-b ${areaBasis === 'useful' ? 'on' : ''}`} onClick={() => { hapticSelection(); setAreaBasis('useful') }}>{tr('Корисної')}</button>
-                <button type="button" className={`fr-seg-b ${areaBasis === 'total' ? 'on' : ''}`} onClick={() => { hapticSelection(); setAreaBasis('total') }}>{tr('Розрахункової')}</button>
-              </div>
+              <Segmented
+                label={tr('Рахувати від')}
+                value={areaBasis}
+                onChange={setAreaBasis}
+                options={[
+                  { value: 'useful', label: tr('Корисної') },
+                  { value: 'total', label: tr('Розрахункової') },
+                ]}
+              />
             </div>
           )}
         </div>
@@ -995,19 +1002,18 @@ export default function PropertyFormScreen() {
         <div className="fg glass-s" style={{ margin: '0 var(--g3) var(--g4)' }}>
           <div className="fr">
             <span className="fr-l">{tr('Тип')}</span>
-            <div className="fr-seg" style={{ maxWidth: 180 }}>
-              {isParking ? (
-                <>
-                  <button type="button" className={`fr-seg-b ${rentType === 'fixed' ? 'on' : ''}`} onClick={() => { hapticSelection(); setRentType('fixed') }}>{tr('За місяць')}</button>
-                  <button type="button" className={`fr-seg-b ${rentType === 'per_day' ? 'on' : ''}`} onClick={() => { hapticSelection(); setRentType('per_day') }}>{tr('Подобово')}</button>
-                </>
-              ) : (
-                <>
-                  <button type="button" className={`fr-seg-b ${rentType === 'per_m2' ? 'on' : ''}`} onClick={() => { hapticSelection(); setRentType('per_m2') }}>{currencySymbol(cur)} {tr('за м²')}</button>
-                  <button type="button" className={`fr-seg-b ${rentType === 'fixed' ? 'on' : ''}`} onClick={() => { hapticSelection(); setRentType('fixed') }}>{tr('Фікс. сума')}</button>
-                </>
-              )}
-            </div>
+            <Segmented
+              label={tr('Тип')}
+              value={rentType}
+              onChange={setRentType}
+              options={isParking ? [
+                { value: 'fixed', label: tr('За місяць') },
+                { value: 'per_day', label: tr('Подобово') },
+              ] : [
+                { value: 'per_m2', label: `${currencySymbol(cur)} ${tr('за м²')}` },
+                { value: 'fixed', label: tr('Фікс. сума') },
+              ]}
+            />
           </div>
           <div className="fr hi-row">
             <span className="fr-l">{rentType === 'per_m2' ? tr('Ставка') : tr('Сума')}</span>
@@ -1051,11 +1057,12 @@ export default function PropertyFormScreen() {
                   ~69px кожен — «Просто неба» й «Underground» обрізались (`_fit-all`). */}
               <div className="fr fr-stack">
                 <span className="fr-l">{tr('Тип')}</span>
-                <div className="fr-seg">
-                  {PARKING_TYPES().map(({ v, l }) => (
-                    <button type="button" key={v} className={`fr-seg-b ${parkingType === v ? 'on' : ''}`} onClick={() => { hapticSelection(); setParkingType(parkingType === v ? '' : v) }}>{l}</button>
-                  ))}
-                </div>
+                <Segmented
+                  label={tr('Тип')}
+                  value={parkingType || null}
+                  onChange={(v) => setParkingType(parkingType === v ? '' : v)}
+                  options={PARKING_TYPES().map(({ v, l }) => ({ value: v, label: l }))}
+                />
               </div>
               <div className="fr">
                 <span className="fr-l grow" style={{ display: 'flex', alignItems: 'center', gap: 5 }}><IconBolt size={14} color="var(--t3)" />{tr('Зарядка для електромобіля')}</span>

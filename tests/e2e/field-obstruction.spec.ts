@@ -115,7 +115,7 @@ test('форма обʼєкта: жодне поле не ховається п�
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText('Всі (1)')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Всі 1')).toBeVisible({ timeout: 15_000 })
   await objectAction(page, 'Редагувати')
   await expect(page.getByText('Редагування')).toBeVisible()
 
@@ -128,7 +128,7 @@ test('форма обʼєкта: те саме, коли webview стискає�
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText('Всі (1)')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Всі 1')).toBeVisible({ timeout: 15_000 })
   await objectAction(page, 'Редагувати')
   await expect(page.getByText('Редагування')).toBeVisible()
 
@@ -183,7 +183,7 @@ test('екран папок: поле нової папки лишається �
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText('Всі (1)')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Всі 1')).toBeVisible({ timeout: 15_000 })
   await page.getByLabel('Меню бази').click()
   await page.getByText('Папки', { exact: true }).click()
   // Керування папками — повноекранний маршрут (фаза 4): скоупитись у `.modal`

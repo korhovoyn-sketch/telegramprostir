@@ -70,7 +70,7 @@ async function setup(page: Page, state: { prop: Record<string, unknown> },
 async function openObjects(page: Page) {
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText('Всі (1)')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Всі 1')).toBeVisible({ timeout: 15_000 })
 }
 
 /** Вхід у редагування з екрана самого обʼєкта (олівець у хедері). */
@@ -133,7 +133,7 @@ test('картка у списку показує нову ставку одра
 
   // Збереження з КАРТКИ повертає рівно у список (а не через екран обʼєкта, який
   // ще й зʼїдав список зі стека — Back стрибав аж у список баз).
-  await expect(page.getByText('Всі (1)')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Всі 1')).toBeVisible({ timeout: 15_000 })
   // 120 × 25 + 300 = 3 300 — кеш списку більше не малює стару суму
   await expect(page.locator('.obj-card', { hasText: 'Офіс 101' })).toContainText('3 300', { timeout: 10_000 })
 })
@@ -150,7 +150,7 @@ test('Back зі списку обʼєктів після редагування 
   await page.getByPlaceholder('Офіс 101').fill('Офіс 101-В')
   await page.getByRole('button', { name: 'Зберегти зміни' }).click()
 
-  await expect(page.getByText('Всі (1)')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Всі 1')).toBeVisible({ timeout: 15_000 })
   await page.getByText('Бази', { exact: true }).first().click()
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 10_000 })
 })

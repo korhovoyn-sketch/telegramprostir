@@ -104,7 +104,7 @@ async function openObjects(page: Page) {
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText(/Всі \(/)).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText(/Всі \d/)).toBeVisible({ timeout: 15_000 })
 }
 
 async function openFolderManager(page: Page) {

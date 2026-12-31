@@ -91,7 +91,7 @@ async function walk(page: Page, visit: (label: string) => Promise<void>) {
   await visit('db-list')
 
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText('Всі (2)')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Всі 2')).toBeVisible({ timeout: 15_000 })
   await visit('db-objects')
 
   await page.locator('.obj-card').first().locator('.obj-t').click()
@@ -99,7 +99,7 @@ async function walk(page: Page, visit: (label: string) => Promise<void>) {
   await visit('property-detail')
 
   await page.locator('.hdr-back').click()
-  await expect(page.getByText('Всі (2)')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Всі 2')).toBeVisible({ timeout: 15_000 })
   await page.locator('.fbtn').click()
   await expect(page.getByText('Новий обʼєкт')).toBeVisible({ timeout: 15_000 })
   await visit('property-form')

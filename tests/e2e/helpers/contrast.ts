@@ -169,7 +169,7 @@ export const smallTargets = (page: Page, min: number) => page.evaluate<SmallTarg
   const pinned = sheet?.querySelector('.modal-actions') ?? null
   const screenFold = bar && !sheet ? bar.getBoundingClientRect().top : Math.min(sheet ? window.innerHeight : shell, window.innerHeight)
   const hdr = document.querySelector('.hdr')?.getBoundingClientRect()
-  document.querySelectorAll('button,[role="button"],a,select,input[type="checkbox"],.sheet-row,.notif-tab,.seg-b,.view-seg-b,.fr-seg-b,.tab,.obj-more,.hdr-back').forEach((el) => {
+  document.querySelectorAll('button,[role="button"],a,select,input[type="checkbox"],.sheet-row,.seg-b,.tab,.obj-more,.hdr-back').forEach((el) => {
     const e = el as HTMLElement
     if (sheet && !sheet.contains(e)) return
     const fold = pinned && !pinned.contains(e) ? pinned.getBoundingClientRect().top : screenFold
@@ -238,7 +238,7 @@ export const smallTargets = (page: Page, min: number) => page.evaluate<SmallTarg
     // зараховувалось лише по вертикалі. Асиметрія давала помилки В ОБИДВА
     // боки: контрол із розширеною зоною репортувався як малий (степер
     // кількості — «32×42» при реальних 44×44), а справжній дефіцит ширини
-    // ніде не компенсувався. Саме на цьому стояв запис `.view-seg-b`
+    // ніде не компенсувався. Саме на цьому стояв запис колишнього `.view-seg-b`
     // («38px по ширині») — він описував ваду ЗАМІРУ, а не контрола.
     const hitsX = (x: number) => {
       if (x < 1 || x > window.innerWidth - 1) return false
@@ -308,9 +308,8 @@ export function expectAllowed(
 /**
  * Заморожений борг зони дотику.
  *
- * `.view-seg-b` — квадратні кнопки-іконки «Картки / Компактно» 38px впритул
- * одна до одної в спільній обгородці: розширення вкрало б тап у сусідню, тож це
- * рішення про геометрію пари, а не про сам контрол.
+ * Перемикачі (`.seg-b`, колись ще `.view-seg-b`) ЗВІДСИ ПРИБРАНО: видно 32px, а зона дотику — справжні 44 через
+ * `::after`, бо довгий підпис обрізає `overflow-x:clip`, який псевдоелемента по вертикалі не чіпає.
  *
  * `.obj-act-btn` ЗВІДСИ ПРИБРАНО — клас більше не існує. Це був найдовший борг
  * списку: рядок дій картки мав ~35px і його НЕ МОЖНА було розширити через
@@ -341,18 +340,7 @@ export function expectAllowed(
  * Піднімати їх — окрема робота з переверсткою рядків, а не правка порогу.
  */
 export const TAP_DEBT: ReadonlySet<string> = new Set([
-  'view-seg-b', 'sort-chip', 'owner-act', 'legal-a',
-  // Чипи діапазону календаря («1 міс … 6 міс», фільтр). Реальну висоту
-  // піднято 28 → 38, але 44 тут недосяжні: на 360px рядок ПЕРЕНОСИТЬСЯ, і
-  // розширення `::after` по вертикалі крало б тапи сусіднього рядка —
-  // заміряно, ефективна висота падала до 34. Горизонталь у них уже ≥56.
-  'range-chip',
-  // Сегмент фільтра («Всі / Вільно / Зайнято / Продаж»), 34px — рішення
-  // власника про компактніше меню. Розширити зону через `::after` тут
-  // НЕМОЖЛИВО: власний `overflow:hidden` під ellipsis клiпає псевдоелемент
-  // (див. розділ про тап-таргети в CLAUDE.md). Прецедент — UISegmentedControl
-  // Apple має 32pt, а смуга займає всю ширину екрана.
-  'seg-b',
+  'sort-chip', 'owner-act', 'legal-a',
   // Хрестик видалення на мініатюрі фото (80px): зона 32px у куті. 44×44 у куті
   // такої плитки накриває її ЦЕНТР — тап «відкрити фото» ставав би «видалити»
   // (заміряно: зонд бачив саме фото як «1×1»). Видалення ще й підтверджується

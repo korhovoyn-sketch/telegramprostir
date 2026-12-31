@@ -56,7 +56,7 @@ async function openObjects(page: Page) {
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('Міком Палац').first().click()
-  await expect(page.getByText('Всі (3)')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Всі 3')).toBeVisible({ timeout: 15_000 })
 }
 
 /**

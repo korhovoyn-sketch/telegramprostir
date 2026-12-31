@@ -216,9 +216,9 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
      Більшість `box-shadow` тут — не висота, а власна графіка правила (фокус-
      кільце, світіння, inset-смуга сповіщення), і зводити їх у токени було б
      вигадуванням системи там, де її нема. А от рецепт, написаний утретє, — це
-     вже родина, і саме там дрейф непомітний: `.view-seg-b.on` мав
-     `rgba(255,255,255,.28)` там, де три його брати-сегменти мали `.3`. Різниця
-     в 0.02 альфи на одній inset-волосинці не видна ні в ревʼю, ні в кадрі.
+     вже родина, і саме там дрейф непомітний: різниця в 0.02 альфи на одній
+     inset-волосинці не видна ні в ревʼю, ні в кадрі (так розійшлись колись
+     чотири розмітки перемикача).
      Гард `design-tokens.test.ts` падає на будь-якому рецепті, вжитому ≥3 разів
      повз токен. */
   /* Картка, що «парить»: без контуру — глибину дає тінь (широка розмита
@@ -229,7 +229,6 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   --shadow-glass-btn:inset 0 1px 0 rgba(255,255,255,.30),inset 0 -1px 0 rgba(0,0,0,.20);
   --shadow-glass-btn-danger:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(0,0,0,.20);
   --shadow-glass-off:inset 0 1px 0 rgba(255,255,255,.10);
-  --shadow-seg-on:0 1.5px 6px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.3);
 }
 
 body{
@@ -666,17 +665,25 @@ button.row{width:100%;font:inherit;color:inherit;text-align:left}
 @media (hover: hover){.cta:hover{background:var(--glass-3);border-color:rgba(255,255,255,.45)}}
 
 /* ── SEGMENT CONTROL ── */
-.seg{display:flex;margin:0 var(--g3) var(--g3);background:var(--glass-2);border-radius:var(--rc-out);padding:var(--rc-pad);border:var(--bd);backdrop-filter:blur(20px) saturate(170%);-webkit-backdrop-filter:blur(20px) saturate(170%)}
-/* Сегмент фільтра. 34px і 11px тексту — рішення власника («зменшити меню,
-   зробити мінімалістичнішим»). Це СВІДОМО нижче 44px: власний
-   `overflow:hidden` під ellipsis клiпає будь-який `::after`, тож розширити
-   зону дотику, не піднявши сам бокс, тут технічно неможливо (той самий клас,
-   що описаний у розділі про тап-таргети). Прецедент — власний
-   UISegmentedControl Apple має 32pt; смуга розтягнута на всю ширину, тож по
-   горизонталі запас великий. Записано в `TAP_DEBT` з цією ж причиною.
-   Радіус 10 = 12 у `.seg` мінус її падінг 2 — концентричність, а не збіг. */
-.seg-b{border:none;background:transparent;font-family:inherit;flex:1;display:flex;align-items:center;justify-content:center;min-height:34px;padding:0 var(--g1);text-align:center;font-size:var(--fs-cap2);font-weight:var(--fw-semi);color:var(--t3);border-radius:var(--rc-in);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;transition:background .24s var(--ease),color .24s var(--ease),box-shadow .24s var(--ease),transform var(--dur-xs) var(--ease-out)}
-.seg-b.on{background:var(--glass-3);color:var(--t1);box-shadow:var(--shadow-seg-on)}
+/* ОДИН перемикач на застосунок — `Segmented.tsx`: фільтри, вкладки, статус, мова, валюта, вигляд списку.
+   Низька пігулка завширшки з власні підписи. Видно 32px, а зона дотику — 44: `::after` вищий за пігулку. Обрізання
+   довгого підпису — `overflow-x:clip`, НЕ `hidden`: той обрізав би й `::after`, і зона знову стала б розміром бокса. */
+.seg-bar{display:flex;margin:0 var(--g3) var(--g3)}
+.seg{position:relative;display:flex;width:fit-content;max-width:100%;min-width:0;padding:2px;border-radius:var(--r-pill);background:var(--glass-2)}
+.seg-thumb{position:absolute;inset:2px;background:var(--glass-3);pointer-events:none}
+.seg-thumb.glide{transition:clip-path .3s var(--ease-out)}
+.seg-thumb.none{opacity:0}
+.seg-b{position:relative;flex:0 1 auto;min-width:0;display:flex;align-items:center;justify-content:center;gap:var(--g1);height:28px;padding:0 clamp(var(--g2),2.9vw,var(--g3));border:none;border-radius:var(--r-pill);background:none;font-family:inherit;font-size:var(--fs-cap1);font-weight:var(--fw-semi);color:var(--t2);white-space:nowrap;overflow-x:clip;text-overflow:ellipsis;cursor:pointer;transition:color var(--dur-md) var(--ease),transform var(--dur-sm) var(--ease-out)}
+/* Чотири варіанти з лічильниками мусять вмістити й великі числа на 360px. */
+.seg:has(.seg-b:nth-of-type(4)) .seg-b{padding-inline:clamp(var(--g1-5),2.2vw,var(--g3))}
+.seg-b::after{content:"";position:absolute;inset:-8px 0}
+.seg-b.on{color:var(--t1)}
+.seg-n{color:var(--t3);font-variant-numeric:tabular-nums}
+.seg-b.on .seg-n{color:var(--t2)}
+.seg-b.ic{width:44px;padding:0}
+.seg-b svg{flex-shrink:0}
+/* Неактивний — приглушений колір, не opacity (правило проєкту). */
+.seg-b:disabled{cursor:default;color:var(--t4)}
 
 /* ── FORM GROUP ── */
 .fg{margin:0 var(--g3) var(--g3);border-radius:var(--r-md);overflow:hidden}
@@ -757,13 +764,8 @@ button.row{width:100%;font:inherit;color:inherit;text-align:left}
 .auto-ta{max-height:max(72px,min(calc(var(--tg-vh,100vh) * .4),calc(var(--vis-h,100vh) - var(--hdr-h) - var(--safe-top) - 36px)));overflow-y:auto;overscroll-behavior:contain;display:block}
 .ta-count{padding:0 var(--pad-card) var(--g2);text-align:right;font-size:var(--fs-cap1);color:var(--t3);font-variant-numeric:tabular-nums}
 .ta-count.full{color:var(--warn-fg)}
-.fr-seg{display:flex;background:var(--glass-2);border-radius:var(--rc-out);padding:var(--rc-pad);gap:2px;width:100%;border:var(--bd)}
-/* Сегмент — <button>, не <div>: інакше перемикач недосяжний з клавіатури, а в
-   модалці його не бачить і фокус-пастка. Звідси скидання UA-стилів кнопки. */
-.fr-seg-b{flex:1;padding:var(--g1-5) var(--g1);border:none;background:transparent;font-family:inherit;border-radius:var(--rc-in);font-size:var(--fs-cap2);font-weight:600;text-align:center;color:var(--t3);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;transition:background .22s var(--ease),color .22s var(--ease),box-shadow .22s var(--ease);display:flex;align-items:center;justify-content:center;min-height:44px}
-.fr-seg-b.on{background:var(--glass-3);color:var(--t1);box-shadow:var(--shadow-seg-on)}
-/* Неактивний — приглушений колір, не opacity (правило проєкту). */
-.fr-seg-b:disabled{cursor:default;color:var(--t4)}
+.fr>.seg{margin-left:auto}
+.fr-stack>.seg{margin-left:0}
 /* ── Utility tags ── */
 .util-tags{display:flex;flex-wrap:wrap;gap:var(--g2);padding:var(--g2-5) var(--pad-card) var(--g1-5)}
 .util-tag{display:flex;align-items:center;gap:var(--g1-5);min-height:36px;padding:7px 14px;border-radius:var(--r-pill);font-size:var(--fs-foot);font-weight:500;cursor:pointer;border:.5px solid var(--glass-2);background:var(--glass-1);color:var(--t3);transition:background var(--dur-sm) var(--ease),border-color var(--dur-sm) var(--ease),color var(--dur-sm) var(--ease);user-select:none;-webkit-tap-highlight-color:transparent}
@@ -809,7 +811,7 @@ input:focus,textarea:focus{outline:none}
    всліпу. `:focus-visible`, а не `:focus`: тач і мишка кільця не отримують, тож
    на вигляд у Telegram нічого не змінюється.
    `outline` (не `box-shadow`): він не входить у бокс, тож не рухає лейаут — а на
-   тих із контролів, що самі себе клiпають (`.seg-b`, `.fr-seg-b`, `.notif-tab`
+   тих із контролів, що самі себе клiпають (`.seg-b`
    мають `overflow:hidden` під ellipsis), додається `outline-offset:-2px`, бо
    зовнішнє кільце там просто обрізалось би — той самий клас, через який на них
    не діяв `::after` (див. розділ «Читабельність» у CLAUDE.md). */
@@ -838,7 +840,7 @@ input:focus,textarea:focus{outline:none}
    бо частина рамок інлайнова. Тонові бейджі й кольорові CTA свідомо поза
    списком: там рамка несе статус і контраст, а не «обводку блоку». */
 .glass,.glass-s,.glass-d,.dash-card,.collection-c,.collection-thumb,.feature,.feat,.format-card,.format-ic,.pro-card,.type-card,.type-ic,
-.fold-hd,.fold-mng-row,.fold-pick-new,.fld,.sheet-group,.seg,.view-seg,.fr-seg,.notif-tabs,.exps,.draft-note,.draft-note-act,.upload-item,
+.fold-hd,.fold-mng-row,.fold-pick-new,.fld,.sheet-group,.draft-note,.draft-note-act,.upload-item,
 .upload-item-ic,.pay-pill,.media-i,.share-i,.share-i-img,.acc-toggle,.act-more,.fresh,.empty-ic,.tgl-tr,.step-btn,.toast-act,.retry-btn,
 .photo-t,.cmark-bubble,.row-ic,.info-ic,.file-ic,.notif-ic,.tmpl-ph,.util-tag,.info-act,.owner-act,.shared-owner-act,
 .obj-hero-a,.profile-edit,.hdr-av,.owner-av,.profile-av,.view-av,.sort-chip,.range-chip,.tap-v,.toast{border-color:transparent!important}
@@ -849,8 +851,7 @@ button:focus-visible,[role="button"]:focus-visible,[role="radio"]:focus-visible,
 [role="checkbox"]:focus-visible,a:focus-visible,
 select:focus-visible,summary:focus-visible{
   outline:2px solid var(--tg-blue-light);outline-offset:2px}
-.seg-b:focus-visible,.fr-seg-b:focus-visible,.notif-tab:focus-visible,
-.view-seg-b:focus-visible,.tab:focus-visible,.sheet-row:focus-visible{
+.seg-b:focus-visible,.tab:focus-visible,.sheet-row:focus-visible{
   outline-offset:-2px}
 /* iOS Safari auto-zoom fix: font-size < 16px triggers zoom on input focus */
 input,textarea,select{font-size:var(--fs-call);touch-action:manipulation}
@@ -1567,25 +1568,6 @@ button.obj-price:active{transform:scale(.94)}
 .logout{margin:var(--g1-5) var(--g3) var(--g4);padding:13px;width:calc(100% - var(--g3) * 2);border:none;background:transparent;font-family:inherit;border-radius:var(--r-md);text-align:center;font-size:var(--fs-sub);font-weight:var(--fw-semi);color:#ff8a85;cursor:pointer}
 
 /* ── NOTIFICATIONS ── */
-/* Той самий каркас, що `.seg`: радіус і відступ беруться з ЄДИНОГО рівняння
-   концентричності (`--rc-in` = `--rc-out` − `--rc-pad`), а не з чисел. Було
-   12/8 при падінгу 2 — тобто МАЙЖЕ концентрика з розходженням 2px, рівно
-   той дрейф, який уже ловили на перемикачі календаря (12/10 при падінгу 3).
-   Шкалу гард пропускав, бо 8px у ній Є — невидимим це робило саме те, що
-   число законне саме по собі. Висота НЕ зводиться до 34px `.seg-b`: тут
-   три таби на всю ширину, тиску на місце немає, а 44px — реальна зона
-   дотику, віддавати її заради «однієї родини» немає за що. */
-.notif-tabs{display:flex;margin:0 var(--g3) var(--g3);background:var(--glass-2);border-radius:var(--rc-out);padding:var(--rc-pad);border:var(--bd);gap:2px}
-/* Tab label — Caption 1 Semibold */
-/* `flex:1`, а не `flex-shrink:0` з горизонтальним скролом: табів три і вони
-   вміщаються, тож скролер лишав ~90px порожнього скла праворуч, а самі таби
-   мали різну ширину (44px «Всі» проти 114px «Договори») — смуга читалась як
-   недороблена. Скролер був потрібен, коли вкладок було шість; разом із ним
-   зникає й `overflow-x`, який за спекою робив `overflow-y` не-visible і
-   клiпав би будь-який `::after` (див. пастку `::after` в CLAUDE.md).
-   Висота 44px лишається реальною — не через псевдоелемент. */
-.notif-tab{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;padding:13px var(--g2);border-radius:var(--rc-in);font-size:var(--fs-cap1);font-weight:var(--fw-semi);color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;transition:background .22s var(--ease),color .22s var(--ease),box-shadow .22s var(--ease),transform var(--dur-xs) var(--ease-out)}
-.notif-tab.on{background:var(--glass-3);color:var(--t1);box-shadow:var(--shadow-seg-on)}
 /* Date group header — Caption 2 Semibold */
 .notif-l{margin:0 var(--g3) var(--g3);border-radius:var(--r-md);overflow:hidden}
 .notif-i{display:flex;align-items:flex-start;gap:11px;padding:var(--g3) var(--pad-card);border-bottom:.5px solid rgba(255,255,255,.08);position:relative;transition:background var(--dur-sm)}
@@ -1868,15 +1850,11 @@ button.notif-i{width:100%;background:none;font:inherit;color:inherit;text-align:
    ВАЖЛИВО, чому тут НЕ всі дрібні контроли: ::after обрізається будь-яким
    предком (АБО САМИМ СОБОЮ — pseudo-елемент належить власному box'у елемента)
    із overflow ≠ visible, і тоді зона лишається розміром бокса, хоч у CSS вона й
-   виглядає розширеною. Так було з `.seg-b` (власний overflow:hidden під
-   ellipsis), `.notif-tab` (контейнер .notif-tabs має overflow-x:auto, що за
-   спекою робить і overflow-y не-visible) і `.fr-seg-b` (той самий
-   overflow:hidden під ellipsis, що й `.seg-b` — мова/валюта колись помилково
-   потрапили в цей список замість списку нижче) — усі «мали» 44px, а фактично
-   34, 38 і 36. Їм підняли РЕАЛЬНУ висоту (padding/min-height); ::after там був
-   би самообманом. */
-.view-seg-b,.hdr-back,.util-tag,.del-acc{position:relative}
-.view-seg-b::after,.hdr-back::after,.util-tag::after,.del-acc::after{
+   виглядає розширеною. Так роками було з усіма перемикачами (`overflow:hidden`
+   заради трикрапки): «мали» 44px, а фактично 34–38. Їм потрібен `overflow-x:clip`
+   — він обрізає підпис по ширині й не чіпає псевдоелемента по висоті. */
+.hdr-back,.util-tag,.del-acc{position:relative}
+.hdr-back::after,.util-tag::after,.del-acc::after{
   content:'';position:absolute;left:0;right:0;top:50%;translate:0 -50%;
   height:44px;pointer-events:auto}
 
@@ -1931,11 +1909,6 @@ button.notif-i{width:100%;background:none;font:inherit;color:inherit;text-align:
    На швидкості різниці не видно, а кадри перестають падати. */
 .fold-wrap.fold-anim .glass-s{backdrop-filter:none;-webkit-backdrop-filter:none}
 
-/* Icon-only view switch (cards / compact) — compact segmented pill, no labels */
-.view-seg{display:flex;gap:2px;flex-shrink:0;background:var(--glass-2);border:var(--bd);border-radius:var(--rc-out);padding:var(--rc-pad);backdrop-filter:blur(20px) saturate(170%);-webkit-backdrop-filter:blur(20px) saturate(170%)}
-.view-seg-b{width:38px;height:34px;display:flex;align-items:center;justify-content:center;background:none;border:none;border-radius:var(--rc-in);color:var(--t3);cursor:pointer;transition:background var(--dur-sm) var(--ease),color var(--dur-sm),transform var(--dur-xs) ease}
-.view-seg-b.on{background:var(--glass-3);color:var(--t1);box-shadow:var(--shadow-seg-on)}
-.view-seg-b:active{transform:scale(.9)}
 .fold-hd-ic{color:var(--t2);flex-shrink:0;display:flex}
 .fold-hd-name{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:var(--fs-sub);font-weight:var(--fw-semi);color:var(--t1)}
 .fold-hd-cnt{flex-shrink:0;font-size:var(--fs-cap1);color:var(--t3);font-variant-numeric:tabular-nums}
@@ -1995,7 +1968,7 @@ button.notif-i{width:100%;background:none;font:inherit;color:inherit;text-align:
 .features-list{padding:0 var(--g4);width:100%;display:flex;flex-direction:column;gap:var(--g2-5);position:relative;z-index:var(--z-above)}
 /* Степер кількості у формі обʼєкта. Візуально лишається 32×32 (рішення про
    щільність рядка), а зона дотику розширена до 44 псевдоелементом. Тут це
-   ПРАЦЮЄ, на відміну від `.seg-b`: ±6px лишаються всередині 48px-рядка, тобто
+   ПРАЦЮЄ, бо ±6px лишаються всередині 48px-рядка, тобто
    `overflow:hidden` на `.fg` їх не клiпає. Доти борг був невидимий узагалі —
    кнопки не мали класу, а в TAP_DEBT стояло бланкетне `'button'`. */
 /* ЗОНА ДОТИКУ РОСТЕ ЛИШЕ ПО ВЕРТИКАЛІ — для чипів, чия ширина вже ≥44, а
@@ -2003,13 +1976,11 @@ button.notif-i{width:100%;background:none;font:inherit;color:inherit;text-align:
    платежів, «Налаштувати» в картці без розкладу).
    Вбік розширювати НЕ МОЖНА: сусід стоїть через 6px проміжку, тож
    горизонтальна зона крала б його тапи. Ніщо з цих носіїв не клiпає —
-   звичайний флекс і `.glass-s` без `overflow`, на відміну від `.seg-b`,
-   де власний `overflow:hidden` під ellipsis зʼїдає псевдоелемент. */
-/* Чипи діапазону календаря («1 міс … 6 міс», фільтр). Висота 38px, і 44 тут
-   НЕДОСЯЖНІ: на 360px рядок переноситься, тож вертикальне розширення `::after`
-   крало б тапи сусіднього рядка — заміряно, ефективна висота падала до 34.
-   Тому зона лишається боксом, а борг названий у `TAP_DEBT` як `range-chip`. */
-.range-chip{position:relative}
+   звичайний флекс і `.glass-s` без `overflow`. */
+/* Фільтр поруч із перемикачем — тієї самої висоти, зона дотику росте вгору й униз. */
+.range-chip{position:relative;flex-shrink:0;display:inline-flex;align-items:center;gap:var(--g1);height:32px;padding:0 var(--g3);border:none;border-radius:var(--r-pill);background:var(--glass-2);color:var(--t2);font-family:inherit;font-size:var(--fs-cap1);font-weight:var(--fw-semi);white-space:nowrap;cursor:pointer}
+.range-chip::after{content:"";position:absolute;inset:-6px 0}
+.range-chip.on{background:var(--err-bg);color:var(--err-fg)}
 .tap-v{position:relative}
 .range-chip:active,.tap-v:active,.step-btn:active,.diag-btn:active{transform:scale(.96)}
 .range-chip,.tap-v,.step-btn,.diag-btn{transition:transform var(--dur-sm) var(--ease-out)}
@@ -2028,7 +1999,7 @@ button.notif-i{width:100%;background:none;font:inherit;color:inherit;text-align:
 .pay-card{background:var(--glass-off);border-radius:var(--r-md);overflow:hidden}
 /* Дії картки: було `padding:2px 0` — зона дотику ~var(--g4), і саме на «Видалити
    розклад», що стоїть упритул до краю. Висота тепер РЕАЛЬНА (не `::after`:
-   картка клiпає, див. урок `.seg-b`), а рядок компенсує її меншим падінгом. */
+   картка клiпає), а рядок компенсує її меншим падінгом. */
 .pay-acts{display:flex;gap:var(--g2);padding:0 14px;border-top:.5px solid rgba(255,255,255,.06)}
 .pay-act{min-height:44px;display:flex;align-items:center;gap:var(--g1);padding:0;background:none;border:none;font-size:var(--fs-cap2);color:var(--t3);cursor:pointer;font-family:inherit}
 .pay-act.danger{color:var(--err-fg);margin-left:auto}
@@ -2320,7 +2291,6 @@ svg.ico{overflow:visible}
 /* New keyframes */
 @keyframes screenEnter{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
 @keyframes statPop{from{opacity:0;transform:scale(.72) translateY(8px)}to{opacity:1;transform:scale(1) translateY(0)}}
-@keyframes segPop{0%{transform:scale(.86)}55%{transform:scale(1.07)}100%{transform:scale(1)}}
 @keyframes dotPulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.55);opacity:.6}}
 @keyframes checkIn{from{transform:scale(0) rotate(-20deg);opacity:0}60%{transform:scale(1.18) rotate(4deg);opacity:1}to{transform:scale(1) rotate(0deg);opacity:1}}
 @keyframes slideRight{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:translateX(0)}}
@@ -2341,15 +2311,14 @@ svg.ico{overflow:visible}
 
 /* ── Тактильний відгук там, де його не було ЗОВСІМ ────────────────────────────
    Аудит мікроанімацій знайшов 17 клікабельних класів без `:active`. Частину
-   свідомо лишено: у `.tgl`, `.fr-seg-b`, `.exp-b` відгуком є ВЛАСНА зміна
+   свідомо лишено: у `.tgl` відгуком є ВЛАСНА зміна
    стану, вона миттєва. Решта не давала НІЧОГО до приходу результату — а на
    тачі `:active` це єдиний сигнал, що тап зареєстровано (hover немає за
    визначенням). Найдорожчий випадок — `.file-r`: тап відкриває файл із
    мережевим запитом, тобто мовчання тривало стільки, скільки летить запит.
 
    ЖОДНОГО НОВОГО РЕЦЕПТА: кожен рядок бере вже наявний у файлі, за типом
-   контрола — інакше це був би рівно той дрейф, через який заведено
-   `--shadow-seg-on`. Прецеденти: `.hdr-a` (кругла іконка), `.photo-t`
+   контрола — інакше це був би рівно той самий дрейф. Прецеденти: `.hdr-a` (кругла іконка), `.photo-t`
    (мініатюра), `.sheet-row` (рядок), `.batch-pill` (пігулка), `.retry-btn`
    (гола текстова кнопка).
 
@@ -2404,16 +2373,12 @@ svg.ico{overflow:visible}
 .photo-t:active{transform:scale(.93)}
 .cta:active{transform:scale(.968)}
 .owner-act:active{transform:scale(.92)}
-.notif-tab:active{transform:scale(.93)}
 .pstat:active{transform:scale(.94)}
 .pro-card:active{transform:scale(.978)}
 .profile-c:active{transform:scale(.982)}
 .tmpl:active{transform:scale(.92)}
 .notif-i:is(button,[role]):active{background:var(--glass-2) !important}
 
-/* ── Segment selected pop ── */
-.seg-b.on{animation:segPop .22s var(--ease-spr) backwards}
-.fr-seg-b.on{animation:segPop .20s var(--ease-spr) backwards}
 
 /* ── Unread notification dot heartbeat ── */
 .hdr-a-dot{animation:dotPulse 1.9s ease-in-out infinite}
@@ -2622,9 +2587,6 @@ svg.ico{overflow:visible}
 .life-l{font-size:var(--fs-foot);font-weight:var(--fw-semi);color:var(--t1);line-height:var(--lh-snug)}
 /* Lifetime value — Caption 1 */
 .life-s{font-size:var(--fs-cap1);color:var(--t3);margin-top:2px;line-height:1}
-.exps{display:flex;gap:3px;background:var(--glass-2);border-radius:var(--rc-out);padding:var(--rc-pad);flex-shrink:0;border:var(--bd)}
-.exp-b{padding:var(--g1) var(--g2);border-radius:var(--rc-in);font-size:var(--fs-cap2);font-weight:600;color:var(--t3);cursor:pointer}
-.exp-b.on{background:var(--glass-3);color:var(--t1)}
 
 /* ── MAP PLACEHOLDER ── */
 .map-c{margin:0 var(--g3) var(--g3);height:140px;border-radius:var(--r-md);overflow:hidden;position:relative;background:linear-gradient(135deg,#1a3a52,#2a5478);display:flex;align-items:center;justify-content:center}
@@ -2830,7 +2792,7 @@ html[data-tg-client='mobile'] body::after { content: none; }
    1. Перелік не буває повним. На кожному екрані лишався блок поза ним, і
       наслідок — не «трохи ширше», а ТРИ РІЗНІ ЛІВІ КРАЇ на одному екрані:
       привітання й `.display` (db-list), чіпи сортування (db-objects),
-      оверлайни `.over` і чіпи послуг (property-detail), `.notif-tabs`
+      оверлайни `.over` і чіпи послуг (property-detail)
       (notifications), картки формату й мініатюри шаблонів (export), плитки
       (profile) стояли на 182px, а форми й пошук — на 410px.
    2. `max-width` + `margin:auto` тут не діяли взагалі: ці носії несуть
@@ -2849,7 +2811,7 @@ html[data-tg-client='mobile'] body::after { content: none; }
    «Класик/Модерн/Нічний» просто зникли під обрізанням. `min-height:max-content`
    НЕ лікує: для скрол-контейнера max-content не враховує вміст, що
    прокручується. У флекс-колонці це знімається одним `flex-shrink: 0`.
-   Той самий клас зачепив би `.chips` і `.notif-tabs` — усі скролери екрана.
+   Той самий клас зачепив би `.chips` — усі скролери екрана.
    Побічно грид давав ще й РВАНИЙ край: `.fg` виходив 596px проти 620 у
    сусідів, бо його інлайновий маргін віднімався всередині треку.
 
@@ -2928,10 +2890,6 @@ html[data-tg-client='mobile'] body::after { content: none; }
      кнопки по 275px із велетенськими зазорами, а поле пошуку такої ширини
      перестає читатись як поле. Сегмент тулиться до вмісту, пошук — до
      колонки читання; обидва по центру. */
-  /* МЕЖА, а не `fit-content`: сегменти всередині мають `flex:1`, тож у
-     контейнері, що стискається до вмісту, вони починають конкурувати і підписи
-     злипаються («Вільно (1)Зайнято (1)» — видно на кадрі). */
-  .seg { max-width: var(--measure); margin-inline: auto; }
   .search-inline, .search { max-width: var(--measure); margin-inline: auto; }
 
   /* Шит лишається шитом, а не смугою на всю рамку. */
@@ -3080,7 +3038,7 @@ html[data-tg-client='mobile'] body::after { content: none; }
    сторінок і єдиний шлях назад, а мірявся він у 20px. Відʼємні поля
    вводять приріст у власний падінг картки, тож геометрія тексту не
    змінюється. `::after` тут був би тим самим рецептом, що вже тричі не
-   спрацював (.seg-b/.notif-tab/.fr-seg-b) — досить одного предка з
+   спрацював (усі колишні перемикачі) — досить одного предка з
    `overflow ≠ visible`, і зона лишається розміром бокса.
    Ціна названа заміром, а не на око: вміст нижче зсувається рівно на
    1px (профіль чорнила по рядках у бейслайні — той самий, зміщений на
@@ -3178,7 +3136,7 @@ html[data-tg-client='mobile'] body::after { content: none; }
 /* Смуга терміновості — СПІЛЬНА для закріплених блоків сповіщень (договори,
    платежі). Назва була `lease-*`, тобто привʼязана до одного з двох джерел; коли
    поруч став другий блок із тими самими трьома рівнями, копіювати рецепт було б
-   рівно тим дрейфом, через який заведено `--shadow-seg-on`. */
+   рівно тим самим дрейфом. */
 .notif-i.lvl-soon{box-shadow:inset 3px 0 0 var(--info)}
 .notif-i.lvl-critical{box-shadow:inset 3px 0 0 var(--warn)}
 .notif-i.lvl-overdue{box-shadow:inset 3px 0 0 var(--err)}

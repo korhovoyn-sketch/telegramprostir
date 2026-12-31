@@ -79,7 +79,7 @@ async function openCalendar(page: Page, opts: { records?: unknown[]; wire?: Wire
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText('Всі (2)')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Всі 2')).toBeVisible({ timeout: 15_000 })
   await page.getByLabel('Меню бази').click()
   await page.getByText('Календар платежів').click()
   await expect(page.getByText(/Календар платежів|Платежі — /)).toBeVisible({ timeout: 15_000 })

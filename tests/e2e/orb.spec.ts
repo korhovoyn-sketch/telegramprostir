@@ -39,7 +39,7 @@ async function open(page: Page, p: typeof FREE) {
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText(/Всі \(/)).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText(/Всі \d/)).toBeVisible({ timeout: 15_000 })
   await page.locator('.obj-t').first().click()
   await expect(page.locator('.orb-stage')).toBeVisible({ timeout: 15_000 })
 }

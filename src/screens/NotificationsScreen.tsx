@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useAppStore } from '@/store/appStore'
-import { hapticSelection, hapticImpact, hapticNotify } from '@/lib/telegram'
+import { hapticImpact, hapticNotify } from '@/lib/telegram'
 import { useNotifications } from '@/hooks/useNotifications'
 import { useLeaseAlerts, type LeaseAlert } from '@/hooks/useLeaseAlerts'
 import { useUpcomingPayments, type PaymentAlert } from '@/hooks/useUpcomingPayments'
@@ -11,6 +11,7 @@ import TabBar from '@/components/ui/TabBar'
 import RetryState from '@/components/ui/RetryState'
 import { SkeletonList } from '@/components/ui/SkeletonLoader'
 import { IconX, IconTrash, IconBell, IconEye, IconMessage, IconHeartFilled, IconAdjustments, IconFile, IconCurrencyDollar, IconBan, IconClock, IconCalendar, IconKey } from '@/components/Icons'
+import Segmented from '@/components/ui/Segmented'
 import { confirmAction } from '@/lib/confirm'
 import { offlineGuard } from '@/lib/offline'
 import { formatDate, daysSince, pluralUk, objectsWord, formatLeaseDate, formatPrice } from '@/lib/utils'
@@ -169,25 +170,17 @@ export default function NotificationsScreen() {
 
       <div className="body">
         {/* Tabs */}
-        <div className="notif-tabs" role="tablist">
-          {([
-            { id: 'all', label: tr('Всі{0}', unreadCount > 0 ? ` (${unreadCount})` : '') },
-            { id: 'lease', label: tr('Договори{0}', leaseAlerts.length > 0 ? ` (${leaseAlerts.length})` : '') },
-            { id: 'payments', label: tr('Платежі{0}', payAlerts.length > 0 ? ` (${payAlerts.length})` : '') },
-          ] as { id: NotifTab; label: string }[]).map((t) => (
-            <div
-              key={t.id}
-              className={`notif-tab ${tab === t.id ? 'on' : ''}`}
-              role="tab"
-              aria-selected={tab === t.id}
-              tabIndex={0}
-              onClick={() => { hapticSelection(); setTab(t.id) }}
-              onKeyDown={onActivateKey(() => setTab(t.id))}
-            >
-              {t.label}
-            </div>
-          ))}
-        </div>
+        <Segmented
+          bar
+          label={tr('Сповіщення')}
+          value={tab}
+          onChange={setTab}
+          options={[
+            { value: 'all', label: tr('Всі'), count: unreadCount || undefined },
+            { value: 'lease', label: tr('Договори'), count: leaseAlerts.length || undefined },
+            { value: 'payments', label: tr('Платежі'), count: payAlerts.length || undefined },
+          ]}
+        />
 
         {/* НАЙБЛИЖЧІ ПЛАТЕЖІ. Такий самий закріплений блок, як лізинговий, і з
             тієї ж причини: це СТАН розкладу, а не подія. Рядок у `notifications`

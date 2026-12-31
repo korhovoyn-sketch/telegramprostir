@@ -133,7 +133,7 @@ async function openMemberDb(page: Page) {
   await page.goto('/')
   await expect(page.getByText('БЦ Рубін').first()).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText(/Всі \(/)).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText(/Всі \d/)).toBeVisible({ timeout: 15_000 })
 }
 
 const ownerIdsFor = (sent: Sent[], table: string, method = 'POST') =>

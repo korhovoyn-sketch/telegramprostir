@@ -64,7 +64,7 @@ for (const role of ['owner', 'realtor', 'guest'] as const) {
 
     await page.goto('/')
     await expect(page.locator('.hdr-t', { hasText: 'БЦ Команди' })).toBeVisible({ timeout: 20_000 })
-    await expect(page.getByText('Всі (1)')).toBeVisible()
+    await expect(page.getByText('Всі 1')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Додати обʼєкт' })).toBeVisible()
     await page.getByRole('button', { name: 'Меню бази' }).click()
     await expect(page.getByText('Календар платежів')).toBeVisible()

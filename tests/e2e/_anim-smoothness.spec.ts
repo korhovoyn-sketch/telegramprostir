@@ -101,7 +101,7 @@ test('плавність: анімації екранів, шитів і жес�
   // 1. Перехід між екранами (.nav-forward, .28s)
   await startFrames(page)
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText(/Всі \(/)).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText(/Всі \d/)).toBeVisible({ timeout: 15_000 })
   await page.waitForTimeout(400)
   await report(page, 'перехід екрана (nav-forward)')
 
@@ -154,7 +154,7 @@ test('плавність: анімації екранів, шитів і жес�
 
   // Повертатись у базу більше не треба: шит відкривається З НЕЇ, тож кроки 5-6
   // вже стоять на потрібному екрані.
-  await expect(page.getByText(/Всі \(/)).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText(/Всі \d/)).toBeVisible({ timeout: 15_000 })
 
   // 5. Ховання плаваючої кнопки на скролі (.fbtn transition)
   await startFrames(page)
@@ -164,9 +164,9 @@ test('плавність: анімації екранів, шитів і жес�
 
   // 6. Акордеон папок / перемикання сегментів
   await startFrames(page)
-  await page.getByText(/Зайнято \(/).click()
+  await page.getByText(/Зайнято \d/).click()
   await page.waitForTimeout(400)
-  await page.getByText(/Всі \(/).first().click()
+  await page.getByText(/Всі \d/).first().click()
   await page.waitForTimeout(400)
   await report(page, 'перемикання сегментів')
 })
@@ -177,7 +177,7 @@ test('плавність: смуга прогресу і лінія сканер
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText(/Всі \(/)).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText(/Всі \d/)).toBeVisible({ timeout: 15_000 })
 
   // Смуга строку договору — .anim-progress (була width, тепер scaleX)
   await startFrames(page)

@@ -9,7 +9,7 @@ import { supabase } from '@/lib/supabase'
 import TabBar from '@/components/ui/TabBar'
 import Toggle from '@/components/ui/Toggle'
 import { IconMail, IconPhone, IconLanguage, IconCurrencyDollar, IconLogout, IconTrash, GlassCrown, IconBell, IconBellRing, IconChartLine, IconEye, IconMessage, IconAdjustments, IconUser } from '@/components/Icons'
-import { hapticSelection } from '@/lib/telegram'
+import Segmented from '@/components/ui/Segmented'
 import { getInitials } from '@/lib/utils'
 import { EMAIL_MAX, PHONE_MAX, isValidEmail, isValidPhone } from '@/lib/contact'
 import { tr, loadLang, persistLang, getLang } from '@/lib/i18n'
@@ -116,7 +116,6 @@ export default function ProfileScreen() {
   async function handleRoleChange(role: UserRole) {
     if (!user || user.role === role || savingRole) return
     if (offlineGuard()) return
-    hapticSelection()
     setSavingRole(true)
     const ok = await switchRole(role)
     setSavingRole(false)
@@ -179,7 +178,6 @@ export default function ProfileScreen() {
     // відмовлявся саме в тому стані, заради якого існує.
     if ((user?.language_code ?? 'uk') === lang && getLang() === lang) return
     if (offlineGuard()) return
-    hapticSelection()
     const prev = user!
     setSavingLang(true)
     // Спершу СЛОВНИК, потім стан: `loadLang` робить мову активною лише після
@@ -207,7 +205,6 @@ export default function ProfileScreen() {
   async function handleCurrencyChange(cur: 'USD' | 'UAH' | 'EUR') {
     if ((user?.currency ?? 'USD') === cur) return
     if (offlineGuard()) return
-    hapticSelection()
     const prev = user!
     setSavingCur(true)
     setUser({ ...prev, currency: cur })
@@ -300,57 +297,36 @@ export default function ProfileScreen() {
             {roleOptions.length > 2
               ? <span className="fr-l" style={{ display: 'flex', alignItems: 'center', gap: 'var(--g2-5)' }}><IconUser size={16} color="var(--t3)" /><span style={{ marginLeft: 'var(--g1-5)' }}>{tr('Роль')}</span></span>
               : <><IconUser size={16} color="var(--t3)" /><span className="fr-l" style={{ marginLeft: 'var(--g1-5)' }}>{tr('Роль')}</span></>}
-            <div className="fr-seg" role="radiogroup" aria-label={tr('Роль')} style={{ maxWidth: roleOptions.length > 2 ? undefined : 220, opacity: savingRole ? 0.5 : 1, pointerEvents: savingRole ? 'none' : 'auto' }}>
-              {roleOptions.map(r => (
-                <button
-                  type="button"
-                  key={r}
-                  role="radio"
-                  aria-checked={user.role === r}
-                  className={`fr-seg-b ${user.role === r ? 'on' : ''}`}
-                  disabled={savingRole}
-                  onClick={() => handleRoleChange(r)}
-                >
-                  {r === 'owner' ? tr('Власник') : r === 'realtor' ? tr('Рієлтор') : tr('Гість')}
-                </button>
-              ))}
-            </div>
+            <Segmented
+              radio
+              label={tr('Роль')}
+              value={user.role}
+              onChange={handleRoleChange}
+              disabled={savingRole}
+              options={roleOptions.map((r) => ({ value: r, label: r === 'owner' ? tr('Власник') : r === 'realtor' ? tr('Рієлтор') : tr('Гість') }))}
+            />
           </div>
           <div className="fr">
             <IconLanguage size={16} color="var(--t3)" />
             <span className="fr-l" style={{ marginLeft: 'var(--g1-5)' }}>{tr('Мова')}</span>
-            <div className="fr-seg" style={{ maxWidth: 130, opacity: savingLang ? 0.5 : 1, pointerEvents: savingLang ? 'none' : 'auto' }}>
-              {(['uk', 'en'] as const).map(lang => (
-                <button
-                  type="button"
-                  key={lang}
-                  className={`fr-seg-b ${(user.language_code ?? 'uk') === lang ? 'on' : ''}`}
-                  // Обгортка гасить лише вказівник; клавіатурну активацію
-                  // pointer-events не блокує — тож сегмент-кнопці потрібен disabled.
-                  disabled={savingLang}
-                  onClick={() => handleLangChange(lang)}
-                >
-                  {lang === 'uk' ? tr('Укр') : 'Eng'}
-                </button>
-              ))}
-            </div>
+            <Segmented
+              label={tr('Мова')}
+              value={user.language_code === 'en' ? 'en' : 'uk'}
+              onChange={handleLangChange}
+              disabled={savingLang}
+              options={[{ value: 'uk', label: tr('Укр') }, { value: 'en', label: 'Eng' }]}
+            />
           </div>
           <div className="fr">
             <IconCurrencyDollar size={16} color="var(--t3)" />
             <span className="fr-l" style={{ marginLeft: 'var(--g1-5)' }}>{tr('Валюта')}</span>
-            <div className="fr-seg" style={{ maxWidth: 180, opacity: savingCur ? 0.5 : 1, pointerEvents: savingCur ? 'none' : 'auto' }}>
-              {(['USD', 'UAH', 'EUR'] as const).map(cur => (
-                <button
-                  type="button"
-                  key={cur}
-                  className={`fr-seg-b ${(user.currency ?? 'USD') === cur ? 'on' : ''}`}
-                  disabled={savingCur}
-                  onClick={() => handleCurrencyChange(cur)}
-                >
-                  {cur}
-                </button>
-              ))}
-            </div>
+            <Segmented
+              label={tr('Валюта')}
+              value={(user.currency ?? 'USD') as 'USD' | 'UAH' | 'EUR'}
+              onChange={handleCurrencyChange}
+              disabled={savingCur}
+              options={[{ value: 'USD', label: 'USD' }, { value: 'UAH', label: 'UAH' }, { value: 'EUR', label: 'EUR' }]}
+            />
           </div>
         </div>
 

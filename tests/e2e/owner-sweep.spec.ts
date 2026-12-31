@@ -66,7 +66,7 @@ test.describe('owner sweep: uncovered screens', () => {
     await page.goto('/')
     await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
     await page.getByText('БЦ Рубін').first().click()
-    await expect(page.getByText('Всі (1)')).toBeVisible()
+    await expect(page.getByText('Всі 1')).toBeVisible()
 
     await page.getByLabel('Меню бази').click()
     await page.getByText('Експорт').click()

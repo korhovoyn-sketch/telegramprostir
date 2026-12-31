@@ -100,8 +100,8 @@ test('тап веде на обʼєкт; вкладка «Договори» ф�
   await expect(page.getByText('Терміни договорів')).toBeVisible({ timeout: 10_000 })
 
   // Вкладка з лічильником
-  await expect(page.locator('.notif-tab', { hasText: 'Договори (3)' })).toBeVisible()
-  await page.locator('.notif-tab', { hasText: 'Договори' }).click()
+  await expect(page.locator('.seg-b', { hasText: 'Договори 3' })).toBeVisible()
+  await page.locator('.seg-b', { hasText: 'Договори' }).click()
   await expect(page.locator('.notif-i.lvl-overdue')).toBeVisible()
 
   await page.locator('.notif-i', { hasText: 'Офіс 102' }).click()

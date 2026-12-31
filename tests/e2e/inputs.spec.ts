@@ -90,7 +90,7 @@ for (const vp of VIEWPORTS) {
     await page.goto('/')
     await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
     await page.getByText('БЦ Рубін').first().click()
-    await expect(page.getByText(/Всі \(\d\)/)).toBeVisible()
+    await expect(page.getByText(/Всі \d/)).toBeVisible()
     await page.getByLabel("Додати обʼєкт").click()
     await expect(page.getByText("Новий обʼєкт")).toBeVisible()
     await assertNoZoomInputs(page, `${vp.name} · property-form`)
@@ -151,7 +151,7 @@ async function walkForms(page: Page, visit: (label: string) => Promise<void>) {
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText(/Всі \(\d\)/)).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText(/Всі \d/)).toBeVisible({ timeout: 15_000 })
   await page.getByLabel("Додати обʼєкт").click()
   await expect(page.getByText("Новий обʼєкт")).toBeVisible({ timeout: 15_000 })
   await visit('property-form')
@@ -159,7 +159,7 @@ async function walkForms(page: Page, visit: (label: string) => Promise<void>) {
   // Частина полів існує лише в певному СТАНІ форми — «Ціна продажу» зʼявляється
   // тільки для статусу «Продаж». Без цього кроку гард до неї не дотягується:
   // навмисно зламане там `type="number"` не валило прогін.
-  await page.locator('.fr-seg-b', { hasText: 'Продаж' }).click()
+  await page.locator('.seg-b', { hasText: 'Продаж' }).click()
   await expect(page.getByLabel('Ціна продажу')).toBeVisible({ timeout: 10_000 })
   await visit('property-form/продаж')
 

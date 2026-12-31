@@ -10,6 +10,7 @@ import { assertAffected } from '@/lib/dbWrite'
 import Header from '@/components/ui/Header'
 import { SkeletonList } from '@/components/ui/SkeletonLoader'
 import { IconAlertTriangle, IconCalendar, IconClock, IconPlus, IconTrash, IconFile, IconCheckCircle, IconArchive, IconLayers, IconCheck, IconX, IconEdit, IconFolder } from '@/components/Icons'
+import Segmented from '@/components/ui/Segmented'
 import { formatPrice, humanizeDbError, objectsWord, pluralUk } from '@/lib/utils'
 import { RENT_PAYMENT_COLUMNS, RENT_TERMS_COLUMNS, ARREARS_MONTHS_MAX, TENANCY_SPAN_COLUMNS, dueDateFor, expectedRentAt, fmtDueDate, isOwedUnderLease, isPartialRecord, owedFrom, RENT_PAYMENT_RECORD_COLUMNS, RENT_PAYMENT_RECORD_COLUMNS_PRE, remainingFor, tenantOnDate, trackedFromOffset, type RentTermsRow, type TenancySpan } from '@/lib/rentPayments'
 import { fetchAllRows, fetchAllRowsOptional, readInChunks, byKeys } from '@/lib/fetchAll'
@@ -429,25 +430,16 @@ export default function PaymentCalendarScreen() {
           </div>
         </div>
 
-        {/* Пʼятий інстанс сегментного перемикача, написаний тут інлайном: свій
-            радіус (12/10 при падінгу 3 — не концентрика, а майже-концентрика),
-            свій розмір шрифту, свій `transition:all`. Тепер це та сама родина
-            `.seg`/`.seg-b`, що й фільтр обʼєктів — включно з концентричним
-            радіусом і компактною висотою. */}
-        <div className="seg">
-          {(['current', 'archive'] as const).map(tab => (
-            <button
-              key={tab}
-              type="button"
-              className={`seg-b${activeTab === tab ? ' on' : ''}`}
-              onClick={() => setActiveTab(tab)}
-            >
-              {tab === 'current'
-                ? <><IconCalendar size={14} />{tr('Поточні')}</>
-                : <><IconArchive size={14} />{tr('Архів')}</>}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          bar
+          label={tr('Платежі')}
+          value={activeTab}
+          onChange={setActiveTab}
+          options={[
+            { value: 'current', label: tr('Поточні'), icon: <IconCalendar size={14} /> },
+            { value: 'archive', label: tr('Архів'), icon: <IconArchive size={14} /> },
+          ]}
+        />
 
         {loading ? (
           <SkeletonList count={3} />
@@ -469,35 +461,14 @@ export default function PaymentCalendarScreen() {
         ) : activeTab === 'current' ? (
           <div key="current" className="tab-content-anim">
             {/* Horizon selector + filter toggle */}
-            <div style={{ margin: '0 var(--g3) var(--g2)', display: 'flex', alignItems: 'center', gap: 'var(--g1-5)', flexWrap: 'wrap' }}>
-              <span style={{ fontSize: 'var(--fs-cap1)', color: 'var(--t3)', flexShrink: 0 }}>{tr('Показати:')}</span>
-              {([1, 2, 3, 6] as MonthCount[]).map(n => (
-                <button
-                  key={n}
-                  className="range-chip"
-                  onClick={() => setMonthsAhead(n)}
-                  style={{
-                    padding: '9px var(--g2-5)', borderRadius: 8,
-                    background: monthsAhead === n ? 'var(--info-bg)' : 'var(--glass-1)',
-                    color:      monthsAhead === n ? 'var(--info)' : 'var(--t3)',
-                    border:     monthsAhead === n ? '.5px solid rgba(122,179,255,.4)' : 'var(--bd)',
-                    fontSize: 'var(--fs-cap1)', fontWeight: 'var(--fw-semi)', cursor: 'pointer',
-                  }}
-                >
-                  {n} {tr('міс')}
-                </button>
-              ))}
-              <button
-                className="range-chip"
-                onClick={() => setShowOnlyUnpaid(v => !v)}
-                style={{
-                  marginLeft: 'auto', padding: '9px var(--g2-5)', borderRadius: 8,
-                  background: showOnlyUnpaid ? 'var(--err-bg)' : 'var(--glass-1)',
-                  color:      showOnlyUnpaid ? 'var(--err)'              : 'var(--t3)',
-                  border:     showOnlyUnpaid ? '.5px solid rgba(255,107,97,.4)' : 'var(--bd)',
-                  fontSize: 'var(--fs-cap1)', fontWeight: 'var(--fw-semi)', cursor: 'pointer', whiteSpace: 'nowrap',
-                }}
-              >
+            <div style={{ margin: '0 var(--g3) var(--g3)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--g2)' }}>
+              <Segmented
+                label={tr('Показати:')}
+                value={String(monthsAhead)}
+                onChange={(v) => setMonthsAhead(Number(v) as MonthCount)}
+                options={([1, 2, 3, 6] as MonthCount[]).map((n) => ({ value: String(n), label: `${n} ${tr('міс')}` }))}
+              />
+              <button type="button" className={`range-chip${showOnlyUnpaid ? ' on' : ''}`} aria-pressed={showOnlyUnpaid} onClick={() => setShowOnlyUnpaid(v => !v)}>
                 {showOnlyUnpaid
                   ? <><IconClock size={14} />{tr('Очікуються')}</>
                   : <><IconLayers size={14} />{tr('Всі')}</>}

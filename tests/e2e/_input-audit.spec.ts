@@ -27,8 +27,8 @@ const newForm = async (page: Page) => {
   await expect(page.getByText('Новий обʼєкт')).toBeVisible({ timeout: 15_000 })
 }
 const EXTRA: ScreenStep[] = [
-  { label: 'form-sale', go: async (page) => { await newForm(page); await page.locator('.fr-seg-b', { hasText: 'Продаж' }).click() } },
-  { label: 'form-occupied', go: async (page) => { await newForm(page); await page.locator('.fr-seg-b', { hasText: 'Зайнято' }).click() } },
+  { label: 'form-sale', go: async (page) => { await newForm(page); await page.locator('.seg-b', { hasText: 'Продаж' }).click() } },
+  { label: 'form-occupied', go: async (page) => { await newForm(page); await page.locator('.seg-b', { hasText: 'Зайнято' }).click() } },
   { label: 'form-bulk', go: async (page) => {
     await newForm(page)
     await page.getByLabel('Назва обʼєкта', { exact: true }).fill('Офіс 1')

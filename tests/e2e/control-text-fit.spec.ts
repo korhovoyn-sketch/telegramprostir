@@ -16,14 +16,14 @@ import { ALL_GROUPS } from './helpers/screens'
  * $/м². Тобто найдорожчий за наслідками вибір форми був підписаний недочитано.
  *
  * ЧОМУ ВИМІР ЧЕРЕЗ `Range`, А НЕ `scrollWidth`. Тут потрібні ОБИДВА випадки, і
- * вони різні: `.fr-seg-b` має `overflow:hidden`+`ellipsis`, тож текст
+ * вони різні: `.seg-b` має `overflow:hidden`+`ellipsis`, тож текст
  * КЛІПАЄТЬСЯ і `scrollWidth === clientWidth` — обрізання невидиме; а `.chip`
  * ellipsis-а не має, тож текст просто ЛІЗЕ за край. `Range` по вмісту ловить
  * обидва однаково.
  */
 
 const SELECTOR = [
-  '.seg-b', '.fr-seg-b', '.view-seg-b', '.chip', '.notif-tab',
+  '.seg-b', '.chip',
   '.sheet-row', '.acc-act', '.obj-act-btn', '.tmpl-l', '.fbar button',
 ].join(',')
 

@@ -63,7 +63,7 @@ async function openDetail(page: Page) {
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText('Всі (3)')).toBeVisible()
+  await expect(page.getByText('Всі 3')).toBeVisible()
   await page.locator('.obj-card', { hasText: 'Офіс 101' }).click()
   await expect(page.getByText('Назад', { exact: true }).first()).toBeVisible()
 }
@@ -162,7 +162,7 @@ test('duplicate: opens the form prefilled with the next free name, tenant not co
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText('Всі (3)')).toBeVisible()
+  await expect(page.getByText('Всі 3')).toBeVisible()
 
   await page.locator('.obj-card', { hasText: 'Офіс 101' })
     .locator('.obj-more').click()
@@ -172,7 +172,7 @@ test('duplicate: opens the form prefilled with the next free name, tenant not co
 
   // 101..103 taken → the copy becomes 104; fields copied, tenant NOT
   await expect(page.getByPlaceholder('Офіс 101')).toHaveValue('Офіс 104')
-  await expect(page.locator('.fr-seg-b.on', { hasText: 'Вільно' })).toBeVisible()
+  await expect(page.locator('.seg-b.on', { hasText: 'Вільно' })).toBeVisible()
 })
 
 // Знайдено проходом на живій базі: масове створення нумерувало `sort_order`
@@ -191,14 +191,14 @@ test('одиночне створення і дублікат стають у К
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText('Всі (3)')).toBeVisible()
+  await expect(page.getByText('Всі 3')).toBeVisible()
 
   await page.getByLabel('Додати обʼєкт').click()
   await page.getByPlaceholder('Офіс 101', { exact: true }).fill('Офіс 201')
   await page.getByRole('button', { name: 'Додати обʼєкт' }).click()
   await expect.poll(() => bodies.length, { timeout: 10_000 }).toBe(1)
   expect(bodies[0].sort_order, 'одиночний: далі за найбільший наявний (300)').toBe(400)
-  await expect(page.getByText('Всі (3)')).toBeVisible()
+  await expect(page.getByText('Всі 3')).toBeVisible()
 
   await page.locator('.obj-card', { hasText: 'Офіс 101' }).locator('.obj-more').click()
   await page.waitForTimeout(420)

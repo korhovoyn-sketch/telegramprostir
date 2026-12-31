@@ -190,7 +190,7 @@ test('вкладка «Платежі» лишає лише нагадуванн
   await page.locator('.tabbar [aria-label="Сповіщення"]').click()
   await expect(page.getByText('Платіж за Офіс 101')).toBeVisible({ timeout: 15_000 })
 
-  await page.locator('.notif-tab', { hasText: 'Платежі' }).click()
+  await page.locator('.seg-b', { hasText: 'Платежі' }).click()
   await expect(page.getByText('Платіж за Офіс 101')).toBeVisible()
   await expect(page.getByText('Перегляд обʼєкта 2'), 'чужий тип у «Платежах» не місце').toHaveCount(0)
 })
@@ -215,7 +215,7 @@ test('вкладка «Договори»: свій тип лишається, �
   await page.locator('.tabbar [aria-label="Сповіщення"]').click()
   await expect(page.getByText('Платіж за Офіс 101')).toBeVisible({ timeout: 15_000 })
 
-  await page.locator('.notif-tab', { hasText: 'Договори' }).click()
+  await page.locator('.seg-b', { hasText: 'Договори' }).click()
   await expect(page.getByText('Договір: Офіс 103'), 'нагадування про договір — це і є ця вкладка').toBeVisible()
   await expect(page.getByText('Платіж за Офіс 101')).toHaveCount(0)
   await expect(page.getByText('Перегляд обʼєкта 2')).toHaveCount(0)
@@ -307,7 +307,7 @@ test('найближчий платіж видно у «Всі» і у «Пла�
   // Орендар — частина рядка: без нього незрозуміло, з кого питати оплату.
   await expect(row).toContainText('Фоп Плотко')
 
-  await page.locator('.notif-tab', { hasText: 'Платежі' }).click()
+  await page.locator('.seg-b', { hasText: 'Платежі' }).click()
   await expect(page.locator('.notif-i', { hasText: 'Офіс 101' })).toBeVisible()
 })
 

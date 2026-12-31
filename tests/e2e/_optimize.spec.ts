@@ -69,7 +69,7 @@ test('запити: теплий старт і вхід у базу', async ({ p
   console.log(`\n── теплий старт: ${hits.length} запитів\n${summarize(hits)}`)
   hits.length = 0
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText(/Всі \(/)).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByText(/Всі \d/)).toBeVisible({ timeout: 20_000 })
   await page.waitForTimeout(1500)
   console.log(`\n── вхід у базу: ${hits.length} запитів\n${summarize(hits)}`)
   hits.length = 0

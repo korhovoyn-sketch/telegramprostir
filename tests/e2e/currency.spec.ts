@@ -59,7 +59,7 @@ test('валюта: тап по ₴ надсилає PATCH, сегмент ст�
   await page.locator('.tabbar [aria-label="Профіль"]').click()
   await expect(page.getByText('Налаштування')).toBeVisible()
 
-  const uah = page.locator('.fr-seg-b', { hasText: 'UAH' })
+  const uah = page.locator('.seg-b', { hasText: 'UAH' })
   await expect(uah).toBeVisible()
   await expect(uah).not.toHaveClass(/on/)
   await uah.click()
@@ -82,8 +82,8 @@ test('валюта переживає перезапуск (кеш профіл�
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.locator('.tabbar [aria-label="Профіль"]').click()
-  await page.locator('.fr-seg-b', { hasText: 'EUR' }).click()
-  await expect(page.locator('.fr-seg-b', { hasText: 'EUR' })).toHaveClass(/on/, { timeout: 10_000 })
+  await page.locator('.seg-b', { hasText: 'EUR' }).click()
+  await expect(page.locator('.seg-b', { hasText: 'EUR' })).toHaveClass(/on/, { timeout: 10_000 })
 
   // Активний сегмент — стан ОПТИМІСТИЧНИЙ, тобто зʼявляється ДО того, як PATCH
   // доїде; «переживає перезапуск» має сенс лише коли сервер валюту вже прийняв.

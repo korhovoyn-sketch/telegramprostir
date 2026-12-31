@@ -123,7 +123,7 @@ test('документи: «Назад» посеред завантаження
   const ask = sheet(page, 'Файли ще завантажуються')
   await expect(ask).toBeVisible()
   await ask.getByRole('button', { name: 'Зупинити' }).click()
-  await expect(page.getByText('Всі (2)')).toBeVisible({ timeout: 5000 })
+  await expect(page.getByText('Всі 2')).toBeVisible({ timeout: 5000 })
   await page.waitForTimeout(5000)
   expect(wire.puts, 'партія жила після виходу').toBeLessThan(3)
   await expect(page.getByText('Решта не пройшла')).toHaveCount(0)

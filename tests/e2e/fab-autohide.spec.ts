@@ -20,7 +20,7 @@ test('FAB ховається на гортанні вниз і повертає�
   await setup(page); await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({timeout:20000})
   await page.getByText('Міком Палац').first().click()
-  await expect(page.getByText('Всі (10)')).toBeVisible()
+  await expect(page.getByText('Всі 10')).toBeVisible()
   await page.waitForTimeout(900) // enter animation settles
   const fab = page.locator('.fbtn')
   await expect(fab).not.toHaveClass(/fab-off/)
@@ -45,7 +45,7 @@ test('дрібний рух пальця НЕ ховає кнопку, осми�
   await setup(page); await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({timeout:20000})
   await page.getByText('Міком Палац').first().click()
-  await expect(page.getByText('Всі (10)')).toBeVisible()
+  await expect(page.getByText('Всі 10')).toBeVisible()
   await page.waitForTimeout(900)
   const fab = page.locator('.fbtn')
 
@@ -66,7 +66,7 @@ test('кнопка «створити» — кругла, з плюсом, зо�
   await setup(page); await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({timeout:20000})
   await page.getByText('Міком Палац').first().click()
-  await expect(page.getByText('Всі (10)')).toBeVisible()
+  await expect(page.getByText('Всі 10')).toBeVisible()
   await page.waitForTimeout(900)
 
   const fab = page.locator('.fbtn.fplus')
@@ -86,7 +86,7 @@ async function openDb(page: Page) {
   await setup(page); await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({timeout:20000})
   await page.getByText('Міком Палац').first().click()
-  await expect(page.getByText('Всі (10)')).toBeVisible()
+  await expect(page.getByText('Всі 10')).toBeVisible()
   await page.waitForTimeout(700)
 }
 

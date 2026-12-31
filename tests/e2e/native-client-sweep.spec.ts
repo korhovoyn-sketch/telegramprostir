@@ -113,7 +113,7 @@ async function toObjects(page: Page) {
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText('Всі (2)')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Всі 2')).toBeVisible({ timeout: 15_000 })
 }
 
 test('нативний клієнт: усі екрани власника живі, смуга не протікає', async ({ page }) => {
@@ -399,7 +399,7 @@ test('нативний клієнт: екрани рієлтора і підбі
   await alive(page, 'realtor-dashboard')
 
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText('Всі (2)')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Всі 2')).toBeVisible({ timeout: 15_000 })
   await alive(page, 'realtor-database')
   expect((await bar(page)).main.isVisible, 'на базі рієлтора нативної кнопки нема').toBe(false)
 

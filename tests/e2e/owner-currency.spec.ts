@@ -66,7 +66,7 @@ async function editor(page: Page, rpc: 'USD' | 'missing') {
   await page.goto('/')
   await expect(page.getByText('БЦ Рубін').first()).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText(/Всі \(/)).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText(/Всі \d/)).toBeVisible({ timeout: 15_000 })
 }
 
 test('редактор команди: картка, екран обʼєкта і форма — у валюті власника', async ({ page }) => {

@@ -22,7 +22,7 @@ test('акордеон папки анімує висоту, а не стриб�
   await setup(page); await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({timeout:20000})
   await page.getByText('Міком Палац').first().click()
-  await expect(page.getByText('Всі (8)')).toBeVisible()
+  await expect(page.getByText('Всі 8')).toBeVisible()
   await page.waitForTimeout(700)
 
   // sample the wrapper height across the collapse; читаємо блюр НА ПЕРШОМУ кадрі,
@@ -78,7 +78,7 @@ test('перерване згортання продовжується з ВИД
   await setup(page); await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({timeout:20000})
   await page.getByText('Міком Палац').first().click()
-  await expect(page.getByText('Всі (8)')).toBeVisible()
+  await expect(page.getByText('Всі 8')).toBeVisible()
   await page.waitForTimeout(700)
 
   const { open: openH, mid, after } = await page.evaluate(async () => {
@@ -118,7 +118,7 @@ test('стрілка їде тим самим рецептом, що й тіло
   await setup(page); await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({timeout:20000})
   await page.getByText('Міком Палац').first().click()
-  await expect(page.getByText('Всі (8)')).toBeVisible()
+  await expect(page.getByText('Всі 8')).toBeVisible()
 
   const { dur, ease, easeOut } = await page.evaluate(() => {
     const chev = document.querySelector('.fold-hd-chev') as HTMLElement
@@ -144,7 +144,7 @@ test('заголовок папки — кнопка зі станом, дося
   await setup(page); await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({timeout:20000})
   await page.getByText('Міком Палац').first().click()
-  await expect(page.getByText('Всі (8)')).toBeVisible()
+  await expect(page.getByText('Всі 8')).toBeVisible()
   await page.waitForTimeout(700)
 
   const hd = page.locator('.fold-hd').first()

@@ -102,7 +102,7 @@ test('замір: перехід у базу з 25 обʼєктами', async ({
 
   const t0 = Date.now()
   await page.getByText('БЦ Рубін').first().click()
-  await page.getByText('Всі (25)').waitFor({ timeout: 30_000 })
+  await page.getByText('Всі 25').waitFor({ timeout: 30_000 })
   const tTabs = Date.now() - t0
   await page.locator('.obj-card').first().waitFor({ timeout: 30_000 })
   const tCards = Date.now() - t0
@@ -242,7 +242,7 @@ test('замір: МЕЖА — 200 обʼєктів у базі', async ({ page 
   await page.getByText('БЦ Рубін').first().waitFor({ timeout: 30_000 })
   const t0 = Date.now()
   await page.getByText('БЦ Рубін').first().click()
-  await page.getByText('Всі (200)').waitFor({ timeout: 30_000 })
+  await page.getByText('Всі 200').waitFor({ timeout: 30_000 })
   const tTabs = Date.now() - t0
   await page.locator('.obj-card').first().waitFor({ timeout: 30_000 })
   const tCards = Date.now() - t0

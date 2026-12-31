@@ -166,7 +166,7 @@ async function openObjects(page: Page) {
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText(/Рубін Плаза/).first().click()
-  await expect(page.getByText('Всі (5)')).toBeVisible()
+  await expect(page.getByText('Всі 5')).toBeVisible()
   await page.waitForTimeout(600)
 }
 
@@ -268,7 +268,7 @@ test('QA: empty database state', async ({ page }, ti) => {
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText(/Рубін Плаза/).first().click()
-  await expect(page.getByText('Всі (0)')).toBeVisible()
+  await expect(page.getByText('Всі 0')).toBeVisible()
   await page.waitForTimeout(400)
   await noHScroll(page, 'empty')
   await noEscapingBoxes(page, 'empty')
