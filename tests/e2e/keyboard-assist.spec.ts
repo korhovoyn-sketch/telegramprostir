@@ -54,8 +54,13 @@ test('тап повз поле знімає фокус — клавіатура 
 test('«Готово» на літерній клавіатурі закриває її', async ({ page }) => {
   await atNewObject(page)
   const field = page.getByLabel('Адреса')
+  // Підпис мусить стояти вже В МИТЬ фокуса: WebKit iOS 18–26 зчитує його до `focusin`, і поставлений там
+  // запізнювався — на симуляторі клавіша лишалась «↵» (30.12.2026), хоч атрибут у розмітці був.
+  await page.evaluate(() => document.addEventListener('focus', (e) => {
+    (window as unknown as { __hint: string }).__hint = (e.target as HTMLInputElement).enterKeyHint
+  }, true))
   await field.click()
-  expect(await field.getAttribute('enterkeyhint'), 'клавіша підписана «Ввід», а не «Готово»').toBe('done')
+  expect(await page.evaluate(() => (window as unknown as { __hint: string }).__hint), 'клавіша підписана «Ввід», а не «Готово»').toBe('done')
   await field.pressSequentially('вул. Садова')
   await page.keyboard.press('Enter')
   await expect.poll(() => activeLabel(page)).toBe('BODY')

@@ -1,4 +1,4 @@
-import { TEXT_ENTRY, raisesKeyboard } from '@/lib/viewport'
+import { TEXT_ENTRY, focusQuietly, raisesKeyboard } from '@/lib/viewport'
 
 /**
  * Три речі, яких iOS-клієнт Telegram не дає полям вводу сам (знімок власника, 12/2026):
@@ -8,8 +8,8 @@ import { TEXT_ENTRY, raisesKeyboard } from '@/lib/viewport'
  *    порожньому місцю в WKWebView фокус не знімає, тож людина лишалась із клавіатурою на пів екрана,
  *    доки не влучить у якусь кнопку.
  * 2. ЗАКРИТИ ЇЇ КЛАВІШЕЮ. Літерна клавіатура клавішу вводу має, але поза `<form>` вона не робила НІЧОГО:
- *    людина тисне «Ввід», а клавіатура стоїть. Тепер клавіша підписана «Готово» і закриває клавіатуру.
- *    Поле, де ввід — це дія (додати папку, відкрити посилання), кличе `preventDefault()` і лишається собою.
+ *    людина тисне «Ввід», а клавіатура стоїть. Тепер клавіша закриває клавіатуру і підписана «Готово»
+ *    (`focusQuietly`). Поле, де ввід — це дія (додати папку), кличе `preventDefault()` і лишається собою.
  * 3. ЦІЛИЙ РЯДОК — ЗОНА ДОТИКУ ПОЛЯ. Поле `.fr-i` має висоту рядка тексту (~22px) посеред рядка 48px,
  *    тож тап по підпису «Корисна» не робив нічого. Тап по рядку `.fr` з одним полем фокусує це поле.
  *
@@ -52,7 +52,7 @@ export function installKeyboardAssist(): () => void {
     if (row && !row.classList.contains('fr-tap')) {
       const fields = row.querySelectorAll(TEXT_ENTRY)
       if (fields.length === 1 && raisesKeyboard(fields[0])) {
-        fields[0].focus({ preventScroll: true }) // чому без прокрутки — `onPress` у lib/viewport.ts
+        focusQuietly(fields[0])
         placeCaretAtEnd(fields[0])
         return
       }
@@ -68,18 +68,10 @@ export function installKeyboardAssist(): () => void {
     if (e.target instanceof HTMLInputElement && raisesKeyboard(e.target)) closeKeyboard(e.target)
   }
 
-  // Підпис клавіші система читає в мить фокусу — ставимо його тут, а не в кожному з пʼятдесяти полів.
-  function onFocusIn(e: FocusEvent) {
-    const el = e.target
-    if (el instanceof HTMLInputElement && raisesKeyboard(el) && !el.enterKeyHint) el.enterKeyHint = 'done'
-  }
-
   document.addEventListener('click', onClick)
   document.addEventListener('keydown', onKeyDown)
-  document.addEventListener('focusin', onFocusIn)
   return () => {
     document.removeEventListener('click', onClick)
     document.removeEventListener('keydown', onKeyDown)
-    document.removeEventListener('focusin', onFocusIn)
   }
 }

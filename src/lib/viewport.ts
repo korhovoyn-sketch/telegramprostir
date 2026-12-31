@@ -46,9 +46,18 @@ export function raisesKeyboard(el: Element | null): el is HTMLElement {
     && !(el as HTMLInputElement).disabled && !(el as HTMLInputElement).readOnly
 }
 
-/** `ref` замість `autoFocus`: той фокусує з нативною прокруткою, а нам потрібен фокус без неї (`onPress` нижче). */
+/**
+ * Фокус без нативної прокрутки (чому — `onPress` нижче) і з підписом клавіші вводу. Підпис мусить стояти ДО
+ * фокуса: WebKit iOS 18–26 зчитує його раніше, ніж приходить `focusin`, і поставлене там запізнюється.
+ */
+export function focusQuietly(el: HTMLElement) {
+  if (el instanceof HTMLInputElement && !el.enterKeyHint) el.enterKeyHint = 'done'
+  el.focus({ preventScroll: true })
+}
+
+/** `ref` замість `autoFocus`: той фокусує з нативною прокруткою. */
 export function focusOnMount(el: HTMLElement | null) {
-  el?.focus({ preventScroll: true })
+  if (el) focusQuietly(el)
 }
 
 /** Предки, що прокручуються, — від найближчого. За стилем, а не за класом: не кожен екран має `.body`. */
@@ -205,9 +214,7 @@ export function installViewport(tg: TelegramViewport): () => void {
    */
   function onPress(e: MouseEvent) {
     const field = e.target instanceof Element ? e.target.closest(TEXT_ENTRY) : null
-    if (raisesKeyboard(field) && (e.type === 'mousedown' || document.activeElement === field)) {
-      field.focus({ preventScroll: true })
-    }
+    if (raisesKeyboard(field) && (e.type === 'mousedown' || document.activeElement === field)) focusQuietly(field)
   }
 
   function onReport() { const s = read(); model.reported(s); apply(model.resolve(s)) }
