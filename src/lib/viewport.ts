@@ -10,7 +10,7 @@ import { ViewportModel, type ViewportSignals, type ViewportView } from '@/lib/vi
  *   --vis-h       скільки екрана видно над клавіатурою — стеля багаторядкового поля
  *   --kb-tint     колір, що лежить під клавіатурою (`--bg-kb` поточного екрана)
  *   .kb-open      клавіатура відкрита · .kb-docked — вебвʼю вже закінчується рівно над нею
- *   .kb-glide     закривається: відступ знизу зникає плавно
+ *   .kb-glide     закривається, а сторінка стоїть у самому відступі: він зникає плавно
  */
 
 export interface TelegramViewport {
@@ -31,6 +31,8 @@ const GAP = 16
  */
 const TG_CLEARANCE = 44
 const REVEAL_MS = 240
+/** Коли поле мусить стояти на місці, навіть якщо рушій не дав жодного кадру. */
+const REVEAL_BY_MS = 300
 /** Скільки зʼїжджає клавіатура (iOS 26 — 383 мс, 18 — 500) і скільки після неї чекати звіту про висоту. */
 const LEAVE_MS = 420
 const SETTLE_MS = 900
@@ -76,6 +78,16 @@ function scrollersOf(el: HTMLElement): HTMLElement[] {
 const currentScreen = () => document.querySelector<HTMLElement>('#app-root .scr[class*="bg-"]:not(.scr-wait)')
 
 let telegram: TelegramViewport | null = null
+/** Клавіатура ще зʼїжджає. */
+let leaving = false
+
+/**
+ * Сторінка прокручена в сам відступ під клавіатуру — без нього вона впала б униз одним кадром. Лише тоді він
+ * зникає плавно: це 25 перерозкладок за 0.4 с, і припадають вони саме на мить, коли рушій домальовує екран
+ * з-під клавіатури (заміряно: 200 мс роботи головного потоку проти 75).
+ */
+const standsInGap = (gap: number) => [...document.querySelectorAll<HTMLElement>('#app-root .body')]
+  .some((b) => b.scrollTop > Math.max(0, b.scrollHeight - b.clientHeight - gap))
 
 /**
  * Клавіатура відкрита, ще зʼїжджає або от-от зʼявиться (поле вже у фокусі). «От-от» — не дрібниця: Telegram
@@ -84,7 +96,7 @@ let telegram: TelegramViewport | null = null
 function keyboardNear(): boolean {
   const { classList, dataset } = document.documentElement
   return dataset.tgClient === 'mobile'
-    && (raisesKeyboard(document.activeElement) || classList.contains('kb-open') || classList.contains('kb-glide'))
+    && (raisesKeyboard(document.activeElement) || classList.contains('kb-open') || leaving)
 }
 
 /**
@@ -120,6 +132,7 @@ export function installViewport(tg: TelegramViewport): () => void {
   let settleTimer = 0
   let blurTimer = 0
   let raf = 0
+  let landTimer = 0
   telegram = tg
 
   const px = (v: number | undefined) => (typeof v === 'number' && v > 0 ? Math.round(v) : 0)
@@ -136,9 +149,12 @@ export function installViewport(tg: TelegramViewport): () => void {
    * Прокрутка своїми кадрами, а не `behavior: 'smooth'`: тривалість того задає рушій, а нам треба встигнути.
    * `left()` — скільки ще лишилось — міряється ЩОКАДРУ: екран міг не доїхати на місце (вхідна анімація),
    * і ціль, порахована раз на старті, схибила б рівно на його зсув.
+   *
+   * Кадрів може й не бути: телефон зайнятий саме тоді, коли виїжджає клавіатура. Telegram чекати не стане —
+   * тож до граничного терміну доїжджаємо таймером, одним рухом.
    */
   function glide(box: HTMLElement, left: () => number) {
-    cancelAnimationFrame(raf)
+    stopGlide()
     const from = box.scrollTop
     const t0 = performance.now()
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -147,9 +163,12 @@ export function installViewport(tg: TelegramViewport): () => void {
       const to = box.scrollTop + left()
       box.scrollTop = from + (to - from) * (1 - (1 - k) ** 3)
       if (k < 1) raf = requestAnimationFrame(step)
+      else clearTimeout(landTimer)
     }
     raf = requestAnimationFrame(step)
+    landTimer = window.setTimeout(() => { cancelAnimationFrame(raf); box.scrollTop += left() }, REVEAL_BY_MS)
   }
+  function stopGlide() { cancelAnimationFrame(raf); clearTimeout(landTimer) }
 
   /**
    * Поле у фокусі — над клавіатурою й нижче шапки. Мінімальним рухом: видиме не чіпаємо.
@@ -171,33 +190,37 @@ export function installViewport(tg: TelegramViewport): () => void {
       box.scrollTop += r.bottom > b.bottom ? r.bottom - b.bottom : Math.min(0, r.top - b.top)
     }
     const headroom = parseFloat(getComputedStyle(page).scrollPaddingTop) || 0
+    // Міряємо від ОБОЛОНКИ, а не від вебвʼю. Якщо сторінка забарилась довше за 400 мс, Telegram прокручує вебвʼю
+    // сам, і на ту мить усе в ньому «вище»: прокрутка зупинялась зарано, вебвʼю поверталось, а поле лишалось
+    // під клавіатурою (tests/ios, iPhone 17 Pro Max).
+    const shell = document.getElementById('app-root')
+    const shellTop = () => shell?.getBoundingClientRect().top ?? 0
     /** Скільки поля під клавіатурою (> 0) і скільки над шапкою (< 0). */
-    const below = () => Math.max(target.getBoundingClientRect().bottom + GAP, el.getBoundingClientRect().top + TG_CLEARANCE + 2) - view.visibleH
+    const below = () => Math.max(target.getBoundingClientRect().bottom + GAP, el.getBoundingClientRect().top + TG_CLEARANCE + 2) - shellTop() - view.visibleH
     const above = () => target.getBoundingClientRect().top - page.getBoundingClientRect().top - headroom
     if (below() < 1 && (typing || above() > -1)) return
     // Вище за все видиме (опис на малому екрані) — показуємо верх: там каретка.
     glide(page, below() >= 1 && above() >= below() ? below : above)
   }
 
+  function gone() { leaving = false; root.classList.remove('kb-glide') }
+
   function apply(next: ViewportView) {
     const prev = view
     view = next
     const opened = next.open && !prev.open
     if (prev.open && !next.open) {
-      // Відступ під вмістом зникає РАЗОМ із клавіатурою (`.kb-glide`), а колір під нею тримаємо, доки не зʼїде.
-      root.classList.add('kb-glide')
+      leaving = true
+      root.classList.toggle('kb-glide', standsInGap(prev.coverH))
       clearTimeout(leaveTimer)
-      leaveTimer = window.setTimeout(() => {
-        root.classList.remove('kb-glide')
-        paintTelegramChrome()
-      }, LEAVE_MS)
+      leaveTimer = window.setTimeout(() => { gone(); paintTelegramChrome() }, LEAVE_MS)
       // Звіт про повну висоту так і не прийшов — далі віримо самому вікну.
       clearTimeout(settleTimer)
       settleTimer = window.setTimeout(() => { if (!raisesKeyboard(document.activeElement)) { model.settle(); sync() } }, SETTLE_MS)
     } else if (opened) {
       clearTimeout(leaveTimer)
       clearTimeout(settleTimer)
-      root.classList.remove('kb-glide')
+      gone()
     }
     const st = root.style
     st.setProperty('--tg-vh', `${next.shellH}px`)
@@ -238,7 +261,6 @@ export function installViewport(tg: TelegramViewport): () => void {
   }
   // Багаторядкове поле росте вниз разом із текстом — тримаємо його низ над клавіатурою.
   function onInput(e: Event) { if (e.target instanceof HTMLTextAreaElement) requestAnimationFrame(() => reveal(true)) }
-  function stopGlide() { cancelAnimationFrame(raf) }
 
   onReport()
   tg.onEvent?.('viewportChanged', onReport)
@@ -264,8 +286,9 @@ export function installViewport(tg: TelegramViewport): () => void {
     document.removeEventListener('input', onInput)
     document.removeEventListener('touchstart', stopGlide)
     clearTimeout(leaveTimer); clearTimeout(settleTimer); clearTimeout(blurTimer)
-    cancelAnimationFrame(raf)
-    root.classList.remove('kb-open', 'kb-docked', 'kb-glide')
+    stopGlide()
+    gone()
+    root.classList.remove('kb-open', 'kb-docked')
     telegram = null
   }
 }

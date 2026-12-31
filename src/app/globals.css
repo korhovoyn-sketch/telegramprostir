@@ -291,10 +291,6 @@ body{
   height:max(var(--tg-vh,100svh),100svh);
   overflow:hidden;
   display:flex;flex-direction:column;
-  /* WebKit малює фіксований шар лише в межах видимого (RenderLayerBacking::updateCompositedBounds), тож під
-     клавіатурою екрана не існувало б. Шар із transform він не обрізає. Решта умов — «СТОРІНКА ЗАВЖДИ НА ПОВНИЙ
-     ЕКРАН» нижче. */
-  transform:translateZ(0);
 }
 
 .scr{
@@ -435,15 +431,11 @@ html.kb-docked .kb-fade{opacity:1}
 /* Поки людина друкує, нижній хром не потрібен: вебвʼю стискається через 0.4 с ПІСЛЯ клавіатури, і таббар
    вистрибував би над нею посеред набору, забираючи чверть видимого. Повертається разом із повною висотою. */
 html.kb-open :is(.tabbar,.fbtn,.fplus-tip,.batchbar,.mbtn:not(.mbtn-flow)){visibility:hidden}
-/* Клавіатура закривається — відступ під вмістом зникає разом із нею (без цього форма, прокручена до кінця,
-   падала вниз одним кадром). На ВІДКРИТТІ переходу немає навмисно: відступ зростає ПІД клавіатурою, його не
-   видно, а поле має бути куди прокрутити тієї ж миті. */
+/* Клавіатура закривається, а сторінка прокручена в сам відступ під неї: він зникає плавно, інакше форма падала
+   вниз одним кадром. Клас ставить `viewport.ts` ЛИШЕ в цьому випадку — в решті перехід невидимий, а коштує 25
+   перерозкладок. На ВІДКРИТТІ переходу немає навмисно: відступ зростає ПІД клавіатурою, його не видно, а поле
+   має бути куди прокрутити тієї ж миті. */
 html.kb-glide .body{transition:padding-bottom .38s var(--ease-kb)}
-/* Скляні картки — окремі шари, і тим, що лишились під клавіатурою, WebKit памʼять забирає. Нащадкам шару з
-   анімацією transform він її повертає (GraphicsLayerCA: ancestorWithTransformAnimation…) — тож на час закриття
-   оболонка «анімується» на місці, і картки намальовані раніше, ніж клавіатура з них зʼїде. */
-@keyframes kbHold{from,to{transform:translateZ(0)}}
-html.kb-glide #app-root{animation:kbHold .5s linear}
 /* Запас знизу екран задає ЗМІННОЮ, а не власним `padding-bottom`: доти екрани з «створити» перекривали правило
    цілком і губили в ньому клавіатуру — короткий список не було куди прокрутити, і пошук лишався під нею. */
 .body{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-bottom:calc(var(--body-pb,80px) + var(--safe-bottom) + var(--keyboard-h,0px));position:relative;z-index:var(--z-above)}
@@ -763,7 +755,7 @@ button.row{width:100%;font:inherit;color:inherit;text-align:left}
 .fr-seg-b:disabled{cursor:default;color:var(--t4)}
 /* ── Utility tags ── */
 .util-tags{display:flex;flex-wrap:wrap;gap:var(--g2);padding:var(--g2-5) var(--pad-card) var(--g1-5)}
-.util-tag{display:flex;align-items:center;gap:var(--g1-5);padding:7px 14px;border-radius:var(--r-pill);font-size:var(--fs-foot);font-weight:500;cursor:pointer;border:.5px solid var(--glass-2);background:var(--glass-1);color:var(--t3);transition:background var(--dur-sm) var(--ease),border-color var(--dur-sm) var(--ease),color var(--dur-sm) var(--ease);user-select:none;-webkit-tap-highlight-color:transparent}
+.util-tag{display:flex;align-items:center;gap:var(--g1-5);min-height:36px;padding:7px 14px;border-radius:var(--r-pill);font-size:var(--fs-foot);font-weight:500;cursor:pointer;border:.5px solid var(--glass-2);background:var(--glass-1);color:var(--t3);transition:background var(--dur-sm) var(--ease),border-color var(--dur-sm) var(--ease),color var(--dur-sm) var(--ease);user-select:none;-webkit-tap-highlight-color:transparent}
 .util-tag:active{transform:scale(.97)}
 .util-tag.on{background:rgba(167,139,250,.18);border-color:rgba(167,139,250,.5);color:var(--t1)}
 .hi-row{background:linear-gradient(90deg,rgba(34,158,217,.18),rgba(120,80,235,.12))}
@@ -1833,8 +1825,8 @@ button.notif-i{width:100%;background:none;font:inherit;color:inherit;text-align:
    потрапили в цей список замість списку нижче) — усі «мали» 44px, а фактично
    34, 38 і 36. Їм підняли РЕАЛЬНУ висоту (padding/min-height); ::after там був
    би самообманом. */
-.view-seg-b,.hdr-back{position:relative}
-.view-seg-b::after,.hdr-back::after{
+.view-seg-b,.hdr-back,.util-tag,.del-acc{position:relative}
+.view-seg-b::after,.hdr-back::after,.util-tag::after,.del-acc::after{
   content:'';position:absolute;left:0;right:0;top:50%;translate:0 -50%;
   height:44px;pointer-events:auto}
 
@@ -2051,6 +2043,9 @@ button.notif-i{width:100%;background:none;font:inherit;color:inherit;text-align:
 .diag-btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--g1-5);min-height:46px;padding:0 var(--g4);background:none;border:none;font-size:var(--fs-cap2);color:var(--t3);cursor:pointer}
 .diag-btn:disabled{color:var(--t4);cursor:default}
 .legal-a{color:var(--t2);text-decoration:underline}
+/* Ті самі документи внизу профілю: окремий рядок, тож повні 44px беруться безкоштовно. */
+.foot-links{display:flex;justify-content:center;font-size:var(--fs-cap1)}
+.foot-links a{display:inline-flex;align-items:center;min-height:44px;padding:0 var(--g2);color:var(--t3);text-decoration:none}
 .feature{display:flex;align-items:center;gap:13px;padding:13px 14px;background:var(--glass-2);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);border:var(--bd);border-radius:var(--r-md)}
 .feature-ic{width:40px;height:40px;border-radius:var(--r-icon);display:flex;align-items:center;justify-content:center;font-size:var(--fs-lead);flex-shrink:0;color:#fff}
 /* Feature title — Subhead Semibold */
@@ -2741,16 +2736,7 @@ html[data-tg-client='mobile'] #app-root {
   height: max(var(--tg-vh, 100svh), 100svh);
   border-radius: 0;
   box-shadow: none;
-}
-
-/* iOS: СТОРІНКА ЗАВЖДИ НА ПОВНИЙ ЕКРАН, хоч клієнт і стискає вебвʼю під клавіатуру. WebKit показує не більше за
-   розмір ДОКУМЕНТА (`_fixedClippingView` у WKContentView.mm): документ на висоту вікна тримав новий край вебвʼю
-   обрізаним, доки сторінка не перерахується, — і на закритті форма до 0.25 с була порожньою плямою.
-   `overflow:hidden` на корені вимикає нативну прокрутку такого документа (WKWebViewIOS.mm, scrollingEnabled).
-   Chromium цього блока не читає: там такої властивості немає. */
-@supports (-webkit-touch-callout: none) {
-  html[data-tg-client='mobile'] { overflow: hidden; }
-  html[data-tg-client='mobile'] body { min-height: var(--tg-vh, 100svh); }
+  transform: none;
 }
 
 /* ПОРТАЛ ШИТА ТЕЖ. Оболонку розтягнули, а `.modal-overlay` лишився приколотий
@@ -2979,6 +2965,7 @@ html[data-tg-client='mobile'] body::after { content: none; }
     height: var(--tg-vh, 100svh);
     border-radius: 0;
     flex-shrink: initial;
+    transform: none;
     box-shadow: none;
   }
 

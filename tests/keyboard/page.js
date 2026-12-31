@@ -6,8 +6,10 @@
  *                                                 Справжні тапи лишаються для полів і клавіатури.
  *   ?kbopts=lite                                  без блюру й анімацій: на раннері без GPU сторінка інакше
  *                                                 відповідає за 300 мс замість 20 і ховає дефекти порядку подій
- *   ?kbopts=nodoc | notransform | nohold          вимкнути одну з трьох умов, за яких WebKit тримає намальованим
- *                                                 те, що під клавіатурою (globals.css), — чи кожна справді потрібна
+ *   ?kbopts=busy                                  сторінка зайнята 0.7 с одразу після звіту про клавіатуру — як на
+ *                                                 повільному телефоні: Telegram встигає прокрутити вебвʼю сам
+ *   ?kbopts=transform                             кандидат на перевірку: шар оболонки з transform (чи швидше WebKit
+ *                                                 домальовує екран, коли клавіатура йде)
  *
  * Пише: `ev` — стрічка подій (фокус, вікно, visualViewport, звіт Telegram, наші змінні) і знімок стану кадру.
  */
@@ -53,14 +55,22 @@
         if (!p || p.__kb || !p.receiveEvent) return
         var o = p.receiveEvent
         p.__kb = 1
-        p.receiveEvent = function (n, d) { if (n === 'viewport_changed') push('tg.viewport', d && d.height); return o.apply(this, arguments) }
+        p.receiveEvent = function (n, d) {
+          if (n !== 'viewport_changed') return o.apply(this, arguments)
+          push('tg.viewport', d && d.height)
+          var res = o.apply(this, arguments)
+          if (opts.indexOf('busy') >= 0 && d && d.height < innerHeight - 120) {
+            var end = performance.now() + 700
+            while (performance.now() < end) { /* головний потік зайнятий */ }
+            push('busy', 700)
+          }
+          return res
+        }
       })
     }, 100)
     var OPT = {
       lite: '*,*::before,*::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important}',
-      nodoc: 'html body{min-height:100vh!important}',
-      notransform: '#app-root#app-root{transform:none!important}',
-      nohold: '#app-root#app-root{animation:none!important}',
+      transform: '#app-root#app-root{transform:translateZ(0)!important}',
     }
     opts.forEach(function (o) {
       if (!OPT[o]) return

@@ -50,12 +50,7 @@ test('закриття: жодної смуги знизу, поки visualViewp
 
 test('відкриття: видима частина правильна зі ЗВІТУ, а не через 0.4 с, і Telegram не мусить прокручувати сам', async ({ page }) => {
   const kb = await at(page, 'property-form-new')
-  const field = page.getByLabel('Розрахункова площа, м²')
-  // Поле внизу екрана — там, де його накриє клавіатура.
-  await field.evaluate((el) => {
-    const box = el.closest('.body')!
-    box.scrollTop += el.getBoundingClientRect().bottom - (window.innerHeight - 40)
-  })
+  const field = await lowField(page, 'Розрахункова площа, м²')
   const low = (await field.boundingBox())!
   expect(low.y, 'поле й так над клавіатурою — тест порожній').toBeGreaterThan(kb.full - KB_IOS26.numeric)
 
@@ -76,6 +71,52 @@ test('відкриття: видима частина правильна зі З
   expect((await page.screenshot({ clip })).equals(lifted), 'на стисненні вебвʼю екран змінився').toBe(true)
   expect(docked.field!.top).toBeGreaterThanOrEqual(docked.header)
   expect(docked.field!.bottom).toBeLessThan(docked.visible)
+})
+
+/** Поле внизу екрана — там, де його накриє клавіатура. */
+async function lowField(page: Page, label: string) {
+  const field = page.getByLabel(label)
+  await field.evaluate((el) => {
+    const box = el.closest('.body')!
+    box.scrollTop += el.getBoundingClientRect().bottom - (window.innerHeight - 40)
+  })
+  return field
+}
+
+/**
+ * ТЕЛЕФОН ЗАЙНЯТИЙ саме тоді, коли виїжджає клавіатура. Обидва випадки зняті в симуляторі, і обидва лишали поле
+ * під клавіатурою на 3–6 секунд (iPhone 17e і 17 Pro Max, iOS 26.5) — на швидкому раннері їх не видно.
+ */
+test('рушій не дає кадрів: поле все одно над клавіатурою раніше, ніж Telegram візьметься прокручувати сам', async ({ page }) => {
+  const kb = await at(page, 'property-form-new')
+  const field = await lowField(page, 'Розрахункова площа, м²')
+  await field.click()
+  await page.evaluate(() => {
+    const w = window as unknown as { __raf: typeof requestAnimationFrame }
+    w.__raf = window.requestAnimationFrame
+    window.requestAnimationFrame = () => 0
+  })
+  await kb.rise(KB_IOS26.numeric)
+  expect(await kb.nativeScroll(), 'поле видно й без показу — тест порожній').not.toBeNull()
+  await page.waitForTimeout(370)
+  expect(await kb.nativeScroll(), 'без кадрів поле лишилось під клавіатурою').toBeNull()
+  await page.evaluate(() => { window.requestAnimationFrame = (window as unknown as { __raf: typeof requestAnimationFrame }).__raf })
+})
+
+test('Telegram таки прокрутив вебвʼю посеред показу: поле лишається видимим і після його повернення', async ({ page }) => {
+  const kb = await at(page, 'property-form-new')
+  const field = await lowField(page, 'Розрахункова площа, м²')
+  await field.click()
+  await kb.rise(KB_IOS26.numeric)
+  // Нативна прокрутка піднімає всю сторінку разом з оболонкою, а WebKit за мить повертає її на місце.
+  const lift = (px: number) => page.evaluate((v) => { document.getElementById('app-root')!.style.top = `${-v}px` }, px)
+  await lift(149)
+  await page.waitForTimeout(340)
+  await lift(0)
+  await kb.dock()
+  const s = await keyboardState(page)
+  expect(s.field!.bottom, 'показ зупинився зарано: поле рахувалось від зсунутого вебвʼю').toBeLessThan(s.visible)
+  expect(s.field!.top).toBeGreaterThanOrEqual(s.header)
 })
 
 test('літерна ↔ цифрова клавіатура: відступ іде слідом, поле лишається видимим', async ({ page }) => {
@@ -149,6 +190,40 @@ test('довгий опис унизу форми: набір не смикає 
   expect(moved.filter((y) => Math.abs(y - start) > 2), 'екран рухався під час набору').toEqual([])
 })
 
+/**
+ * Закриття припадає на мить, коли рушій домальовує екран з-під клавіатури, тож кожна зайва перерозкладка тут — це
+ * довша порожня смуга. Плавний відступ коштує їх 25, а видно його лише там, де людина в ньому стоїть.
+ */
+test('закриття: відступ зникає плавно тільки коли сторінка прокручена в нього, інакше — одразу', async ({ page }) => {
+  const kb = await at(page, 'property-form-edit')
+  const gliding = () => page.evaluate(() => document.getAnimations().filter((a) => (a as CSSTransition).transitionProperty === 'padding-bottom').length)
+
+  await page.getByLabel('Назва обʼєкта', { exact: true }).click()
+  await kb.open(KB_IOS26.text)
+  await kb.close()
+  expect(await gliding(), 'сторінка вгорі, відступу не видно, а він перерозкладає екран щокадру').toBe(0)
+  await kb.settled()
+
+  await page.getByLabel('Назва обʼєкта', { exact: true }).click()
+  await kb.open(KB_IOS26.text)
+  await page.waitForTimeout(300)
+  await page.evaluate(() => {
+    const box = document.querySelector('.body')!
+    box.scrollTop = box.scrollHeight
+    const w = window as unknown as { __pos: number[] }
+    w.__pos = [box.scrollTop]
+    const tick = () => { w.__pos.push(box.scrollTop); requestAnimationFrame(tick) }
+    requestAnimationFrame(tick)
+  })
+  await kb.close()
+  expect(await gliding(), 'форма, прокручена до кінця, впаде вниз одним кадром').toBe(1)
+  await page.waitForTimeout(450)
+  const pos = await page.evaluate(() => (window as unknown as { __pos: number[] }).__pos)
+  const total = pos[0] - pos.at(-1)!
+  expect(total, 'прокручувати було нікуди — перевіряти нема чого').toBeGreaterThan(200)
+  expect(Math.max(...pos.slice(1).map((v, i) => pos[i] - v)), 'стрибок замість руху').toBeLessThan(total * 0.6)
+})
+
 test('поки людина друкує, нижнього хрому немає — і він повертається разом із висотою', async ({ page }) => {
   const kb = await at(page, 'db-objects')
   const chrome = page.locator('.tabbar, .fbtn')
@@ -204,35 +279,6 @@ test('колір під клавіатурою стоїть із ФОКУСА, �
   await kb.close()
   expect(await colour(), 'колір зник раніше, ніж зʼїхала клавіатура').toBe(token.kb)
   await expect.poll(colour, { timeout: 2_000 }).toBe(token.end)
-})
-
-/**
- * WebKit малює лише те, що видно: нижче краю стиснутого вебвʼю фіксований шар обрізано, а шарам скляних карток
- * забрано памʼять. На закритті клавіатура зʼїжджала з порожнього місця, і форма зʼявлялась мить по тому (заміряно
- * в симуляторі iOS 27: до 250 мс). Сам рушій тут не відтворити — тримаємо дві умови, за яких він цього не робить:
- * RenderLayerBacking::shouldClipCompositedBounds і GraphicsLayerCA::updateBackingStoreAttachment.
- */
-test('екран під клавіатурою лишається намальованим: оболонка з transform, а на закритті — «анімована»', async ({ page }) => {
-  const kb = await at(page, 'property-form-new')
-  const shell = () => page.evaluate(() => {
-    const el = document.getElementById('app-root')!
-    return { transform: getComputedStyle(el).transform, hold: el.getAnimations().map((a) => (a as CSSAnimation).animationName) }
-  })
-  expect((await shell()).transform, 'WebKit обріже екран по краю вебвʼю').not.toBe('none')
-
-  await page.getByLabel('Назва обʼєкта').click()
-  await kb.open(KB_IOS26.text)
-  // Поки людина друкує, анімації бути не може: вона змушує перемальовувати скло щокадру.
-  expect(await shell()).toMatchObject({ hold: [] })
-  await kb.close()
-  expect((await shell()).hold, 'картки під клавіатурою зʼявляться аж після неї').toEqual(['kbHold'])
-  await expect.poll(async () => (await shell()).hold, { timeout: 2_000 }).toEqual([])
-
-  // Планшет і телефон в альбомі мають власні правила оболонки — саме там transform уже раз скидали.
-  for (const size of [{ width: 744, height: 1133 }, { width: 844, height: 390 }]) {
-    await page.setViewportSize(size)
-    expect((await shell()).transform, `${size.width}×${size.height}`).not.toBe('none')
-  }
 })
 
 /** Колір під клавіатурою (фон Telegram) мусить бути кольором екрана НА ЦІЙ ЛІНІЇ — інакше кути світяться або чорніють. */

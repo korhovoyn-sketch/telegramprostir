@@ -24,6 +24,7 @@ class Trace:
         self.f = open(path, encoding='utf-8', errors='replace')
         self.rest = ''
         self.density = 1.0
+        self.screen = (0.0, 0.0)
         self.fields, self.frame, self.js, self.kb = [], None, None, 0.0
         self.worst = {}
 
@@ -39,7 +40,9 @@ class Trace:
             elif k == 'N': self.frame = [float(x) for x in re.search(r'frame=([-\d.]+):([-\d.]+)', s).groups()] + [float(re.search(r'off=([-\d.]+)', s)[1])]
             elif k == 'KB' and s.startswith('willChange'): self.kb = float(s.split('h=')[1])
             elif k == 'INFO':
-                print(s); self.density = float(re.search(r'density=([\d.]+)', s)[1])
+                print(s)
+                self.density = float(re.search(r'density=([\d.]+)', s)[1])
+                self.screen = tuple(float(x) for x in re.search(r'екран ([\d.]+)x([\d.]+)', s).groups())
             elif k in ('CRASH', 'NAVFAIL', 'BRIDGE'): print(f'::warning::{k} {s}')
             elif k == 'J':
                 j = json.loads(s)
@@ -166,7 +169,11 @@ def closed(step):
 
 def text(s): adb('shell', 'input', 'text', s); time.sleep(0.6)
 def back(): adb('shell', 'input', 'keyevent', '4')
-def enter(): adb('shell', 'input', 'keyevent', '66')
+def done_key():
+    """Клавіша «✓» самої клавіатури (правий нижній кут). Не `keyevent 66`: натискання повз клавіатуру приходить
+    посеред незавершеного слова, чого на телефоні не буває."""
+    w, h = T.screen
+    adb('shell', 'input', 'tap', str(round((w - 32) * T.density)), str(round((h - 78) * T.density)))
 def outside(): tap_at(4, 70)
 
 
@@ -202,8 +209,8 @@ def rent():
     tap('Ставка експлуатаційних'); opened('Ставка експлуатаційних')
     outside(); closed('тап повз поле')
     into_view('Орендар')
-    tap('Орендар'); opened('Орендар', 'орендар удруге')
-    enter(); closed('клавіша вводу')
+    tap('Орендар'); opened('Орендар', 'орендар удруге'); text('Pro')
+    done_key(); closed('клавіша «Готово» на незавершеному слові')
 
 
 def search():

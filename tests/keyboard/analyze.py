@@ -5,14 +5,15 @@
 
 Міряє рівно ті дефекти, які власник бачив на пристрої, — на старому й новому коді однаково:
   ПІДКЛАДКА  наш `--keyboard-h` > 0, коли клавіатура вже йде або пішла (чорна плита знизу);
-  ЗСУВ       вебвʼю прокручене нативно (contentOffset ≠ 0) — увесь екран стрибає разом із шапкою;
+  ЗСУВ       екран зʼїхав разом із шапкою: вебвʼю прокручене нативно, а оболонка за ним не встигла. Сама лише
+             прокрутка (contentOffset ≠ 0) ще не зсув — високий документ їздить ПІД закріпленою оболонкою;
   КУРСОР     каретка UIKit відірвана від поля, в якому стоїть фокус (на Android її малює сам рушій — не міряється);
   ПОЛЕ       поле у фокусі лишається під клавіатурою після того, як вона відкрилась;
   ЧОРНЕ      найвища чорна смуга вмісту в кадрах відео (потрібні ffmpeg, numpy, Pillow);
   ПОРОЖНЄ    найвища смуга ОДНОГО кольору на всю ширину: рушій ще не домалював екран. Окремо від чорного,
              бо підфарбована сторінка перетворює чорну діру на синю — міра «чорного» її вже не бачить.
 """
-import json, os, re, subprocess, sys, tempfile
+import json, os, re, subprocess, sys
 
 BITS = 20
 
@@ -93,8 +94,17 @@ def main():
     for a, b, v in r: print(f'   {(a - t0) / 1000:7.3f}–{(b - t0) / 1000:7.3f}s  {b - a:5.0f} мс  до {v:.0f}px')
     print(f'   разом: {len(r)}')
 
-    print('— ЗСУВ: вебвʼю прокручене нативно')
-    r = runs([(n['t'], n['off'][1] if n['off'] and (abs(n['off'][1]) > 1 or abs(n['off'][0]) > 1) else None) for n in native if n['t'] >= t0])
+    # `off` — «модель/екран»: друге число — те, що видно посеред анімації. Координати сторінки (`root`, `act`) — від її
+    # власної прокрутки `sy`. Сторінка звітує не щокадру, тож беремо її стан трохи пізніший за момент.
+    def lifted(n):
+        j = at(js, n['t'] + 60) if n and n['off'] else None
+        return n['off'][1] - (j.get('sy') or 0) if j else 0.0
+    def shift_at(n):
+        j = at(js, n['t'] + 60) if n else None
+        return lifted(n) - (j['root'][0] if j and j.get('root') else 0)
+
+    print('— ЗСУВ: екран зʼїхав разом із шапкою')
+    r = runs([(n['t'], shift_at(n) if abs(shift_at(n)) > 1 else None) for n in native if n['t'] >= t0])
     for a, b, v in r: print(f'   {(a - t0) / 1000:7.3f}–{(b - t0) / 1000:7.3f}s  {b - a:5.0f} мс  до {v:.1f}px')
     print(f'   разом: {len(r)}')
 
@@ -105,7 +115,7 @@ def main():
         j = at(js, n['t'] + 60)
         if not j or not j.get('act'): flags.append((n['t'], None)); continue
         cy = n['caret'][1] + n['caret'][2] / 2
-        top, h = j['act'][1], j['act'][2]
+        top, h = j['act'][1] - lifted(n), j['act'][2]
         d = 0 if top - 3 <= cy <= top + h + 3 else (cy - (top + h / 2))
         flags.append((n['t'], d if abs(d) > 3 else None))
     r = [x for x in runs(flags) if x[1] - x[0] > 120]
@@ -119,8 +129,8 @@ def main():
         if t < t0 or not j.get('act') or not n or kb_at(t) == 0: flags.append((t, None)); continue
         H = max(x['frame'][0] + x['frame'][1] for x in native if x['frame'])
         visible_bottom = min(n['pres'][0] + n['pres'][1], H - kb_at(t)) - n['pres'][0]
-        bottom = j['act'][1] + min(j['act'][2], 40) - (n['off'][1] if n['off'] else 0)
-        top = j['act'][1] - (n['off'][1] if n['off'] else 0)
+        top = j['act'][1] - lifted(n)
+        bottom = top + min(j['act'][2], 40)
         bad = bottom - visible_bottom if bottom > visible_bottom + 2 else (top - 44 if top < 40 else None)
         flags.append((t, bad))
     r = runs(flags)

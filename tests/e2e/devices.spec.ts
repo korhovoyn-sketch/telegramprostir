@@ -1,6 +1,6 @@
 import { test, expect, type Browser, type Page } from '@playwright/test'
 import { ALL_GROUPS, ownerFixtures, atDbObjects } from './helpers/screens'
-import { smallTargets, TAP_DEBT, settleToasts } from './helpers/contrast'
+import { smallTargetsWhole, TAP_DEBT, settleToasts } from './helpers/contrast'
 import { EXTRA_GROUPS } from './helpers/extraStates'
 import { controlFit } from './helpers/controlFit'
 import { DEVICES, deviceContext, IPAD } from './helpers/devices'
@@ -27,9 +27,10 @@ import { DEVICES, deviceContext, IPAD } from './helpers/devices'
  *     БРЕХЛИВИЙ, бо в `.mbtn`/`.fbtn` немає ellipsis: текст не клiпається, а
  *     просто лізе за край. Міряти треба `Range` по вмісту (той самий прийом, що
  *     в `modal-sweep`, де на 375px спалились шість підписів);
- *  3. зона дотику 44px — база заморожена СПІЛЬНИМ `TAP_DEBT` із гардом
- *     контрасту. Спільним навмисно: власна копія списку розійшлась би з ним за
- *     два раунди, і «нових порушень немає» перестало б щось означати.
+ *  3. зона дотику 44px, по ВСІЙ прокрутці екрана — база заморожена СПІЛЬНИМ
+ *     `TAP_DEBT` із гардом контрасту. Спільним навмисно: власна копія списку
+ *     розійшлась би з ним за два раунди, і «нових порушень немає» перестало б
+ *     щось означати.
  *
  * ЧОГО ЦЕЙ ГАРД НЕ ДОВОДИТЬ. Що застосунок працює на iOS. Тут Chromium
  * емулює ГЕОМЕТРІЮ і тач — не рушій: `backdrop-filter`, каретка під склом і
@@ -270,7 +271,7 @@ for (const dev of DEVICES) {
           // Тост зʼявляється асинхронно і виїжджає зі `scale(.95)` — пауза
           // вище його не покриває (див. settleToasts).
           await settleToasts(page)
-          for (const t of await smallTargets(page, 44)) {
+          for (const t of await smallTargetsWhole(page, 44)) {
             // Саме `key`, а не перший клас із `cls`: той обрізаний до 24
             // символів, тож довге імʼя тихо перестало б збігатись із боргом.
             if (TAP_DEBT.has(t.key)) continue

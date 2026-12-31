@@ -214,6 +214,9 @@ export const smallTargets = (page: Page, min: number) => page.evaluate<SmallTarg
       return fr.width > 0 && r.left < fr.right && r.right > fr.left && r.top < fr.bottom && r.bottom > fr.top
     })
     if (covered) return
+    // Вміст заїжджає ПІД шапку (вона без фону): контрол, що стоїть там, — «прокручено вище», а не малий.
+    const hr = document.querySelector('.hdr')?.getBoundingClientRect()
+    if (hr && !e.closest('.hdr') && r.top < hr.bottom && r.bottom > hr.top) return
     // Влучанням вважається САМ контрол або його нащадок. `h.contains(e)` тут був
     // помилкою: тап в обгородку (`.seg`, рядок картки) її задовольняв, тож зонд
     // «бачив» 44px там, де насправді був бокс 34px — і гард на 44 проходив навіть
@@ -257,6 +260,33 @@ export const smallTargets = (page: Page, min: number) => page.evaluate<SmallTarg
   })
   return out
 }, min)
+
+/**
+ * Те саме по ВСІЙ прокрутці екрана.
+ *
+ * Обхід пристроїв довго міряв лише те, що видно одразу після входу, тож нижче згину малі зони не бачив ніхто:
+ * чипи послуг у формі обʼєкта мали 36px, «Видалити акаунт» — 40, посилання на документи — 19. Знайшлись вони
+ * випадково: Playwright, повторюючи клік, сам прокручує сторінку (`scrollIntoView` по черзі до низу, центру й
+ * верху), і гард то падав, то ні. Крок — менший за видиму частину, щоб кожен контрол побував у ній цілком.
+ */
+export async function smallTargetsWhole(page: Page, min: number): Promise<SmallTarget[]> {
+  const found = new Map<string, SmallTarget>()
+  const toStop = (i: number) => page.evaluate((k) => {
+    const body = [...document.querySelectorAll<HTMLElement>('.body')].pop()
+    if (!body) return false
+    const step = Math.max(120, body.clientHeight - 260)
+    body.scrollTop = k * step
+    return (k + 1) * step < body.scrollHeight - body.clientHeight + step
+  }, i)
+  for (let i = 0, more = true; more; i++) {
+    more = await toStop(i)
+    // Кадр на перемальовку: elementFromPoint одразу після scrollTop читає вже новий лейаут, але плаваюча дія
+    // (`fab-off`) ховається й повертається за подією scroll.
+    await page.waitForTimeout(60)
+    for (const t of await smallTargets(page, min)) if (!found.has(`${t.key}|${t.label}`)) found.set(`${t.key}|${t.label}`, t)
+  }
+  return [...found.values()]
+}
 
 /** Зручний асерт: усі порушення поза allowlist. */
 export function expectAllowed(
