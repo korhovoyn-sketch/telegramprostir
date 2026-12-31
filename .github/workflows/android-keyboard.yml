@@ -1,0 +1,55 @@
+name: Android keyboard
+
+# Клавіатура в СПРАВЖНЬОМУ Android WebView — сестра `ios-keyboard.yml`. На Android усе інакше: вебвʼю
+# стискається одразу, поле до видимого рушій прокручує сам, «Назад» ховає клавіатуру, а фокус лишається.
+# Хост (tests/android/Main.java) повторює вікно, врізи й звіт Telegram Android.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths: ['tests/android/**', '.github/workflows/android-keyboard.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-kb-${{ github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    name: Android API ${{ matrix.api }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Прод (main) — на одному розмірі: без нього не видно, чи перевірки взагалі щось ловлять.
+          - { api: 36, sizes: '1080x2424@420', runs: 'out-head:edit,rent,search out-main:edit' }
+          - { api: 34, sizes: '720x1280@320', runs: 'out-head:edit,rent,search' }
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://localhost:3000
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: test-anon-key
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run build && mv out out-head
+      - if: contains(matrix.runs, 'out-main')
+        run: |
+          git worktree add /tmp/main origin/main
+          ln -s "$PWD/node_modules" /tmp/main/node_modules
+          (cd /tmp/main && npm run build) && mv /tmp/main/out out-main
+      - name: доступ до KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - run: bash tests/android/run.sh
+        env:
+          API: ${{ matrix.api }}
+          SIZES: ${{ matrix.sizes }}
+          RUNS: ${{ matrix.runs }}

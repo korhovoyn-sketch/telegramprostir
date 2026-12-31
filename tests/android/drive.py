@@ -1,0 +1,191 @@
+#!/usr/bin/env python3
+"""Водій емулятора: справжні тапи (`adb input`) по справжніх полях і перевірка після кожного.
+
+    python3 tests/android/drive.py <журнал> <edit|rent|search>
+
+Координати полів сторінка пише сама (рядки `F` від tests/keyboard/page.js): дерево доступності WebView
+вмикає в рушії інші гілки коду, а тут перевіряємо те, що бачить звичайна людина.
+Код виходу 1 — якщо хоч одна перевірка не пройшла.
+"""
+import json, os, re, subprocess, sys, time
+from urllib.parse import quote
+
+LOG, SCENARIO = sys.argv[1], sys.argv[2]
+KB_MIN = 120  # як у src/lib/viewportModel.ts
+
+
+def adb(*a):
+    return subprocess.run(['adb', *a], capture_output=True, text=True).stdout
+
+
+class Trace:
+    """Журнал, що росте: останній стан сторінки (J), полів (F), рамки (N) і клавіатури (KB)."""
+    def __init__(self, path):
+        self.f = open(path, encoding='utf-8', errors='replace')
+        self.rest = ''
+        self.density = 1.0
+        self.fields, self.frame, self.js, self.kb = [], None, None, 0.0
+        self.worst = {}
+
+    def pump(self):
+        data = self.rest + self.f.read()
+        *lines, self.rest = data.split('\n')
+        for line in lines:
+            m = re.match(r'^[\d.]+ (\S+) (.*)$', line)
+            if not m:
+                continue
+            k, s = m[1], m[2]
+            if k == 'F': self.fields = json.loads(s)
+            elif k == 'N': self.frame = [float(x) for x in re.search(r'frame=([-\d.]+):([-\d.]+)', s).groups()] + [float(re.search(r'off=([-\d.]+)', s)[1])]
+            elif k == 'KB' and s.startswith('willChange'): self.kb = float(s.split('h=')[1])
+            elif k == 'INFO':
+                print(s); self.density = float(re.search(r'density=([\d.]+)', s)[1])
+            elif k in ('CRASH', 'NAVFAIL', 'BRIDGE'): print(f'::warning::{k} {s}')
+            elif k == 'J':
+                j = json.loads(s)
+                for _, name, val in j.pop('ev', []):
+                    if name.startswith('JS'): print(f'::warning::{name} {val}')
+                self.js = j
+                # Найгірший кадр РУХУ, а не лише спокій: саме тут екран «стрибає».
+                for key, v in (('екран зсунуто', j['root'][0] if j.get('root') else 0), ('документ прокручено', j['sy']), ('оболонку прокручено', j.get('rst') or 0), ('visualViewport зсунуто', j['vv'][2] if j.get('vv') else 0)):
+                    if abs(v) > abs(self.worst.get(key, 0)): self.worst[key] = v
+        return self
+
+    def field(self, name):
+        self.pump()
+        return next((f for f in self.fields if f[0] == name), None)
+
+
+T = Trace(LOG)
+bad = []
+
+
+def settle(seconds=1.8):
+    time.sleep(seconds)
+    T.pump()
+
+
+def report(step, problems):
+    print(f'  {"ПРОБЛЕМА" if problems else "ок":9s}{step}' + (': ' + '; '.join(problems) if problems else ''), flush=True)
+    bad.extend(f'{step}: {p}' for p in problems)
+    if problems: print(f'::error::{SCENARIO} · {step}: {"; ".join(problems)}')
+
+
+def start(nav, first):
+    adb('shell', 'am', 'start', '-W', '-n', 'app.prostir.kb/.Main', '--es', 'nav', quote('|'.join(nav), safe=''), '--es', 'opts', 'lite')
+    for _ in range(300):
+        if T.field(first): break
+        time.sleep(0.3)
+    else:
+        print(f'::error::{SCENARIO}: екран не відкрився ({first}); поля: {[f[0] for f in T.fields][:12]}')
+        sys.exit(1)
+    settle(2.5)
+
+
+def tap(name):
+    f = T.field(name)
+    if not f: report(f'тап «{name}»', ['поля немає на екрані']); return
+    x, y = f[1] + f[3] / 2, f[2] + min(f[4], 60) / 2
+    if not (0 < y < T.frame[1]): report(f'тап «{name}»', [f'поле поза видимим екраном: y={y:.0f} із {T.frame[1]:.0f}']); return
+    adb('shell', 'input', 'tap', str(round(x * T.density)), str(round((T.frame[0] + y) * T.density)))
+
+
+def tap_at(x, y):
+    adb('shell', 'input', 'tap', str(round(x * T.density)), str(round((T.frame[0] + y) * T.density)))
+
+
+def swipe(y1, y2, ms=350):
+    x = 200 * T.density
+    adb('shell', 'input', 'swipe', *[str(round(v)) for v in (x, (T.frame[0] + y1) * T.density, x, (T.frame[0] + y2) * T.density, ms)])
+    settle(1.2)
+
+
+def common():
+    j, p = T.js, []
+    if abs(j['root'][0]) > 1: p.append(f'екран зсунуто на {j["root"][0]}px')
+    if j['sy'] or (j.get('rst') or 0) or T.frame[2]: p.append(f'прокручено не вміст: документ {j["sy"]}, оболонка {j.get("rst")}, вебвʼю {T.frame[2]}')
+    if j.get('vv') and (j['vv'][2] or j['vv'][3] != 1): p.append(f'visualViewport: зсув {j["vv"][2]}, масштаб {j["vv"][3]}')
+    if abs(j['ih'] - T.frame[1]) > 1.5: p.append(f'innerHeight {j["ih"]} ≠ рамка {T.frame[1]}')
+    return p
+
+
+def opened(name, step=None):
+    settle()
+    j, p = T.js, common()
+    if T.kb < KB_MIN: p.append('клавіатура не відкрилась')
+    if not j.get('act') or j['act'][0] != name: p.append(f'у фокусі не те поле: {j.get("act")}')
+    else:
+        top, bottom = j['act'][1], j['act'][1] + min(j['act'][2], 40)
+        if bottom > j['ih'] + 1: p.append(f'поле під клавіатурою на {bottom - j["ih"]:.0f}px')
+        if top < 44: p.append(f'поле під шапкою: top={top}')
+    if 'kb-open' not in j['cls']: p.append('застосунок не знає про клавіатуру')
+    full, cover = float(j['tgvh'][:-2]), float(j['kbh'][:-2])
+    if abs(full - cover - j['ih']) > 2: p.append(f'висота: екран {full}, під клавіатурою {cover}, видно {j["ih"]}')
+    report(step or f'відкрито «{name}»', p)
+
+
+def closed(step):
+    settle()
+    j, p = T.js, common()
+    if T.kb > 0: p.append('клавіатура не закрилась')
+    if 'kb-open' in j['cls']: p.append('застосунок вважає клавіатуру відкритою')
+    if j['kbh'] not in ('0px', '0', ''): p.append(f'відступ під клавіатуру лишився: {j["kbh"]}')
+    if abs(float(j['tgvh'][:-2]) - j['ih']) > 1.5: p.append(f'екран {j["tgvh"]} ≠ вікно {j["ih"]}')
+    report(step, p)
+
+
+def text(s): adb('shell', 'input', 'text', s); time.sleep(0.6)
+def back(): adb('shell', 'input', 'keyevent', '4')
+def enter(): adb('shell', 'input', 'keyevent', '66')
+def outside(): tap_at(4, 70)
+
+
+def into_view(name, low=0.75):
+    """Прокрутити пальцем, доки поле не стане у видимій частині."""
+    for _ in range(8):
+        f = T.field(name)
+        if f and 90 < f[2] < T.frame[1] * low: return
+        h = T.frame[1]
+        swipe(h * 0.6, h * 0.3) if not f or f[2] >= T.frame[1] * low else swipe(h * 0.4, h * 0.7)
+
+
+def edit():
+    start(['БЦ Рубін', 'Офіс 102', '@Редагувати обʼєкт'], 'Назва обʼєкта')
+    tap('Назва обʼєкта'); opened('Назва обʼєкта'); text('1')
+    back(); closed('«Назад» ховає клавіатуру, фокус лишається')
+    tap('Назва обʼєкта'); opened('Назва обʼєкта', 'те саме поле ще раз після «Назад»')
+    into_view('Корисна площа, м²')
+    tap('Корисна площа, м²'); opened('Корисна площа, м²', 'літерна → цифрова'); text('4')
+    tap('Розрахункова площа, м²'); opened('Розрахункова площа, м²')
+    outside(); closed('тап повз поле')
+    into_view('Опис обʼєкта', 0.95)
+    tap('Опис обʼєкта'); opened('Опис обʼєкта', 'опис унизу форми'); text('Test'); opened('Опис обʼєкта', 'опис після набору')
+    back(); closed('«Назад» з опису')
+
+
+def rent():
+    start(['БЦ Рубін', 'Офіс 102', 'Здати в оренду'], 'Орендар')
+    tap('Орендар'); opened('Орендар'); text('Pro')
+    into_view('Орендна ставка', 0.95)
+    tap('Орендна ставка'); opened('Орендна ставка'); text('88')
+    into_view('Ставка експлуатаційних', 0.95)
+    tap('Ставка експлуатаційних'); opened('Ставка експлуатаційних')
+    outside(); closed('тап повз поле')
+    into_view('Орендар')
+    tap('Орендар'); opened('Орендар', 'орендар удруге')
+    enter(); closed('клавіша вводу')
+
+
+def search():
+    start(['БЦ Рубін'], 'Пошук обʼєкта...')
+    tap('Пошук обʼєкта...'); opened('Пошук обʼєкта...'); text('102')
+    opened('Пошук обʼєкта...', 'пошук після набору')
+    outside(); closed('тап повз поле')
+
+
+{'edit': edit, 'rent': rent, 'search': search}[SCENARIO]()
+T.pump()
+moved = {k: v for k, v in T.worst.items() if abs(v) > 1}
+report('жодного стрибка екрана за весь сценарій', [f'{k}: до {v}px' for k, v in moved.items()])
+print(f'{SCENARIO}: {"ПРОБЛЕМ " + str(len(bad)) if bad else "усе гаразд"}')
+sys.exit(1 if bad else 0)
