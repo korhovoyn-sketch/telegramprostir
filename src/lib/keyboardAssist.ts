@@ -63,8 +63,11 @@ export function installKeyboardAssist(): () => void {
   }
 
   function onKeyDown(e: KeyboardEvent) {
-    // `isComposing`: Enter підтверджує варіант у клавіатурі з підбором (японська, китайська), а не «готово».
-    if (e.key !== 'Enter' || e.defaultPrevented || e.isComposing) return
+    if (e.key !== 'Enter' || e.defaultPrevented) return
+    // `isComposing`: у клавіатурі з підбором (японська, китайська) Enter підтверджує варіант, а не «готово». Крім
+    // Android: там підтвердження до сторінки не доходить, зате «✓» на недописаному слові приходить саме з цією
+    // позначкою — і клавіатура лишалась стояти (tests/android, Android 14).
+    if (e.isComposing && !/Android/.test(navigator.userAgent)) return
     // На компʼютері закривати нема чого, а втрата фокуса збила б того, хто ходить полями з клавіатури.
     if (document.documentElement.dataset.tgClient !== 'mobile') return
     if (e.target instanceof HTMLInputElement && raisesKeyboard(e.target)) closeKeyboard(e.target)

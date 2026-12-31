@@ -290,6 +290,23 @@ for (const dev of DEVICES) {
   })
 }
 
+/** Антивакуум: обхід вище зелений лише тоді, коли зонд справді бачить малий контрол НИЖЧЕ згину — там він був сліпий. */
+test('зонд зони дотику бачить малий контрол нижче згину', async ({ browser }: { browser: Browser }) => {
+  const ctx = await browser.newContext(deviceContext(DEVICES[0]))
+  const page = await ctx.newPage()
+  try {
+    await ownerFixtures(page, DEVICES[0].platform)
+    await atDbObjects(page)
+    await page.getByLabel('Додати обʼєкт').click()
+    await expect(page.locator('.util-tag').first()).toBeAttached()
+    await page.addStyleTag({ content: '.util-tag::after{content:none!important}' })
+    const small = (await smallTargetsWhole(page, 44)).filter((t) => t.key === 'util-tag')
+    expect(small.length, 'чипи без розширеної зони мали впасти всі').toBe(await page.locator('.util-tag').count())
+  } finally {
+    await ctx.close()
+  }
+})
+
 /**
  * Масове створення — РЕЖИМ форми, якого обхід не відкриває: рядки зʼявляються
  * лише після «+» у «Кількість». Саме там поле площі обрізало «1250.75» до

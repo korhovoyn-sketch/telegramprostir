@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { OWNER_SCREENS, ownerFixtures } from './helpers/screens'
+import { ANDROID, DEVICES, IOS, deviceContext } from './helpers/devices'
 
 /**
  * Поле вводу в iOS-клієнті Telegram (знімок власника, 12/2026) — `lib/keyboardAssist.ts`:
@@ -66,6 +67,25 @@ test('«Готово» на літерній клавіатурі закрива
   await expect.poll(() => activeLabel(page)).toBe('BODY')
   await expect(field).toHaveValue('вул. Садова')
 })
+
+/**
+ * Недописане слово. На iOS Enter із `isComposing` підтверджує варіант у японській чи китайській клавіатурі — фокус
+ * лишається. На Android те саме натискання — це «✓» на клавіатурі, і людина чекає, що вона сховається.
+ */
+for (const [name, platform, ua, stays] of [['iOS', 'ios', IOS, true], ['Android', 'android', ANDROID, false]] as const) {
+  test(`${name}: «готово» на недописаному слові ${stays ? 'лишає' : 'закриває'} клавіатуру`, async ({ browser }) => {
+    const ctx = await browser.newContext({ ...deviceContext(DEVICES.find((d) => d.platform === platform)!), userAgent: ua })
+    const page = await ctx.newPage()
+    try {
+      await atNewObject(page, platform)
+      const field = page.getByLabel('Адреса')
+      await field.click()
+      await field.evaluate((el) => el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true, cancelable: true })))
+      await page.waitForTimeout(150)
+      expect(await field.evaluate((el) => el === document.activeElement)).toBe(stays)
+    } finally { await ctx.close() }
+  })
+}
 
 test('на компʼютері Enter фокуса не забирає — екранної клавіатури там немає', async ({ page }) => {
   await atNewObject(page, 'tdesktop')

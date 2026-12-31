@@ -8,8 +8,6 @@
  *                                                 відповідає за 300 мс замість 20 і ховає дефекти порядку подій
  *   ?kbopts=busy                                  сторінка зайнята 0.7 с одразу після звіту про клавіатуру — як на
  *                                                 повільному телефоні: Telegram встигає прокрутити вебвʼю сам
- *   ?kbopts=transform                             кандидат на перевірку: шар оболонки з transform (чи швидше WebKit
- *                                                 домальовує екран, коли клавіатура йде)
  *
  * Пише: `ev` — стрічка подій (фокус, вікно, visualViewport, звіт Telegram, наші змінні) і знімок стану кадру.
  */
@@ -30,6 +28,7 @@
   var label = function (e) { return e && e.getAttribute ? (e.getAttribute('aria-label') || e.tagName) : '' }
   addEventListener('focusin', function (e) { push('focusin', label(e.target)) }, true)
   addEventListener('focusout', function (e) { push('focusout', label(e.target)) }, true)
+  addEventListener('keydown', function (e) { if (e.key === 'Enter') push('Enter', e.isComposing ? 'слово ще складається' : '') }, true)
   addEventListener('error', function (e) { push('JSERROR', (e.message || '') + ' @' + (e.filename || '') + ':' + e.lineno) }, true)
   addEventListener('unhandledrejection', function (e) { push('JSREJECT', String(e.reason)) })
   addEventListener('resize', function () { push('win.resize', innerHeight) }, true)
@@ -68,16 +67,11 @@
         }
       })
     }, 100)
-    var OPT = {
-      lite: '*,*::before,*::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important}',
-      transform: '#app-root#app-root{transform:translateZ(0)!important}',
-    }
-    opts.forEach(function (o) {
-      if (!OPT[o]) return
+    if (opts.indexOf('lite') >= 0) {
       var s = document.createElement('style')
-      s.textContent = OPT[o]
+      s.textContent = '*,*::before,*::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important}'
       document.head.appendChild(s)
-    })
+    }
     setTimeout(walk, 300)
   })
 

@@ -57,10 +57,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { runner: macos-26, xcode: '26.5', os: '26.5', device: 'iPhone 17e', web: out-head, tests: 'testCycle testCycle:transform testCycle#2 testCycle:transform#2 testEdit:busy testRent' }
+          - { runner: macos-26, xcode: '26.5', os: '26.5', device: 'iPhone 17e', web: out-head, tests: 'testSwitch:lite testRent testEdit testEnter testSearch testCycle testEdit:busy' }
           - { runner: macos-26, xcode: '26.5', os: '26.5', device: 'iPhone 17 Pro Max', web: out-head, tests: 'testRent testEdit testSearch testEdit:busy' }
-          - { runner: macos-15, xcode: '16.4', os: '18.6', device: 'iPhone SE (3rd generation)', web: out-head, tests: 'testSwitch:lite testRent testEdit testEnter testSearch testEdit:busy' }
-          - { runner: xcode-27, xcode: '27.2', os: '27.2', device: 'iPhone 17e', web: out-head, tests: 'testCycle testCycle:transform testCycle#2 testCycle:transform#2 testEdit:busy testRent' }
+          - { runner: macos-15, xcode: '16.4', os: '18.6', device: 'iPhone SE (3rd generation)', web: out-head, tests: 'testSwitch:lite testRent testEdit testEnter testSearch testCycle testEdit:busy' }
+          - { runner: xcode-27, xcode: '27.2', os: '27.2', device: 'iPhone 17e', web: out-head, tests: 'testSwitch:lite testRent testEdit testEnter testSearch testCycle testEdit:busy' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

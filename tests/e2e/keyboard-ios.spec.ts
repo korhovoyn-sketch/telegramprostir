@@ -119,6 +119,23 @@ test('Telegram таки прокрутив вебвʼю посеред пока�
   expect(s.field!.top).toBeGreaterThanOrEqual(s.header)
 })
 
+test('друге поле посеред показу першого: екран їде до нового, а не доїжджає до старого', async ({ page }) => {
+  const kb = await at(page, 'property-form-new')
+  await (await lowField(page, 'Розрахункова площа, м²')).click()
+  await kb.rise(KB_IOS26.numeric)
+  await page.waitForTimeout(60)
+  const next = page.getByLabel('Орендодавець')
+  expect((await next.boundingBox())!.y, 'друге поле не видно вже тепер — тест порожній').toBeGreaterThan(60)
+  // Відстань між полями більша за видиму частину: доїхавши до першого, екран сховав би друге під шапку.
+  await page.evaluate(() => { document.querySelectorAll('.over').forEach((e) => { (e as HTMLElement).style.paddingTop = '300px' }) })
+  await next.evaluate((el: HTMLElement) => el.focus({ preventScroll: true }))
+  await page.waitForTimeout(400)
+  const s = await keyboardState(page)
+  expect(s.label).toBe('Орендодавець')
+  expect(s.field!.top, 'поле, у якому стоїть курсор, під шапкою').toBeGreaterThanOrEqual(s.header)
+  expect(s.field!.bottom).toBeLessThan(s.visible)
+})
+
 test('літерна ↔ цифрова клавіатура: відступ іде слідом, поле лишається видимим', async ({ page }) => {
   const kb = await at(page, 'property-form-new')
   await page.getByLabel('Адреса').click()

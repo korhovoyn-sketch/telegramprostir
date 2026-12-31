@@ -177,6 +177,8 @@ export function installViewport(tg: TelegramViewport): () => void {
   function reveal(typing = false) {
     const el = document.activeElement
     if (!view.open || !raisesKeyboard(el)) return
+    // Попередній показ міг ще їхати — до поля, в якому людини вже немає.
+    stopGlide()
     const boxes = scrollersOf(el)
     const page = boxes.pop()
     if (!page) return
@@ -200,7 +202,8 @@ export function installViewport(tg: TelegramViewport): () => void {
     const above = () => target.getBoundingClientRect().top - page.getBoundingClientRect().top - headroom
     if (below() < 1 && (typing || above() > -1)) return
     // Вище за все видиме (опис на малому екрані) — показуємо верх: там каретка.
-    glide(page, below() >= 1 && above() >= below() ? below : above)
+    const left = below() >= 1 && above() >= below() ? below : above
+    glide(page, () => (el.isConnected ? left() : 0))
   }
 
   function gone() { leaving = false; root.classList.remove('kb-glide') }

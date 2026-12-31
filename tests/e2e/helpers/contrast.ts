@@ -154,7 +154,6 @@ export const smallTargets = (page: Page, min: number) => page.evaluate<SmallTarg
   // описаний для таббару, просто фолбек лишався на `innerHeight`.
   const root = document.querySelector('#app-root') as HTMLElement | null
   const shell = root ? root.getBoundingClientRect().bottom : window.innerHeight
-  const fold = bar ? bar.getBoundingClientRect().top : Math.min(shell, window.innerHeight)
   // `select` тут з тієї ж причини, що й решта: це КОНТРОЛ, у який цілять
   // пальцем. Доданий, коли в застосунку зʼявився перший (зіставлення колонок
   // імпорту) — саме тоді, коли розширення селектора ще не може створити боргу,
@@ -165,6 +164,9 @@ export const smallTargets = (page: Page, min: number) => page.evaluate<SmallTarg
   // Те саме для повноекранного діалогу (`aria-modal`: перегляд документа, коучмарк) —
   // він накриває сторінку, тож її кнопки під ним теж давали «1×1».
   const sheet = document.querySelector('.modal:not(.closing)') ?? document.querySelector('[aria-modal="true"]')
+  // Шит лежить ПОВЕРХ таббару: з його верхом замість низу екрана нижні рядки шита не міряв ніхто.
+  const fold = bar && !sheet ? bar.getBoundingClientRect().top : Math.min(sheet ? window.innerHeight : shell, window.innerHeight)
+  const hdr = document.querySelector('.hdr')?.getBoundingClientRect()
   document.querySelectorAll('button,[role="button"],a,select,input[type="checkbox"],.sheet-row,.notif-tab,.seg-b,.view-seg-b,.fr-seg-b,.tab,.obj-more,.hdr-back').forEach((el) => {
     const e = el as HTMLElement
     if (sheet && !sheet.contains(e)) return
@@ -214,9 +216,11 @@ export const smallTargets = (page: Page, min: number) => page.evaluate<SmallTarg
       return fr.width > 0 && r.left < fr.right && r.right > fr.left && r.top < fr.bottom && r.bottom > fr.top
     })
     if (covered) return
-    // Вміст заїжджає ПІД шапку (вона без фону): контрол, що стоїть там, — «прокручено вище», а не малий.
-    const hr = document.querySelector('.hdr')?.getBoundingClientRect()
-    if (hr && !e.closest('.hdr') && r.top < hr.bottom && r.bottom > hr.top) return
+    // Зона буває більша за бокс (`::after`), і край її накриває таббар чи шапка (вона без фону, вміст заїжджає під
+    // неї). Це «ще не доскролено»: міряємо лише те, чия зона вся на видимому місці. На CI так «39px» дістала ціна
+    // в картці, що стала впритул до таббару.
+    const top = hdr && !sheet && !e.closest('.hdr') ? hdr.bottom : 0
+    if (cy - m / 2 < top || cy + m / 2 > fold) return
     // Влучанням вважається САМ контрол або його нащадок. `h.contains(e)` тут був
     // помилкою: тап в обгородку (`.seg`, рядок картки) її задовольняв, тож зонд
     // «бачив» 44px там, де насправді був бокс 34px — і гард на 44 проходив навіть
