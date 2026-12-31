@@ -402,6 +402,11 @@ body{
 .hdr{transition:transform var(--dur-lg) var(--ease-out),opacity var(--dur-md) var(--ease-out)}
 .hdr[data-off]:not(:has(.hdr-pill)){transform:translateY(-100%);opacity:0;transition-timing-function:var(--ease-soft)}
 .hdr[data-off]:not(:has(.hdr-pill)) > *{pointer-events:none}
+/* Затемнення — лише коли шапка видна НАД прокрученим вмістом (рішення власника 12/2026): угорі сторінки, як і
+   раніше, самі кнопки. Край розчиняється нижче шапки — лінія там знову читалась би як фон. */
+.hdr::before{content:"";position:absolute;inset:0 0 calc(-1 * var(--g6));z-index:var(--z-under);opacity:0;transition:opacity var(--dur-md) var(--ease-soft);
+  background:linear-gradient(to bottom,rgba(6,5,14,.86),rgba(6,5,14,.74) 45%,rgba(6,5,14,.34) 76%,transparent)}
+.hdr[data-under]:not([data-off])::before,.hdr[data-under]:has(.hdr-pill)::before{opacity:1}
 .hdr-back{display:flex;align-items:center;gap:var(--g1);padding:7px var(--g3) 7px var(--g2-5);color:var(--t1);font-size:var(--fs-note);font-weight:500;background:none;border:none;cursor:pointer;transition:transform var(--dur-xs),filter var(--dur-sm),opacity .15s}
 .hdr-back:active{transform:scale(.92)}
 /* Header title — Subhead Semibold (Apple navigation bar title tier) */
