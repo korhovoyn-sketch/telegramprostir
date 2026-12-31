@@ -132,6 +132,8 @@ async function tapTargets(page: Page, label: string, min = 32) {
       if (s.display === 'none' || s.visibility === 'hidden' || (el as HTMLButtonElement).disabled) return
       const r = el.getBoundingClientRect()
       if (r.width === 0 || r.height === 0) return
+      // Перемикач: видно 28px, а зона дотику — 44 через `::after`. ФАКТИЧНУ зону міряють `contrast` і `devices`.
+      if (el.classList.contains('seg-b') && getComputedStyle(el, '::after').position === 'absolute') return
       if (r.height < min || r.width < min) {
         out.push({ cls: el.className?.toString().slice(0, 36) ?? '', text: (el.textContent ?? '').trim().slice(0, 24), w: Math.round(r.width), h: Math.round(r.height) })
       }
@@ -166,7 +168,7 @@ async function openObjects(page: Page) {
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText(/Рубін Плаза/).first().click()
-  await expect(page.getByText('Всі (5)')).toBeVisible()
+  await expect(page.getByText('Всі 5')).toBeVisible()
   await page.waitForTimeout(600)
 }
 
@@ -268,7 +270,7 @@ test('QA: empty database state', async ({ page }, ti) => {
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText(/Рубін Плаза/).first().click()
-  await expect(page.getByText('Всі (0)')).toBeVisible()
+  await expect(page.getByText('Всі 0')).toBeVisible()
   await page.waitForTimeout(400)
   await noHScroll(page, 'empty')
   await noEscapingBoxes(page, 'empty')

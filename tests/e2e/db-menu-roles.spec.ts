@@ -87,7 +87,7 @@ async function openDbFromList(page: Page) {
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText(/Всі \(/)).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText(/Всі \d/)).toBeVisible({ timeout: 15_000 })
 }
 
 /** Назви рядків меню бази у порядку появи. */
@@ -136,7 +136,7 @@ test('редактор команди не бачить власницьких �
   // із бейджем «Команда» і веде в повноцінний db-objects.
   await expect(page.getByText('Команда').first()).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText(/Всі \(/)).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText(/Всі \d/)).toBeVisible({ timeout: 15_000 })
 
   const rows = await menuRows(page)
   expect(rows, 'шаринг — лише власнику').not.toContain('Аналітика і поширення')

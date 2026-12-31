@@ -36,12 +36,12 @@ test('звʼязок повернувся — відкритий список о
     })
   })
   await openDb(page)
-  await expect(page.getByText('Всі (2)')).toBeVisible()
+  await expect(page.getByText('Всі 2')).toBeVisible()
   await context.setOffline(true)
   await expect(page.locator('.offline-banner')).toBeVisible({ timeout: 5000 })
   // Поки звʼязку не було, на сервері зʼявився обʼєкт (додав інший пристрій).
   server.rows = [OCCUPIED, FREE, NEW]
   await context.setOffline(false)
-  await expect(page.getByText('Всі (3)')).toBeVisible({ timeout: 10_000 })
+  await expect(page.getByText('Всі 3')).toBeVisible({ timeout: 10_000 })
   await expect(page.locator('.obj-t', { hasText: 'Офіс 103' })).toBeVisible()
 })

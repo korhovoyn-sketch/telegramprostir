@@ -212,7 +212,7 @@ test('editor: member db shows «Команда» badge and full edit surface', a
   await expect(row.getByText('Команда')).toBeVisible()
 
   await row.click()
-  await expect(page.getByText('Всі (1)')).toBeVisible()
+  await expect(page.getByText('Всі 1')).toBeVisible()
 
   // Edit-поверхня редактора: FAB додавання і меню бази є…
   await expect(page.getByRole('button', { name: "Додати обʼєкт" })).toBeVisible()
@@ -268,7 +268,7 @@ test('realtor-редактор: бачить member-базу на своєму �
 
   // Клік веде в ПОВНИЙ db-objects (CRUD), не в read-only realtor-database.
   await row.click()
-  await expect(page.getByText('Всі (1)')).toBeVisible()
+  await expect(page.getByText('Всі 1')).toBeVisible()
   await expect(page.getByRole('button', { name: "Додати обʼєкт" })).toBeVisible()
   await page.getByRole('button', { name: 'Меню бази' }).click()
   await expect(page.getByText('Календар платежів')).toBeVisible()
@@ -317,7 +317,7 @@ test('deep link: claim_team_invite success lands on the team db', async ({ page 
   await expect(page.getByText('Ви в команді! 🎉')).toBeVisible({ timeout: 20_000 })
   // Лендинг: db-objects бази команди (назва — у хедері екрана)
   await expect(page.locator('.hdr-t', { hasText: 'БЦ Чужий' })).toBeVisible()
-  await expect(page.getByText('Всі (1)')).toBeVisible()
+  await expect(page.getByText('Всі 1')).toBeVisible()
   expect(claimedToken).toBe('feedfacecafe00112233')
 })
 
@@ -409,7 +409,7 @@ test('deep link: повторний claim тим самим користувач
     route.request().method() === 'GET' ? json(route, [PROP]) : route.fallback())
 
   await page.goto('/')
-  await expect(page.getByText('Всі (1)')).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByText('Всі 1')).toBeVisible({ timeout: 20_000 })
   await expect(page.getByText('Помилка доступу')).toHaveCount(0)
   // Диспетчер має відпрацювати РІВНО раз за сесію (гард `handled`), інакше
   // повторний клейм полетів би на кожен ре-рендер.

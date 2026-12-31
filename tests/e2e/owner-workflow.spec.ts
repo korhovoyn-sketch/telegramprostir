@@ -97,7 +97,7 @@ test('owner: objects — sort, search, select & reorder modes', async ({ page })
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText('Всі (3)')).toBeVisible()
+  await expect(page.getByText('Всі 3')).toBeVisible()
 
   // Sort by rent: fixed 2500 (Офіс 102) must come before 100×18=1800 (Офіс 101)
   await page.getByText('За орендою').click()
@@ -120,7 +120,7 @@ test('owner: objects — sort, search, select & reorder modes', async ({ page })
   await expect(page.getByText('Зняти все')).toBeVisible()
   await page.getByText('Зняти все').click()
   await page.getByRole('button', { name: 'Скасувати' }).click()  // exit select mode (header)
-  await expect(page.getByText('Всі (3)')).toBeVisible()
+  await expect(page.getByText('Всі 3')).toBeVisible()
 
   // Reorder mode via the action sheet
   await page.getByLabel('Меню бази').click()
@@ -134,7 +134,7 @@ test('owner: property detail and form validation logic', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText('Всі (3)')).toBeVisible()
+  await expect(page.getByText('Всі 3')).toBeVisible()
 
   // Property detail opens from a card (card view shows the object name)
   await page.locator('.obj-card', { hasText: 'Офіс 101' }).click()
@@ -142,7 +142,7 @@ test('owner: property detail and form validation logic', async ({ page }) => {
 
   // Back to objects, then new-property form validation
   await page.getByText('Назад', { exact: true }).first().click()
-  await expect(page.getByText('Всі (3)')).toBeVisible()
+  await expect(page.getByText('Всі 3')).toBeVisible()
   await page.getByLabel("Додати обʼєкт").click()
   await expect(page.getByText("Новий обʼєкт")).toBeVisible()
 
@@ -169,16 +169,16 @@ test('owner: empty status tab shows a status message, not a search dead-end', as
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText('Всі (3)')).toBeVisible()
+  await expect(page.getByText('Всі 3')).toBeVisible()
 
   // The fixture has 0 for-sale objects — the "Продаж" tab is empty.
-  await page.getByText(/Продаж \(0\)/).click()
+  await page.getByText(/Продаж 0/).click()
   // Status-specific empty state + a way back to all — NOT the search "Нічого
   // не знайдено" with an empty query and a useless "Очистити пошук".
   await expect(page.getByText('Немає обʼєктів на продаж')).toBeVisible()
   await expect(page.getByText(/Нічого не знайдено/)).toHaveCount(0)
   await page.getByRole('button', { name: 'Показати всі' }).click()
-  await expect(page.getByText('Всі (3)')).toBeVisible()
+  await expect(page.getByText('Всі 3')).toBeVisible()
 })
 
 test('owner: calendar, guests, notifications, profile screens open cleanly', async ({ page }) => {
@@ -186,7 +186,7 @@ test('owner: calendar, guests, notifications, profile screens open cleanly', asy
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText('Всі (3)')).toBeVisible()
+  await expect(page.getByText('Всі 3')).toBeVisible()
 
   // Payment calendar
   await page.getByLabel('Меню бази').click()
@@ -236,7 +236,7 @@ test('owner: bulk create sends one INSERT with auto-numbered names', async ({ pa
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText('Всі (3)')).toBeVisible()
+  await expect(page.getByText('Всі 3')).toBeVisible()
   await page.getByLabel("Додати обʼєкт").click()
   await expect(page.getByText("Новий обʼєкт")).toBeVisible()
 

@@ -19,11 +19,19 @@ import { tr } from '@/lib/i18n'
  * бо доїхала відповідь на запит, ВИПУЩЕНИЙ РАНІШЕ, де `is_read` ще false.
  *
  * Всередині екрана цей клас уже лікували порядком `load().then(markAllAsRead)` —
- * але порядок захищає лише від власного запиту, не від чужого. Тому квиток
- * живе на рівні модуля (переживає перемонтування) і його ЗБІЛЬШУЄ кожна
- * локальна мутація: запит, випущений до неї, права комітити вже не має.
+ * але порядок захищає лише від власного запиту, не від чужого. Тому лічильники
+ * живуть на рівні модуля (переживають перемонтування), і відповідь комітиться, лише
+ * якщо її запит випущено ПІСЛЯ останньої локальної мутації і він новіший за вже показаний.
+ *
+ * Саме «новіший за ПОКАЗАНИЙ», а не «останній випущений». З другим правилом список
+ * губився зовсім: поки летів запит екрана, стартував ще один (відпав realtime-канал,
+ * повернення з фону) — перша відповідь викидалась як застаріла, `markAllAsRead`
+ * анулював другу, і екран казав «Немає сповіщень», хоч вони є.
  */
-let loadTicket = 0
+let issued = 0
+let shown = 0
+let mutatedAt = 0
+const invalidateInFlight = () => { mutatedAt = issued }
 
 export function useNotifications() {
   const [loading, setLoading] = useState(false)
@@ -36,7 +44,7 @@ export function useNotifications() {
   // затирала тост «Скасувати» сусідньої дії. Стан помилки ставиться й так.
   const loadNotifications = useCallback(async (opts?: { silent?: boolean }) => {
     if (!userId) return
-    const ticket = ++loadTicket
+    const ticket = ++issued
     setLoading(true)
     setError(null)
     try {
@@ -50,14 +58,15 @@ export function useNotifications() {
       if (error) throw error
       // Застарілий у дорозі — мовчки викидаємо. Тост тут був би шкідливий: з
       // погляду користувача нічого не сталось.
-      if (ticket !== loadTicket) return
+      if (ticket <= mutatedAt || ticket < shown) return
+      shown = ticket
       setNotifications((data || []) as Notification[])
     } catch (e) {
       // Тост живе кілька секунд, а порожній список лишається на екрані — і
       // читається як ВПЕВНЕНА відповідь «сповіщень немає». Тому збій мусить
       // мати СТАН, а не лише повідомлення: той самий клас уже виправляли для
       // списку доступів і аналітики шарингу.
-      // БЕЗ тікет-гарда, і це свідомо: `loadTicket` модульний, тож глобальний
+      // БЕЗ тікет-гарда, і це свідомо: лічильники модульні, тож глобальний
       // лічильник бейджа з page.tsx зсуває його між випуском запиту екрана і
       // його провалом — і помилка тихо не виставлялась. Застарілу помилку
       // виправляє наступний успіх: кожне завантаження стартує з setError(null).
@@ -75,7 +84,7 @@ export function useNotifications() {
       // rls-ok: сповіщення — похідні дані; наступний loadNotifications перечитає правду з сервера, а зайва секунда «прочитано» нікому не шкодить
       const { error } = await supabase.from('notifications').update({ is_read: true }).eq('id', id)
       if (error) throw error
-      loadTicket++
+      invalidateInFlight()
       const fresh = useAppStore.getState().notifications
       setNotifications(fresh.map((n) => (n.id === id ? { ...n, is_read: true } : n)))
     } catch (e) {
@@ -94,7 +103,7 @@ export function useNotifications() {
         .eq('user_id', userId)
         .eq('is_read', false)
       if (error) throw error
-      loadTicket++
+      invalidateInFlight()
       markAllRead()
     } catch (e) {
       showToast({ type: 'error', title: tr('Помилка'), subtitle: humanizeDbError(e) })
@@ -105,7 +114,7 @@ export function useNotifications() {
     const snapshot = useAppStore.getState().notifications
     // Оптимістичне видалення теж анулює запити в дорозі — інакше відповідь,
     // випущена до тапу, поверне видалений рядок на екран.
-    loadTicket++
+    invalidateInFlight()
     setNotifications(snapshot.filter((n) => n.id !== id))
     try {
       // ПОПЕРЕДНЯ причина тут була ХИБНА: писалось, що рядок «відновиться
@@ -142,7 +151,7 @@ export function useNotifications() {
     const snapshot = useAppStore.getState().notifications
     if (snapshot.length === 0) return
     const ids = snapshot.map((n) => n.id)
-    loadTicket++
+    invalidateInFlight()
     setNotifications([])
     try {
       const { data, error } = await supabase

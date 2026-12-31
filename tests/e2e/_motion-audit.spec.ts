@@ -206,9 +206,9 @@ test('профілі руху ключових жестів', async ({ page }) =
   await go('db-objects')
   await installSampler(page)
   await page.waitForTimeout(400)
-  p = prof('.view-seg-b.on', 500)
+  p = prof('.seg-b.ic.on', 500)
   await page.getByLabel('Компактно').click()
-  out.push(analyse('сегмент вигляду (.view-seg-b.on)', await p))
+  out.push(analyse('сегмент вигляду (.seg-b.ic.on)', await p))
 
   console.log('\n═══ профілі руху ═══\n' + out.join('\n'))
   expect(out.length).toBeGreaterThan(4)

@@ -162,7 +162,7 @@ test('states · власне підтвердження, коли Telegram не 
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText('Всі (1)')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Всі 1')).toBeVisible({ timeout: 15_000 })
   await page.getByLabel('Меню бази').click()
   await expect(page.locator('.modal')).toBeVisible()
   await page.waitForTimeout(420)

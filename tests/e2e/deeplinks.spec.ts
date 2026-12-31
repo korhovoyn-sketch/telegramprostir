@@ -134,7 +134,7 @@ test('db share deep link: owner tapping their own link opens the db directly (no
 
   await page.goto('/')
   // Без тосту підписки — одразу власні обʼєкти бази
-  await expect(page.getByText('Всі (1)')).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByText('Всі 1')).toBeVisible({ timeout: 20_000 })
   await expect(page.getByText('Офіс 1').first()).toBeVisible()
 })
 

@@ -16,7 +16,8 @@ import Header from '@/components/ui/Header'
 import SearchBar from '@/components/ui/SearchBar'
 import SkeletonLoader from '@/components/ui/SkeletonLoader'
 import { IconShare, IconMessage, IconLock, IconSearch } from '@/components/Icons'
-import { sharePublicUrl , hapticSelection } from '@/lib/telegram'
+import Segmented from '@/components/ui/Segmented'
+import { sharePublicUrl } from '@/lib/telegram'
 import { calcRentUtils, computedRentUnit, DB_TYPE_LABELS, getInitials, humanizeDbError, matchesQuery } from '@/lib/utils'
 import type { Database, Property, PropertyStatus } from '@/types'
 
@@ -173,18 +174,18 @@ export default function RealtorDatabaseScreen() {
         </div>
 
         {/* Tabs */}
-        <div className="seg">
-          {([
-            { id: 'all',      label: tr('Всі ({0})', counts.all) },
-            { id: 'free',     label: tr('Вільно ({0})', counts.free) },
-            { id: 'occupied', label: tr('Зайнято ({0})', counts.occupied) },
-            { id: 'for_sale', label: tr('Продаж ({0})', counts.for_sale) },
-          ] as { id: 'all' | 'free' | 'occupied' | 'for_sale'; label: string }[]).filter(t => t.id === 'all' || counts[t.id as keyof typeof counts] > 0).map((t) => (
-            <button type="button" key={t.id} aria-pressed={tab === t.id} className={`seg-b ${tab === t.id ? 'on' : ''}`} onClick={() => { hapticSelection(); setTab(t.id) }}>
-              {t.label}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          bar
+          label={tr('Статус')}
+          value={tab}
+          onChange={setTab}
+          options={([
+            { value: 'all', label: tr('Всі'), count: counts.all },
+            { value: 'free', label: tr('Вільно'), count: counts.free },
+            { value: 'occupied', label: tr('Зайнято'), count: counts.occupied },
+            { value: 'for_sale', label: tr('Продаж'), count: counts.for_sale },
+          ] as const).filter((t) => t.value === 'all' || counts[t.value] > 0)}
+        />
 
         <SearchBar value={search} onChange={setSearch} placeholder={tr('Пошук обʼєкта...')} />
 

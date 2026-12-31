@@ -36,7 +36,7 @@ const CYR = /[а-яА-ЯіїєґІЇЄҐ]/
 const FIT_DEBT: Record<string, string[]> = {}
 
 const CONTROLS = [
-  '.seg-b', '.fr-seg-b', '.view-seg-b', '.chip', '.notif-tab',
+  '.seg-b', '.chip',
   '.sheet-row', '.acc-act', '.obj-act-btn', '.tmpl-l', '.fbar button',
 ].join(',')
 const CTAS = '.mbtn, .fbtn, .modal-btn, .btn-glass'

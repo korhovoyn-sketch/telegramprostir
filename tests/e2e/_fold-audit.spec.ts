@@ -53,7 +53,7 @@ async function open(page: Page, collapsed: string[] = []) {
   }, [KEY, JSON.stringify(collapsed)])
   await page.goto('/')
   await page.getByText('Міком Палац').first().click()
-  await page.getByText('Всі (11)').waitFor()
+  await page.getByText('Всі 11').waitFor()
   await page.locator('.fold-hd', { hasText: 'Порожній' }).waitFor()
   await page.waitForTimeout(800)
 }

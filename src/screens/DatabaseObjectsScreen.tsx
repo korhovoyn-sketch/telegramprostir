@@ -29,6 +29,7 @@ import { overridesLandlord, formatPrice, monthlyRent, calcRentUtils, basisArea, 
 import { supabase } from '@/lib/supabase'
 import type { Database, Property, PropertyStatus } from '@/types'
 import CoachMark from '@/components/ui/CoachMark'
+import Segmented from '@/components/ui/Segmented'
 import { useOnboarding } from '@/hooks/useOnboarding'
 import { useHideOnScrollDown } from '@/hooks/useHideOnScrollDown'
 import { tr } from '@/lib/i18n'
@@ -129,7 +130,6 @@ export default function DatabaseObjectsScreen() {
   const [statusCompact, setStatusCompact] = useState(() => lsGet('ps:occCompact') === '1')
 
   function toggleStatusCompact(next: boolean) {
-    hapticSelection()
     setStatusCompact(next)
     try { localStorage.setItem('ps:occCompact', next ? '1' : '0') } catch { /* private mode blocks storage */ }
   }
@@ -662,24 +662,18 @@ export default function DatabaseObjectsScreen() {
 
         {/* Segment tabs — hidden while reordering */}
         {!reorderMode && (
-          <div className="seg">
-            {([
-              { id: 'all', label: tr('Всі ({0})', counts.all) },
-              { id: 'free', label: tr('Вільно ({0})', counts.free) },
-              { id: 'occupied', label: tr('Зайнято ({0})', counts.occupied) },
-              { id: 'for_sale', label: tr('Продаж ({0})', counts.for_sale) },
-            ] as const).map((t) => (
-              <button
-                type="button"
-                key={t.id}
-                aria-pressed={tab === t.id}
-                className={`seg-b ${tab === t.id ? 'on' : ''}`}
-                onClick={() => { hapticSelection(); setTab(t.id) }}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
+          <Segmented
+            bar
+            label={tr('Статус')}
+            value={tab}
+            onChange={setTab}
+            options={[
+              { value: 'all', label: tr('Всі'), count: counts.all },
+              { value: 'free', label: tr('Вільно'), count: counts.free },
+              { value: 'occupied', label: tr('Зайнято'), count: counts.occupied },
+              { value: 'for_sale', label: tr('Продаж'), count: counts.for_sale },
+            ]}
+          />
         )}
 
         {/* Search — hidden while reordering */}
@@ -705,7 +699,7 @@ export default function DatabaseObjectsScreen() {
                     onClick={() => setSortBy(opt.id)}
                     style={{
                       flexShrink: 0,
-                      padding: 'var(--g1) var(--g2-5)', borderRadius: 8,
+                      padding: 'var(--g1) var(--g3)', borderRadius: 'var(--r-pill)',
                       background: sortBy === opt.id ? 'var(--info-bg)' : 'var(--glass-1)',
                       color:      sortBy === opt.id ? 'var(--info)' : 'var(--t3)',
                       border:     sortBy === opt.id ? '.5px solid rgba(122,179,255,.4)' : 'var(--bd)',
@@ -718,14 +712,15 @@ export default function DatabaseObjectsScreen() {
               </div>
             ) : <div style={{ flex: 1 }} />}
             {/* Icon-only view switch — compact, no labels */}
-            <div className="view-seg">
-              <button className={`view-seg-b ${!statusCompact ? 'on' : ''}`} aria-label={tr('Картки')} onClick={() => toggleStatusCompact(false)}>
-                <IconLayoutGrid size={16} />
-              </button>
-              <button className={`view-seg-b ${statusCompact ? 'on' : ''}`} aria-label={tr('Компактно')} onClick={() => toggleStatusCompact(true)}>
-                <IconLayers size={16} />
-              </button>
-            </div>
+            <Segmented
+              label={tr('Вигляд списку')}
+              value={statusCompact ? 'compact' : 'cards'}
+              onChange={(v) => toggleStatusCompact(v === 'compact')}
+              options={[
+                { value: 'cards', label: tr('Картки'), icon: <IconLayoutGrid size={16} />, iconOnly: true },
+                { value: 'compact', label: tr('Компактно'), icon: <IconLayers size={16} />, iconOnly: true },
+              ]}
+            />
           </div>
         )}
 

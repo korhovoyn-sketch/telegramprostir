@@ -91,7 +91,7 @@ async function openShareSheet(page: Page) {
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText('Всі (0)')).toBeVisible()
+  await expect(page.getByText('Всі 0')).toBeVisible()
   await page.getByLabel('Меню бази').click()
   await page.getByText('Аналітика і поширення').click()
   await expect(page.getByText('Аналітика бази')).toBeVisible()

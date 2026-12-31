@@ -88,7 +88,7 @@ async function openSheet(page: Page) {
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText('Всі (3)')).toBeVisible()
+  await expect(page.getByText('Всі 3')).toBeVisible()
   await page.getByLabel('Меню бази').click()
   await expect(page.locator('.modal')).toBeVisible()
   await page.waitForTimeout(420)
@@ -98,7 +98,7 @@ async function openRentScreen(page: Page) {
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText('Всі (3)')).toBeVisible()
+  await expect(page.getByText('Всі 3')).toBeVisible()
   // Клік по заголовку — центр короткої картки влучає в рядок дій
   await page.locator('.obj-card', { hasText: 'Офіс 102' }).locator('.obj-t').click()
   await page.getByRole('button', { name: 'Здати в оренду' }).first().click()
@@ -219,7 +219,7 @@ test('nested modal fills the viewport, not the parent sheet', async ({ page }) =
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText('Всі (3)')).toBeVisible()
+  await expect(page.getByText('Всі 3')).toBeVisible()
 
   // Потрібен шит, ВСЕРЕДИНІ якого відкривається підтвердження. Після фази 4
   // таким лишився шит поширення: «Відкликати» кличе confirmAction, не
@@ -271,7 +271,7 @@ test('payment schedule screen: day outside 1–28 shows the range error; valid d
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText('Всі (3)')).toBeVisible()
+  await expect(page.getByText('Всі 3')).toBeVisible()
   // «Платежі» переїхали з рядка картки в шит за кнопкою «⋯».
   await page.locator('.obj-card', { hasText: 'Офіс 101' }).locator('.obj-more').click()
   await page.waitForTimeout(420)

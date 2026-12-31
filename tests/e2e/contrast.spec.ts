@@ -54,9 +54,6 @@ const CONTRAST_DEBT: ReadonlySet<string> = new Set([
   'dash-sub',
   // Підпис плитки дашборда, 11px/600 — той самий світлий блок.
   'dash-l',
-  // Неактивний сегмент (мова/валюта в Профілі, база площі й статус у формі):
-  // приглушеність тут і є станом.
-  'fr-seg-b',
   // Тонований бейдж «Зайнято»/«Продаж» — foreground на тлі власної заливки.
   'bdg',
   // Оверлайн секції: 11px/600 uppercase, безкласовий <span> у `.over`.
@@ -153,10 +150,10 @@ const FROZEN: Record<string, number> = {
   // тож секція лежить нижче в градієнті, який світлішає донизу.
   'property-form-edit': 1,
   // Рядок «Чернетку відновлено» зсуває форму на ~70px униз, тобто в світлішу
-  // частину градієнта. Заміряно 4, усі з прийнятих класів: оверлайн «Площа»
-  // (`over>span`) і три сегменти статусу (`fr-seg-b`). Два ДАНІ, що впали тим
+  // частину градієнта. Лишається оверлайн «Площа» (`over>span`); три сегменти
+  // статусу вийшли з боргу разом із новим перемикачем. Два ДАНІ, що впали тим
   // самим зсувом («м²» і значення «Без папки»), підняті, а не заморожені.
-  'property-form-draft': 4,
+  'property-form-draft': 1,
   'create-db': 2,
   'sharing-analytics': 2,
   // Було 3, поки календар брав у «Немає розкладу» ВСІ обʼєкти (мок ігнорував
@@ -355,7 +352,7 @@ test('розширена зона дотику нікому не краде та
       await page.goto('/')
       await expect(page.getByText('БЦ Рубін').first()).toBeVisible({ timeout: 20_000 })
       await page.getByText('БЦ Рубін').first().click()
-      await expect(page.getByText('Всі (1)')).toBeVisible({ timeout: 15_000 })
+      await expect(page.getByText('Всі 1')).toBeVisible({ timeout: 15_000 })
     }],
     ['profile', async () => {
       await page.goto('/')
@@ -375,7 +372,7 @@ test('розширена зона дотику нікому не краде та
       const bad: string[] = []
       const bar = document.querySelector('.tabbar') as HTMLElement | null
       const fold = bar ? bar.getBoundingClientRect().top : window.innerHeight
-      const targets = [...document.querySelectorAll('.seg-b,.view-seg-b,.fr-seg-b,.notif-tab,.hdr-back')] as HTMLElement[]
+      const targets = [...document.querySelectorAll('.seg-b,.hdr-back')] as HTMLElement[]
       for (const t of targets) {
         const r = t.getBoundingClientRect()
         if (r.width < 4 || r.top < 0 || r.bottom > fold) continue
@@ -403,7 +400,7 @@ test('дії останньої картки не ховаються під та
   await page.goto('/')
   await expect(page.getByText('БЦ Рубін').first()).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText('Всі (1)')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Всі 1')).toBeVisible({ timeout: 15_000 })
   // Саме в самому низу дії останньої картки зустрічаються з таббаром.
   await page.evaluate(() => {
     const b = document.querySelector('.body') as HTMLElement

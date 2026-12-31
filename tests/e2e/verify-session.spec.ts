@@ -96,11 +96,11 @@ test('drive-through: home → objects → compact → action sheet → form → 
 
   // ── 2. Open the database ────────────────────────────────────────────────────
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText('Всі (4)')).toBeVisible()
+  await expect(page.getByText('Всі 4')).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath('02-objects-cards.png') })
 
   // ── 3. Occupied tab → compact toggle → compact rows ────────────────────────
-  await page.getByText('Зайнято (2)').click()
+  await page.getByText('Зайнято 2').click()
   await expect(page.getByLabel('Компактно')).toBeVisible()
   await page.getByLabel('Компактно').click()
   await expect(page.getByText('ТОВ «Ромашка»')).toBeVisible()
@@ -110,19 +110,19 @@ test('drive-through: home → objects → compact → action sheet → form → 
   await page.screenshot({ path: testInfo.outputPath('03-compact-list.png') })
 
   // ── 3b. Вільно tab shares the compact preference; right column = СИРА ставка
-  await page.getByText('Вільно (1)').click()
+  await page.getByText('Вільно 1').click()
   await expect(page.getByLabel('Компактно')).toBeVisible()
   await expect(page.locator('.row-tot').first()).toContainText('15')
   await expect(page.locator('.row-tot-u').first()).toHaveText('/м²')
   await page.screenshot({ path: testInfo.outputPath('03b-compact-free.png') })
 
   // ── 3c. Продаж tab: права колонка = ціна продажу (без суфікса)
-  await page.getByText('Продаж (1)').click()
+  await page.getByText('Продаж 1').click()
   await expect(page.locator('.row-tot').first()).toContainText('120')
   await expect(page.locator('.row-tot-u')).toHaveCount(0)
 
   // ── 3d. Всі tab: компакт успадковується, статусні крапки, стат-панель схована
-  await page.getByText('Всі (4)').click()
+  await page.getByText('Всі 4').click()
   await expect(page.locator('.list .fdot')).toHaveCount(4)
   await expect(page.getByText('Зайнятість')).toHaveCount(0)
   await page.screenshot({ path: testInfo.outputPath('03d-compact-all.png') })
@@ -146,7 +146,7 @@ test('drive-through: home → objects → compact → action sheet → form → 
   await page.getByText('Скасувати').click()
 
   // ── 5. Property form: CTA is in-flow at the end of the fields ──────────────
-  await page.getByText('Всі (4)').click()
+  await page.getByText('Всі 4').click()
   await page.getByLabel("Додати обʼєкт").click()
   await expect(page.getByText("Новий обʼєкт")).toBeVisible()
   const cta = page.locator('button.mbtn')
@@ -164,8 +164,8 @@ test('drive-through: home → objects → compact → action sheet → form → 
   await page.getByRole('button', { name: 'Поділитися' }).click()
   await expect(page.getByText('Термін дії')).toBeVisible()
   await expect(page.getByText('безстрокове')).toBeVisible()
-  await expect(page.locator('.fr-seg-b', { hasText: '7 днів' })).toBeVisible()
-  await expect(page.locator('.fr-seg-b', { hasText: 'Без обмежень' })).toBeVisible()
+  await expect(page.locator('.seg-b', { hasText: '7 днів' })).toBeVisible()
+  await expect(page.locator('.seg-b', { hasText: 'Без обмежень' })).toBeVisible()
   await expect(page.getByText('Оновити посилання')).toBeVisible()
   await expect(page.getByText('Відкликати доступ')).toBeVisible()
   await expect(page.locator('.qr-wrap svg')).toBeVisible()

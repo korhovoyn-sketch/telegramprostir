@@ -76,7 +76,7 @@ test('редагування ОБʼЄКТА: зміни долітають у PA
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText('Всі (1)')).toBeVisible()
+  await expect(page.getByText('Всі 1')).toBeVisible()
 
   await objectAction(page, 'Редагувати')
   await expect(page.getByText('Редагування')).toBeVisible()
@@ -100,7 +100,7 @@ test('редагування ОБʼЄКТА: зміни долітають у PA
 
   // Збереження з картки списку повертає в СПИСОК, і він показує нову назву
   // (а не стару з SWR-кешу).
-  await expect(page.getByText('Всі (1)')).toBeVisible({ timeout: 10_000 })
+  await expect(page.getByText('Всі 1')).toBeVisible({ timeout: 10_000 })
   await expect(page.locator('.obj-card', { hasText: 'Офіс 101-А' })).toBeVisible({ timeout: 10_000 })
 })
 
@@ -112,7 +112,7 @@ test('редагування БАЗИ: зміни долітають у PATCH', 
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText('Всі (1)')).toBeVisible()
+  await expect(page.getByText('Всі 1')).toBeVisible()
 
   await page.getByLabel('Меню бази').click()
   await page.getByText('Редагувати базу').click()
@@ -149,7 +149,7 @@ test('редагування БАЗИ: очищена адреса доліта�
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText('Всі (1)')).toBeVisible()
+  await expect(page.getByText('Всі 1')).toBeVisible()
 
   await page.getByLabel('Меню бази').click()
   await page.getByText('Редагувати базу').click()
@@ -215,7 +215,7 @@ test('редагування ОБʼЄКТА: очищене поле доліт�
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText('Всі (1)')).toBeVisible()
+  await expect(page.getByText('Всі 1')).toBeVisible()
 
   await objectAction(page, 'Редагувати')
   await expect(page.getByText('Редагування')).toBeVisible()
@@ -278,7 +278,7 @@ test('редагування ПАРКІНГА: тип місця і зарядк
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText('Всі (1)')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Всі 1')).toBeVisible({ timeout: 15_000 })
 
   await objectAction(page, 'Редагувати')
   await expect(page.getByText('Редагування')).toBeVisible({ timeout: 15_000 })

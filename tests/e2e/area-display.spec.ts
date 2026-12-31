@@ -62,7 +62,7 @@ async function openList(page: Page) {
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText('Всі (4)')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Всі 4')).toBeVisible({ timeout: 15_000 })
 }
 
 /** Рядок метаданих обʼєкта за назвою — і в картках, і в компактному вигляді. */

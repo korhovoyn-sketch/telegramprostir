@@ -64,7 +64,7 @@ test('власник БАЧИТЬ клейнутого учасника у сп�
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText(/Всі \(/)).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText(/Всі \d/)).toBeVisible({ timeout: 15_000 })
   await page.getByLabel('Меню бази').click()
   await expect(page.locator('.modal')).toBeVisible()
   await page.waitForTimeout(420)
@@ -104,7 +104,7 @@ test('редактор робить РЕАЛЬНИЙ запис у чужу ба
   // Домашній екран рієлтора — дашборд; member-база веде в повноцінний db-objects.
   await expect(page.getByText('Команда').first()).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText(/Всі \(/)).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText(/Всі \d/)).toBeVisible({ timeout: 15_000 })
 
   // Здаємо обʼєкт в оренду — це справжня мутація, доступна редактору.
   await page.locator('.obj-t').first().click()

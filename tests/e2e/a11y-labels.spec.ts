@@ -105,7 +105,7 @@ test('усі поля, кнопки та зображення мають дос�
 
   await page.locator('.tabbar [aria-label="Бази"]').click()
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText('Всі (1)')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Всі 1')).toBeVisible({ timeout: 15_000 })
   await auditScreen(page, 'db-objects')
 
   await objectAction(page, 'Редагувати')
@@ -128,7 +128,7 @@ test('поля екранів оренди й папок названі', async 
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText('Всі (1)')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Всі 1')).toBeVisible({ timeout: 15_000 })
 
   // Модалка оренди
   await page.locator('.obj-card', { hasText: 'Офіс 101' }).locator('.obj-t').click()
@@ -147,7 +147,7 @@ test('поля екранів оренди й папок названі', async 
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText('Всі (1)')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Всі 1')).toBeVisible({ timeout: 15_000 })
   await page.getByLabel('Меню бази').click()
   await page.waitForTimeout(420)
   await page.getByText('Папки', { exact: true }).click()
@@ -173,7 +173,7 @@ test('поля повноекранних форм названі (розкла�
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText('Всі (1)')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Всі 1')).toBeVisible({ timeout: 15_000 })
   await page.getByLabel('Меню бази').click()
   await page.waitForTimeout(420)
   await page.getByText('Календар платежів', { exact: true }).click()
@@ -196,7 +196,7 @@ test('поля повноекранних форм названі (розкла�
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText('Всі (1)')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Всі 1')).toBeVisible({ timeout: 15_000 })
   await page.getByLabel('Меню бази').click()
   await page.waitForTimeout(420)
   await page.getByText('Календар платежів', { exact: true }).click()
@@ -212,7 +212,7 @@ test('поля повноекранних форм названі (розкла�
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText('Всі (1)')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Всі 1')).toBeVisible({ timeout: 15_000 })
   await page.getByLabel('Меню бази').click()
   await page.waitForTimeout(420)
   await page.getByText('Управління гостями', { exact: true }).click()

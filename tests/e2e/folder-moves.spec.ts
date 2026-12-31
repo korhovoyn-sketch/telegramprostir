@@ -84,7 +84,7 @@ async function openDb(page: Page) {
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText('Всі (3)')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Всі 3')).toBeVisible({ timeout: 15_000 })
 }
 
 async function select(page: Page, ...names: string[]) {
@@ -115,7 +115,7 @@ test('зняти з папки: після повернення картка О�
   await page.getByRole('button', { name: /У папку/ }).click()
   await page.locator('.sheet-row', { hasText: 'Без папки' }).click()
   await expect(page.getByText('1 обʼєкт без папки')).toBeVisible({ timeout: 10_000 })
-  await expect(page.getByText('Всі (3)')).toBeVisible()
+  await expect(page.getByText('Всі 3')).toBeVisible()
 
   expect(patches).toHaveLength(1)
   expect(patches[0].body.folder_id).toBeNull()
@@ -150,7 +150,7 @@ test('збій переміщення: пікер лишається з поми
   await expect(page.getByText('Не вдалося перемістити')).toBeVisible({ timeout: 10_000 })
   await expect(page.getByText('Оберіть папку або створіть нову')).toBeVisible()
   await page.getByRole('button', { name: 'Назад' }).first().click()
-  await expect(page.getByText('Всі (3)')).toBeVisible()
+  await expect(page.getByText('Всі 3')).toBeVisible()
   // Лічильник малюється раніше за секції папок — питаємо, доки список на місці.
   await expect.poll(() => sectionOf(page, 'Офіс 103')).toBe('Без папки')
   expect(await counts(page)).toEqual({ 'Перший поверх': 2, 'Другий поверх': 0, 'Без папки': 1 })
@@ -162,22 +162,22 @@ test('в іншу базу: картка ОДРАЗУ зникає зі спис
   // Кеш приймача: інакше при вході в нього нема що доповнювати.
   await page.getByRole('button', { name: 'Бази' }).first().click()
   await page.getByText('БЦ Сапфір').first().click()
-  await expect(page.getByText('Всі (0)')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Всі 0')).toBeVisible({ timeout: 15_000 })
   await page.getByRole('button', { name: 'Бази' }).first().click()
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText('Всі (3)')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Всі 3')).toBeVisible({ timeout: 15_000 })
 
   await select(page, 'Офіс 103')
   await page.getByRole('button', { name: /В базу/ }).click()
   await page.locator('.sheet-row', { hasText: 'БЦ Сапфір' }).click()
   await expect(page.getByText(/1 обʼєкт у базі «БЦ Сапфір»/)).toBeVisible({ timeout: 10_000 })
   expect(patches[0].body.db_id).toBe(DB2_ID)
-  await expect(page.getByText('Всі (2)')).toBeVisible({ timeout: 2000 })
+  await expect(page.getByText('Всі 2')).toBeVisible({ timeout: 2000 })
   await expect(page.locator('.obj-t', { hasText: 'Офіс 103' })).toHaveCount(0)
 
   await page.getByRole('button', { name: 'Бази' }).first().click()
   await page.getByText('БЦ Сапфір').first().click()
-  await expect(page.getByText('Всі (1)')).toBeVisible({ timeout: 2000 })
+  await expect(page.getByText('Всі 1')).toBeVisible({ timeout: 2000 })
   await expect(page.locator('.obj-t', { hasText: 'Офіс 103' })).toBeVisible()
 })
 
@@ -207,7 +207,7 @@ test('видалення папки з обʼєктами: після повер
   await ask.getByRole('button', { name: 'Видалити', exact: true }).click()
   await expect(page.locator('.fold-mng-row', { hasText: 'Перший поверх' })).toHaveCount(0, { timeout: 5000 })
   await page.getByRole('button', { name: 'Назад' }).first().click()
-  await expect(page.getByText('Всі (3)')).toBeVisible()
+  await expect(page.getByText('Всі 3')).toBeVisible()
   // Список обʼєктів ще не перезавантажився (5 с): на екрані КЕШ зі старим folder_id.
   await expect.poll(() => counts(page), { timeout: 3000 }).toEqual({ 'Другий поверх': 0, 'Без папки': 3 })
   expect(await sectionOf(page, 'Офіс 101')).toBe('Без папки')
@@ -227,7 +227,7 @@ test('англійською: зняти з папки — тост і секц�
   await page.goto('/')
   await expect(page.getByText('My databases')).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText('All (3)')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('All 3')).toBeVisible({ timeout: 15_000 })
   await page.getByLabel('Database menu').click()
   await page.getByText('Select units', { exact: true }).click()
   await page.locator('.obj-card', { hasText: 'Офіс 101' }).locator('.obj-t').click()

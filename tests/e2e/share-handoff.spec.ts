@@ -67,7 +67,7 @@ test('власник: ротація змінює токен, і QR показу
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText(/Всі \(/)).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText(/Всі \d/)).toBeVisible({ timeout: 15_000 })
   await page.getByLabel('Меню бази').click()
   await page.getByText('Аналітика і поширення').click()
   await expect(page.getByText('Аналітика бази')).toBeVisible({ timeout: 15_000 })
@@ -113,7 +113,7 @@ async function realtorOpensLink(page: Page, token: string, rpcAnswer: Record<str
 
 test('рієлтор: живий лінк дає підписку і доступ до бази', async ({ page }) => {
   await realtorOpensLink(page, OLD_TOKEN, { db_id: DB_ID, db_name: 'БЦ Рубін', error: null })
-  await expect(page.getByText(/Всі \(/)).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByText(/Всі \d/)).toBeVisible({ timeout: 20_000 })
   await expect(page.getByText('Офіс 101').first()).toBeVisible()
 })
 

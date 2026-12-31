@@ -99,7 +99,7 @@ test.describe('АУДИТ: шити англійською', () => {
     await ep.goto('/')
     await expect(ep.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
     await ep.getByText('БЦ Рубін').first().click()
-    await expect(ep.getByText('Всі (3)').first()).toBeVisible({ timeout: 15_000 })
+    await expect(ep.getByText('Всі 3').first()).toBeVisible({ timeout: 15_000 })
 
     await ep.getByLabel('Меню бази').click()
     await dumpSheet(page, 'меню бази')
@@ -127,7 +127,7 @@ test.describe('АУДИТ: шити англійською', () => {
     await ep.goto('/')
     await expect(ep.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
     await ep.getByText('БЦ Рубін').first().click()
-    await expect(ep.getByText('Всі (3)').first()).toBeVisible({ timeout: 15_000 })
+    await expect(ep.getByText('Всі 3').first()).toBeVisible({ timeout: 15_000 })
     await ep.getByLabel('Меню бази').click()
     await page.waitForTimeout(450)
     await ep.getByText('Аналітика і поширення', { exact: true }).click()

@@ -56,7 +56,7 @@ async function openNewObjectForm(page: Page) {
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('Паркінг Центр').first().click()
-  await expect(page.getByText(/Всі \(\d\)/)).toBeVisible()
+  await expect(page.getByText(/Всі \d/)).toBeVisible()
   await page.getByLabel("Додати обʼєкт").click()
   await expect(page.getByText("Новий обʼєкт")).toBeVisible()
 }
@@ -134,7 +134,7 @@ test('панель статистики паркінга показує ПЛАС
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('Паркінг Центр').first().click()
-  await expect(page.getByText(/Всі \(\d\)/)).toBeVisible()
+  await expect(page.getByText(/Всі \d/)).toBeVisible()
 
   const tile = page.locator('.dash-card', { hasText: 'Експлуатаційні' }).first()
   await expect(tile).toBeVisible()

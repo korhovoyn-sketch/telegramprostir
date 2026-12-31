@@ -55,7 +55,7 @@ async function toObjects(page: Page) {
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText('Всі (2)')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Всі 2')).toBeVisible({ timeout: 15_000 })
 }
 
 /**
@@ -126,7 +126,7 @@ test('жодна анімація на екрані не переживає ка
     }],
     ['перехід у базу', async () => {
       await page.getByText('БЦ Рубін').first().click()
-      await expect(page.getByText('Всі (2)')).toBeVisible({ timeout: 15_000 })
+      await expect(page.getByText('Всі 2')).toBeVisible({ timeout: 15_000 })
     }],
     ['акордеон папки (згорнути)', async () => {
       await page.locator('.fold-hd', { hasText: 'Орендарі' }).click()

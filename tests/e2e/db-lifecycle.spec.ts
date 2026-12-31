@@ -117,7 +117,7 @@ async function openDb(page: Page) {
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText(/Всі \(/)).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText(/Всі \d/)).toBeVisible({ timeout: 15_000 })
 }
 
 async function openMenu(page: Page) {
@@ -294,7 +294,7 @@ test('створення бази: «Бази» в шапці нової баз�
   await page.locator('input').first().fill('БЦ Новий')
   await page.locator('.type-card').first().click()
   await page.locator('.mbtn').first().click()
-  await expect(page.getByText(/Всі \(/), 'після створення — екран нової бази').toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText(/Всі \d/), 'після створення — екран нової бази').toBeVisible({ timeout: 15_000 })
   await page.locator('.hdr-back').click()
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 5_000 })
   // І форма створення у стек не повертається: ще один «назад» не має куди йти.
@@ -325,7 +325,7 @@ test('створення бази: 403 лишає на формі і не вед
   await expect(page.locator('.toast')).toBeVisible()
   // Лишаємось на формі — CTA створення на місці, у базу не провалились.
   await expect(page.locator('.mbtn').first()).toBeVisible()
-  await expect(page.getByText(/Всі \(/)).toHaveCount(0)
+  await expect(page.getByText(/Всі \d/)).toHaveCount(0)
 })
 
 // ─── Редагування ─────────────────────────────────────────────────────────────
@@ -366,7 +366,7 @@ test('редагування бази: префіл працює на холод
   }
 
   await page.goto('/')
-  await expect(page.getByText(/Всі \(/)).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByText(/Всі \d/)).toBeVisible({ timeout: 20_000 })
   await openMenu(page)
   await page.getByText('Редагувати базу', { exact: true }).click()
   await page.waitForTimeout(1500)

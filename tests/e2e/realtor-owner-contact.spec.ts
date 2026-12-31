@@ -28,7 +28,7 @@ const OWNER_ROW = {
 async function openDb(page: Page) {
   await page.goto('/')
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText(/Всі \(/).first()).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByText(/Всі \d/).first()).toBeVisible({ timeout: 20_000 })
 }
 
 test('рієлтор бачить імʼя власника і може йому написати', async ({ page }) => {

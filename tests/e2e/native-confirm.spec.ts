@@ -55,7 +55,7 @@ async function openEditForm(page: Page) {
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText('Всі (1)')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Всі 1')).toBeVisible({ timeout: 15_000 })
   await objectAction(page, 'Редагувати')
   await expect(page.getByText('Редагування')).toBeVisible()
 }
@@ -92,7 +92,7 @@ test('видалення обʼєкта: Back після видалення НЕ
   await expect.poll(() => deletes.length, { timeout: 10_000 }).toBe(1)
 
   // Приземлились на список обʼєктів бази (єдиний живий екран після видалення).
-  await expect(page.getByText('Всі (1)')).toBeVisible()
+  await expect(page.getByText('Всі 1')).toBeVisible()
 
   // deleteProperty мусить popати з history і форму, і деталі видаленого
   // обʼєкта (backThenReplace), а не лишати їх там (navigate) — інакше ОДИН
@@ -169,7 +169,7 @@ test('форма СТВОРЕННЯ жива на нативному клієн�
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText('Всі (1)')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Всі 1')).toBeVisible({ timeout: 15_000 })
 
   await page.locator('.fbtn').click()
   await expect(page.getByText('Новий обʼєкт')).toBeVisible({ timeout: 15_000 })

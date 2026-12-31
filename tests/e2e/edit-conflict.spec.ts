@@ -100,7 +100,7 @@ async function openEditForm(page: Page) {
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText('Всі (1)')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Всі 1')).toBeVisible({ timeout: 15_000 })
   await objectAction(page, 'Редагувати')
   await expect(page.getByText('Редагування')).toBeVisible()
   // Префіл відбувся: інакше нижче «зберегли» б порожню форму.

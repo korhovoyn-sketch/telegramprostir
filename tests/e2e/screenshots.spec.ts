@@ -172,7 +172,7 @@ test('screens · owner journey', async ({ page }) => {
   })
   await snap(page, 'db-objects', async () => {
     await page.getByText('БЦ Рубін').first().click()
-    await page.getByText('Всі (3)').waitFor()
+    await page.getByText('Всі 3').waitFor()
   })
   // Компактний вигляд — окремий рендер картки, який card-view не покриває.
   // Саме тут живе плитка іконки 22×22, чий інлайновий радіус був поза шкалою.
@@ -194,7 +194,7 @@ test('screens · owner journey', async ({ page }) => {
   })
   // back to objects for the menu-driven screens
   await page.goto('/'); await page.getByText('Мої бази').waitFor()
-  await page.getByText('БЦ Рубін').first().click(); await page.getByText('Всі (3)').waitFor()
+  await page.getByText('БЦ Рубін').first().click(); await page.getByText('Всі 3').waitFor()
 
   // Оренда — фаза 5. Вхід лише з картки ВІЛЬНОГО обʼєкта (у зайнятого те саме
   // місце займає «Звільнити обʼєкт»), тож крок іде саме на «Офіс 103».
@@ -204,14 +204,14 @@ test('screens · owner journey', async ({ page }) => {
     await page.getByLabel('Орендар').waitFor()
   })
   await page.goto('/'); await page.getByText('Мої бази').waitFor()
-  await page.getByText('БЦ Рубін').first().click(); await page.getByText('Всі (3)').waitFor()
+  await page.getByText('БЦ Рубін').first().click(); await page.getByText('Всі 3').waitFor()
 
   await snap(page, 'property-form-new', async () => {
     await page.getByLabel("Додати обʼєкт").click()
     await page.getByText("Новий обʼєкт").waitFor()
   })
   await page.goto('/'); await page.getByText('Мої бази').waitFor()
-  await page.getByText('БЦ Рубін').first().click(); await page.getByText('Всі (3)').waitFor()
+  await page.getByText('БЦ Рубін').first().click(); await page.getByText('Всі 3').waitFor()
 
   // Повернення до недописаної форми: чернетка — рядком у формі, а не тостом,
   // що накривав поле назви. Після кадру чернетку прибрано, щоб наступні кадри
@@ -224,7 +224,7 @@ test('screens · owner journey', async ({ page }) => {
   })
   await page.evaluate((k) => localStorage.removeItem(k), draftKey)
   await page.goto('/'); await page.getByText('Мої бази').waitFor()
-  await page.getByText('БЦ Рубін').first().click(); await page.getByText('Всі (3)').waitFor()
+  await page.getByText('БЦ Рубін').first().click(); await page.getByText('Всі 3').waitFor()
 
   await snap(page, 'sharing-analytics', async () => {
     await page.getByLabel('Меню бази').click()
@@ -241,7 +241,7 @@ test('screens · owner journey', async ({ page }) => {
     await page.locator('.qr-wrap svg').first().waitFor({ timeout: 15_000 })
   })
   await page.goto('/'); await page.getByText('Мої бази').waitFor()
-  await page.getByText('БЦ Рубін').first().click(); await page.getByText('Всі (3)').waitFor()
+  await page.getByText('БЦ Рубін').first().click(); await page.getByText('Всі 3').waitFor()
 
   await snap(page, 'payment-calendar', async () => {
     await page.getByLabel('Меню бази').click()
@@ -249,7 +249,7 @@ test('screens · owner journey', async ({ page }) => {
     await page.getByText(/Календар платежів|Прострочено/).first().waitFor()
   })
   await page.goto('/'); await page.getByText('Мої бази').waitFor()
-  await page.getByText('БЦ Рубін').first().click(); await page.getByText('Всі (3)').waitFor()
+  await page.getByText('БЦ Рубін').first().click(); await page.getByText('Всі 3').waitFor()
 
   // Повноекранні маршрути з фаз 2-3 переробки модалок. Кадру не мав жоден із
   // них, тобто вигляд трьох нових екранів не був зафіксований ніде.
@@ -261,7 +261,7 @@ test('screens · owner journey', async ({ page }) => {
     await page.getByText('Налаштувати розклад').waitFor()
   })
   await page.goto('/'); await page.getByText('Мої бази').waitFor()
-  await page.getByText('БЦ Рубін').first().click(); await page.getByText('Всі (3)').waitFor()
+  await page.getByText('БЦ Рубін').first().click(); await page.getByText('Всі 3').waitFor()
 
   // Форма РЕДАГУВАННЯ бази — існує давно, а візуального бейслайна не мала
   // жодного разу: зміни в ній не бачив ніхто.
@@ -271,7 +271,7 @@ test('screens · owner journey', async ({ page }) => {
     await page.getByLabel('Назва бази').waitFor()
   })
   await page.goto('/'); await page.getByText('Мої бази').waitFor()
-  await page.getByText('БЦ Рубін').first().click(); await page.getByText('Всі (3)').waitFor()
+  await page.getByText('БЦ Рубін').first().click(); await page.getByText('Всі 3').waitFor()
 
   // Повноекранні маршрути з фази 4 (три колишні пікери). Той самий обовʼязок,
   // що для фаз 2-3: новий екран = новий кадр тим самим дифом.
@@ -281,7 +281,7 @@ test('screens · owner journey', async ({ page }) => {
     await page.getByText('Іваненко Олена').waitFor()
   })
   await page.goto('/'); await page.getByText('Мої бази').waitFor()
-  await page.getByText('БЦ Рубін').first().click(); await page.getByText('Всі (3)').waitFor()
+  await page.getByText('БЦ Рубін').first().click(); await page.getByText('Всі 3').waitFor()
 
   await snap(page, 'folder-manage', async () => {
     await page.getByLabel('Меню бази').click()
@@ -289,7 +289,7 @@ test('screens · owner journey', async ({ page }) => {
     await page.getByRole('button', { name: 'Додати папку' }).waitFor()
   })
   await page.goto('/'); await page.getByText('Мої бази').waitFor()
-  await page.getByText('БЦ Рубін').first().click(); await page.getByText('Всі (3)').waitFor()
+  await page.getByText('БЦ Рубін').first().click(); await page.getByText('Всі 3').waitFor()
 
   await snap(page, 'folder-picker', async () => {
     await page.getByLabel('Меню бази').click()
@@ -299,7 +299,7 @@ test('screens · owner journey', async ({ page }) => {
     await page.getByRole('button', { name: 'Створити й перемістити' }).waitFor()
   })
   await page.goto('/'); await page.getByText('Мої бази').waitFor()
-  await page.getByText('БЦ Рубін').first().click(); await page.getByText('Всі (3)').waitFor()
+  await page.getByText('БЦ Рубін').first().click(); await page.getByText('Всі 3').waitFor()
 
   await snap(page, 'db-picker', async () => {
     await page.getByLabel('Меню бази').click()
@@ -309,7 +309,7 @@ test('screens · owner journey', async ({ page }) => {
     await page.getByRole('button', { name: 'Створити й перенести' }).waitFor()
   })
   await page.goto('/'); await page.getByText('Мої бази').waitFor()
-  await page.getByText('БЦ Рубін').first().click(); await page.getByText('Всі (3)').waitFor()
+  await page.getByText('БЦ Рубін').first().click(); await page.getByText('Всі 3').waitFor()
 
   // Режими всередині екрана — окремі рендери (аудит станів, 12/2026): режим
   // порядку жив у старій мові дизайну, і жоден кадр цього не бачив.
@@ -320,7 +320,7 @@ test('screens · owner journey', async ({ page }) => {
     await page.locator('.batchbar').waitFor()
   })
   await page.goto('/'); await page.getByText('Мої бази').waitFor()
-  await page.getByText('БЦ Рубін').first().click(); await page.getByText('Всі (3)').waitFor()
+  await page.getByText('БЦ Рубін').first().click(); await page.getByText('Всі 3').waitFor()
 
   await snap(page, 'reorder-mode', async () => {
     await page.getByLabel('Меню бази').click()
@@ -328,7 +328,7 @@ test('screens · owner journey', async ({ page }) => {
     await page.locator('.reo-row').first().waitFor()
   })
   await page.goto('/'); await page.getByText('Мої бази').waitFor()
-  await page.getByText('БЦ Рубін').first().click(); await page.getByText('Всі (3)').waitFor()
+  await page.getByText('БЦ Рубін').first().click(); await page.getByText('Всі 3').waitFor()
 
   await snap(page, 'manage-guests', async () => {
     await page.getByLabel('Меню бази').click()
@@ -336,7 +336,7 @@ test('screens · owner journey', async ({ page }) => {
     await page.getByLabel('Запросити гостя').waitFor()
   })
   await page.goto('/'); await page.getByText('Мої бази').waitFor()
-  await page.getByText('БЦ Рубін').first().click(); await page.getByText('Всі (3)').waitFor()
+  await page.getByText('БЦ Рубін').first().click(); await page.getByText('Всі 3').waitFor()
 
   await snap(page, 'create-invite', async () => {
     await page.getByLabel('Меню бази').click()
@@ -345,7 +345,7 @@ test('screens · owner journey', async ({ page }) => {
     await page.getByRole('button', { name: 'Створити' }).waitFor()
   })
   await page.goto('/'); await page.getByText('Мої бази').waitFor()
-  await page.getByText('БЦ Рубін').first().click(); await page.getByText('Всі (3)').waitFor()
+  await page.getByText('БЦ Рубін').first().click(); await page.getByText('Всі 3').waitFor()
 
   await snap(page, 'team', async () => {
     await page.getByLabel('Меню бази').click()
@@ -353,7 +353,7 @@ test('screens · owner journey', async ({ page }) => {
     await page.getByLabel('Запросити в команду').waitFor()
   })
   await page.goto('/'); await page.getByText('Мої бази').waitFor()
-  await page.getByText('БЦ Рубін').first().click(); await page.getByText('Всі (3)').waitFor()
+  await page.getByText('БЦ Рубін').first().click(); await page.getByText('Всі 3').waitFor()
 
   await snap(page, 'export', async () => {
     await page.getByLabel('Меню бази').click()
@@ -362,7 +362,7 @@ test('screens · owner journey', async ({ page }) => {
   })
   await snap(page, 'import-objects', async () => {
     await page.goto('/'); await page.getByText('Мої бази').waitFor()
-    await page.getByText('БЦ Рубін').first().click(); await page.getByText('Всі (3)').waitFor()
+    await page.getByText('БЦ Рубін').first().click(); await page.getByText('Всі 3').waitFor()
     await page.getByLabel('Меню бази').click()
     await page.getByText('Імпорт із CSV').click()
     await page.getByText('Обрати файл').waitFor()
@@ -424,7 +424,7 @@ test('screens · owner journey', async ({ page }) => {
   })
   await snap(page, 'payment-confirm', async () => {
     await page.goto('/'); await page.getByText('Мої бази').waitFor()
-    await page.getByText('БЦ Рубін').first().click(); await page.getByText('Всі (3)').waitFor()
+    await page.getByText('БЦ Рубін').first().click(); await page.getByText('Всі 3').waitFor()
     await page.getByLabel('Меню бази').click()
     await page.getByText('Календар платежів').click()
     await page.getByText(/Календар платежів|Прострочено/).first().waitFor()
@@ -459,7 +459,7 @@ test('screens · owner journey', async ({ page }) => {
   })
   await snap(page, 'payment-calendar-items', async () => {
     await page.goto('/'); await page.getByText('Мої бази').waitFor()
-    await page.getByText('БЦ Рубін').first().click(); await page.getByText('Всі (3)').waitFor()
+    await page.getByText('БЦ Рубін').first().click(); await page.getByText('Всі 3').waitFor()
     await page.getByLabel('Меню бази').click()
     await page.getByText('Календар платежів').click()
     await page.locator('.over', { hasText: 'Заборгованість' }).waitFor({ timeout: 15_000 })
@@ -484,7 +484,7 @@ test('screens · owner journey', async ({ page }) => {
   }]))
   await snap(page, 'payment-calendar-partial', async () => {
     await page.goto('/'); await page.getByText('Мої бази').waitFor()
-    await page.getByText('БЦ Рубін').first().click(); await page.getByText('Всі (3)').waitFor()
+    await page.getByText('БЦ Рубін').first().click(); await page.getByText('Всі 3').waitFor()
     await page.getByLabel('Меню бази').click()
     await page.getByText('Календар платежів').click()
     await page.getByRole('button', { name: /Доплата/ }).first().waitFor({ timeout: 15_000 })
@@ -503,7 +503,7 @@ test('screens · owner journey', async ({ page }) => {
   }]))
   await snap(page, 'payment-confirm-due', async () => {
     await page.goto('/'); await page.getByText('Мої бази').waitFor()
-    await page.getByText('БЦ Рубін').first().click(); await page.getByText('Всі (3)').waitFor()
+    await page.getByText('БЦ Рубін').first().click(); await page.getByText('Всі 3').waitFor()
     await page.getByLabel('Меню бази').click()
     await page.getByText('Календар платежів').click()
     await page.getByRole('button', { name: /Доплата/ }).first().click({ timeout: 15_000 })
@@ -530,7 +530,7 @@ test('screens · owner journey', async ({ page }) => {
   ]))
   await snap(page, 'db-activity', async () => {
     await page.goto('/'); await page.getByText('Мої бази').waitFor()
-    await page.getByText('БЦ Рубін').first().click(); await page.getByText('Всі (3)').waitFor()
+    await page.getByText('БЦ Рубін').first().click(); await page.getByText('Всі 3').waitFor()
     await page.getByLabel('Меню бази').click()
     await page.getByText('Журнал змін', { exact: true }).click()
     await page.locator('.act-row').first().waitFor({ timeout: 15_000 })
@@ -576,7 +576,7 @@ test('screens · realtor', async ({ page }) => {
   })
   await snap(page, 'realtor-database', async () => {
     await page.getByText('БЦ Рубін').first().click()
-    await page.getByText(/Всі \(/).first().waitFor()
+    await page.getByText(/Всі \d/).first().waitFor()
     // Останній видимий рядок сідає рівно на межу `--tg-vh` (568px), де
     // стилізований контент бази переходить у чистий чорний фон екрана. `.obj-card`
     // — це `.glass-s` з `backdrop-filter: blur`, і саме на цій різкій межі

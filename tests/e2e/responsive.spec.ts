@@ -116,7 +116,7 @@ for (const d of DEVICES) {
 
       // ── In-app: db-objects (tabs + stats panel + cards) ─────────────────────
       await page.getByText('БЦ Рубін').first().click()
-      await expect(page.getByText('Всі (2)')).toBeVisible({ timeout: 15_000 })
+      await expect(page.getByText('Всі 2')).toBeVisible({ timeout: 15_000 })
       await expectNoHScroll(page, `${d.id} db-objects`)
       // Accordion folder section renders (foldered object + «Без папки»)
       await expect(page.locator('.fold-hd-name', { hasText: 'Перший поверх' })).toBeVisible()

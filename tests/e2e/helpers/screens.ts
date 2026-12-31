@@ -229,7 +229,7 @@ export async function atDbList(page: Page) {
 export async function atDbObjects(page: Page) {
   await atDbList(page)
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText('Всі (3)')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Всі 3')).toBeVisible({ timeout: 15_000 })
   if (await page.locator('.obj-card').count() === 0) {
     await page.getByLabel('Картки').click()
     await expect(page.locator('.obj-card').first()).toBeVisible({ timeout: 10_000 })
@@ -873,7 +873,7 @@ export const REALTOR_SCREENS: ScreenStep[] = [
     go: async (page) => {
       await atRealtorHome(page)
       await page.getByText('БЦ Рубін').first().click()
-      await expect(page.getByText(/Всі \(/).first()).toBeVisible({ timeout: 15_000 })
+      await expect(page.getByText(/Всі \d/).first()).toBeVisible({ timeout: 15_000 })
     },
   },
   {

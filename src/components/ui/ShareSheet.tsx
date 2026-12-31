@@ -14,6 +14,7 @@ import { formatLeaseDate } from '@/lib/utils'
 import { useLatch } from '@/lib/useLatch'
 import { IconRefresh, IconBan, IconChevronRight, IconClock } from '@/components/Icons'
 import { tr } from '@/lib/i18n'
+import Segmented from '@/components/ui/Segmented'
 
 const ManageShareSchema = z.array(z.object({
   share_token: z.string().nullable(),
@@ -246,29 +247,24 @@ export default function ShareSheet({ open, kind, id, name, shareText, onClose }:
           </span>
         </div>
         <div style={{ padding: 'var(--g2-5) 14px var(--g3)' }}>
-          <div className="fr-seg">
-            {([
-              { label: tr('7 днів'),  action: 'set_expiry' as const,   days: 7,          on: daysLeft !== null && daysLeft > 0 && daysLeft <= 7 },
-              { label: tr('30 днів'), action: 'set_expiry' as const,   days: 30,         on: daysLeft !== null && daysLeft > 7 && daysLeft <= 30 },
-              { label: tr('Без обмежень'), action: 'clear_expiry' as const, days: undefined, on: !expiresAt },
-            ]).map(({ label, action, days, on }) => (
-              <button
-                type="button"
-                key={label}
-                className={`fr-seg-b ${on ? 'on' : ''}`}
-                // Справжній `disabled`, а не зняття обробника: `onClick={undefined}`
-                // лишало cursor:pointer і :active, тож сегмент підсвічувався під
-                // пальцем і не робив НІЧОГО, поки летів запит.
-                disabled={busy}
-                onClick={() => {
-                  // Мертвий лінк (revoke/протухання) пресет ОЖИВЛЯЄ з тим самим
-                  // токеном — це має бути свідоме рішення, не випадковий тап
-                  if (isExpired) askRevive(action, days)
-                  else runManage(action, days)
-                }}
-              >{label}</button>
-            ))}
-          </div>
+          <Segmented
+            label={tr('Термін дії')}
+            value={!expiresAt ? 'never' : daysLeft !== null && daysLeft > 0 && daysLeft <= 7 ? '7' : daysLeft !== null && daysLeft > 7 && daysLeft <= 30 ? '30' : null}
+            disabled={busy}
+            onChange={(v) => {
+              const action = v === 'never' ? 'clear_expiry' as const : 'set_expiry' as const
+              const days = v === 'never' ? undefined : Number(v)
+              // Мертвий лінк (revoke/протухання) пресет ОЖИВЛЯЄ з тим самим
+              // токеном — це має бути свідоме рішення, не випадковий тап
+              if (isExpired) askRevive(action, days)
+              else runManage(action, days)
+            }}
+            options={[
+              { value: '7', label: tr('7 днів') },
+              { value: '30', label: tr('30 днів') },
+              { value: 'never', label: tr('Без обмежень') },
+            ]}
+          />
         </div>
       </div>
 

@@ -103,7 +103,7 @@ async function selectTwo(page: Page) {
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText('Всі (3)')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Всі 3')).toBeVisible({ timeout: 15_000 })
 
   await page.getByLabel('Меню бази').click()
   await page.getByText('Виділити обʼєкти', { exact: true }).click()
@@ -134,7 +134,7 @@ test('перенос обраних у ІНШУ базу: db_id/owner_id при�
   expect(move.url).toContain('20000000-0000-0000-0000-000000000002')
 
   // Джерело спорожніло до одного обʼєкта, тост пропонує відкрити приймача
-  await expect(page.getByText('Всі (1)')).toBeVisible({ timeout: 10_000 })
+  await expect(page.getByText('Всі 1')).toBeVisible({ timeout: 10_000 })
   await expect(page.locator('.obj-card', { hasText: 'Офіс 101' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Відкрити' }).click()
   await expect(page.locator('.hdr-t')).toContainText('БЦ Сапфір', { timeout: 10_000 })

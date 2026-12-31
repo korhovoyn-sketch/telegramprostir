@@ -123,7 +123,7 @@ test('desktop · шит лишається в межах рамки, а не н�
     await page.goto('/')
     await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 25_000 })
     await page.getByText('БЦ Рубін').first().click()
-    await expect(page.getByText(/Всі \(/)).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByText(/Всі \d/)).toBeVisible({ timeout: 15_000 })
     await page.getByLabel('Меню бази').click()
     await page.waitForTimeout(500)
 

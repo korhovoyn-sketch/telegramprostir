@@ -58,7 +58,7 @@ async function openDb(page: Page, wire: Wire) {
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText(`Всі (${N})`)).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText(`Всі ${N}`)).toBeVisible({ timeout: 15_000 })
 }
 
 test('перша порція обмежена, а не весь список', async ({ page }) => {

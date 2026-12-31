@@ -80,7 +80,7 @@ async function openRentSheet(page: Page) {
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText('Всі (9)')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Всі 9')).toBeVisible({ timeout: 15_000 })
   const opener = page.locator('.obj-more').first()
   await expect(opener).toBeVisible({ timeout: 15_000 })
   await opener.click()
@@ -149,7 +149,7 @@ test('прокрутка фону заблокована, поки шит від
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText('Всі (9)')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Всі 9')).toBeVisible({ timeout: 15_000 })
 
   const before = await page.evaluate(() => document.body.style.overflow)
 
@@ -243,7 +243,7 @@ test('рядки шита досяжні з клавіатури і активу
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText('Всі (9)')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Всі 9')).toBeVisible({ timeout: 15_000 })
   await page.getByLabel('Меню бази').click()
   await expect(page.locator('.modal')).toBeVisible()
 
@@ -329,7 +329,7 @@ test('фокус із клавіатури ВИДНО — і на рядках �
 
   // 2) Рядок шита — той самий контрол, який `modal-a11y` зробив досяжним.
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText('Всі (9)')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Всі 9')).toBeVisible({ timeout: 15_000 })
   await page.getByLabel('Меню бази').click()
   await expect(page.locator('.modal')).toBeVisible()
   await page.waitForTimeout(420)
@@ -346,7 +346,7 @@ test('фокус із клавіатури ВИДНО — і на рядках �
   // мати ВНУТРІШНЄ кільце — зовнішнє там просто обрізалось би, як колись `::after`.
   const clipped = await page.evaluate(() => {
     const out: { cls: string; offset: string; clips: boolean }[] = []
-    for (const sel of ['.seg-b', '.fr-seg-b', '.notif-tab', '.view-seg-b']) {
+    for (const sel of ['.seg-b']) {
       const el = document.querySelector(sel)
       if (!el) continue
       const cs = getComputedStyle(el)
@@ -375,14 +375,14 @@ test('керування шарингом під час запиту — спр�
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText('Всі (9)')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Всі 9')).toBeVisible({ timeout: 15_000 })
   await page.getByLabel('Меню бази').click()
   await page.getByText('Аналітика і поширення').click()
   await expect(page.getByText(/Аналітика|Поділитись/).first()).toBeVisible({ timeout: 15_000 })
   await page.getByRole('button', { name: /Поділитись|Поділитися/ }).first().click()
   await expect(page.locator('.modal')).toBeVisible()
 
-  const preset = page.locator('.modal .fr-seg-b', { hasText: '7 днів' })
+  const preset = page.locator('.modal .seg-b', { hasText: '7 днів' })
   const revoke = page.locator('.modal .sheet-row', { hasText: 'Відкликати доступ' })
   await expect(preset).toBeEnabled()
 
@@ -457,7 +457,7 @@ test('вкладене підтвердження не затемнює екра
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await expect(page.getByText('Всі (9)')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Всі 9')).toBeVisible({ timeout: 15_000 })
   await page.getByLabel('Меню бази').click()
   await page.getByText('Аналітика і поширення').click()
   await expect(page.getByText(/Аналітика|Поділитись/).first()).toBeVisible({ timeout: 15_000 })

@@ -71,7 +71,7 @@ test('контраст: екрани власника', async ({ page }) => {
   await page.goto('/')
   await page.getByText('БЦ Рубін').first().waitFor({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await page.getByText('Всі (1)').waitFor({ timeout: 15_000 })
+  await page.getByText('Всі 1').waitFor({ timeout: 15_000 })
   await page.waitForTimeout(700)
   await audit(page, 'db-objects')
 
@@ -99,7 +99,7 @@ test('тап-таргети проти Apple HIG 44×44', async ({ page }) => {
       await page.goto('/'); await page.getByText('Мої бази').waitFor({ timeout: 20_000 })
     }],
     ['db-objects', async () => {
-      await page.getByText('БЦ Рубін').first().click(); await page.getByText('Всі (1)').waitFor({ timeout: 15_000 })
+      await page.getByText('БЦ Рубін').first().click(); await page.getByText('Всі 1').waitFor({ timeout: 15_000 })
     }],
     ['property-detail', async () => {
       await page.locator('.obj-card').first().locator('.obj-t').click()
@@ -133,7 +133,7 @@ test('дії останньої картки не під таббаром', asyn
   await page.goto('/')
   await page.getByText('БЦ Рубін').first().waitFor({ timeout: 20_000 })
   await page.getByText('БЦ Рубін').first().click()
-  await page.getByText('Всі (1)').waitFor({ timeout: 15_000 })
+  await page.getByText('Всі 1').waitFor({ timeout: 15_000 })
   // Прокручуємо в самий низ — саме там дії останньої картки зустрічаються з таббаром.
   await page.evaluate(() => { const b = document.querySelector('.body') as HTMLElement; b.scrollTop = b.scrollHeight })
   await page.waitForTimeout(600)
@@ -169,7 +169,7 @@ test('розширена зона дотику нікому не краде та
   const steps: [string, () => Promise<void>][] = [
     ['db-objects', async () => {
       await page.goto('/'); await page.getByText('БЦ Рубін').first().waitFor({ timeout: 20_000 })
-      await page.getByText('БЦ Рубін').first().click(); await page.getByText('Всі (1)').waitFor({ timeout: 15_000 })
+      await page.getByText('БЦ Рубін').first().click(); await page.getByText('Всі 1').waitFor({ timeout: 15_000 })
     }],
     ['profile', async () => {
       await page.goto('/'); await page.getByText('Мої бази').waitFor({ timeout: 20_000 })
@@ -188,7 +188,7 @@ test('розширена зона дотику нікому не краде та
       const bad: string[] = []
       const bar = document.querySelector('.tabbar') as HTMLElement | null
       const fold = bar ? bar.getBoundingClientRect().top : window.innerHeight
-      const targets = [...document.querySelectorAll('.seg-b,.view-seg-b,.fr-seg-b,.notif-tab,.hdr-back')] as HTMLElement[]
+      const targets = [...document.querySelectorAll('.seg-b,.hdr-back')] as HTMLElement[]
       for (const t of targets) {
         const r = t.getBoundingClientRect()
         // Нижче таббару — це не «вкрадений тап», а просто нижче фолду.
@@ -226,7 +226,7 @@ test('діагностика: сегменти Профілю vs таббар', 
     const bar = document.querySelector('.tabbar') as HTMLElement
     const bt = bar.getBoundingClientRect()
     const body = document.querySelector('.body') as HTMLElement
-    const segs = [...document.querySelectorAll('.fr-seg-b')] as HTMLElement[]
+    const segs = [...document.querySelectorAll('.seg-b')] as HTMLElement[]
     return {
       barTop: Math.round(bt.top), barH: Math.round(bt.height),
       bodyPadBottom: getComputedStyle(body).paddingBottom,
