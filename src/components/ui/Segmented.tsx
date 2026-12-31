@@ -40,14 +40,16 @@ export default function Segmented<T extends string>({ options, value, onChange, 
 
   const place = useCallback((glide: boolean) => {
     const el = thumb.current
-    const on = box.current?.querySelector<HTMLElement>('.seg-b.on')
     if (!el) return
+    const buttons = [...(box.current?.querySelectorAll<HTMLElement>('.seg-b') ?? [])]
+    const on = buttons.findIndex((b) => b.classList.contains('on'))
     el.classList.toggle('glide', glide && el.style.clipPath !== '')
-    if (on) {
-      const left = on.offsetLeft - el.offsetLeft
-      el.style.clipPath = `inset(0 ${el.offsetWidth - left - on.offsetWidth}px 0 ${left}px round 999px)`
-    } else el.style.clipPath = ''
-    el.classList.toggle('none', !on)
+    // Дробові ширини, а не `offsetWidth`: той округлює, і підсвітка стояла повз на піксель. І не
+    // `getBoundingClientRect`: кнопка під пальцем саме стиснута натиском.
+    const widths = buttons.map((b) => parseFloat(getComputedStyle(b).width) || 0)
+    const sum = (part: number[]) => part.reduce((a, b) => a + b, 0)
+    el.style.clipPath = on < 0 ? '' : `inset(0 ${sum(widths.slice(on + 1))}px 0 ${sum(widths.slice(0, on))}px round 999px)`
+    el.classList.toggle('none', on < 0)
   }, [])
 
   const shown = options.map((o) => `${o.label}${o.count ?? ''}`).join('|')

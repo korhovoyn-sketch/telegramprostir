@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { ALL_GROUPS, OWNER_SCREENS, atDbObjects, ownerFixtures } from './helpers/screens'
+import { ALL_GROUPS, OWNER_SCREENS, atDbList, ownerFixtures } from './helpers/screens'
 import { jsonRoute } from './helpers/harness'
 import { EXTRA_GROUPS } from './helpers/extraStates'
 
@@ -13,7 +13,7 @@ const measure = (page: Page) => page.evaluate(() => [...document.querySelectorAl
   const on = seg.querySelector<HTMLElement>('.seg-b.on')
   const thumb = seg.querySelector<HTMLElement>('.seg-thumb')!
   const t = thumb.getBoundingClientRect()
-  const inset = /inset\(0(?:px)? ([\d.]+)px 0(?:px)? ([\d.]+)px/.exec(thumb.style.clipPath) ?? /inset\(0px ([\d.]+)px 0px\s*([\d.]*)/.exec(thumb.style.clipPath)
+  const inset = /inset\(0(?:px)? ([\d.]+)px 0(?:px)? ([\d.]+)px/.exec(thumb.style.clipPath)
   const b = on?.getBoundingClientRect()
   return {
     name: seg.getAttribute('aria-label') ?? '',
@@ -47,7 +47,7 @@ for (const [i, group] of GROUPS.entries()) {
         if (m.slack > 6) bad.push(`${at}: ширший за підписи на ${m.slack}px`)
         if (m.cut.length) bad.push(`${at}: обрізано ${m.cut.join(', ')}`)
         if (!m.name || m.unnamed || !m.state) bad.push(`${at}: без назви чи стану для читалки`)
-        if (m.off > 1.5) bad.push(`${at}: підсвітка не на вибраному (${m.off.toFixed(1)}px)`)
+        if (m.off > 0.5) bad.push(`${at}: підсвітка не на вибраному (${m.off.toFixed(1)}px)`)
       }
     }
     if (group.role === 'owner' && i === 0) expect(seen, 'обхід не зустрів перемикачів').toBeGreaterThan(10)
@@ -66,7 +66,8 @@ test('велика база на 360px: чотири фільтри з двоз�
   })
   const rows = Array.from({ length: 90 }, (_, i) => row(i))
   await page.route('**/rest/v1/properties**', (r) => jsonRoute(r, rows))
-  await atDbObjects(page)
+  await atDbList(page)
+  await page.getByText('БЦ Рубін').first().click()
   await expect(page.getByText('Зайнято 30')).toBeVisible()
   const [seg] = await measure(page)
   expect(seg.cut).toEqual([])
@@ -82,5 +83,5 @@ test('підсвітка переїжджає на вибраний варіан
   await expect(seg.locator('.seg-thumb')).toHaveClass(/glide/)
   await expect(seg.getByRole('button', { name: /Продаж/ })).toHaveAttribute('aria-pressed', 'true')
   await page.waitForTimeout(400)
-  expect((await measure(page))[0].off).toBeLessThan(1.5)
+  expect((await measure(page))[0].off).toBeLessThan(0.5)
 })
