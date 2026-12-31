@@ -4,8 +4,9 @@ import { jsonRoute } from './helpers/harness'
 import { EXTRA_GROUPS } from './helpers/extraStates'
 
 /**
- * ПЕРЕМИКАЧ — ОДИН НА ЗАСТОСУНОК: низька пігулка завширшки з власні підписи (рішення власника 12/2026: «занадто
- * високі і широкі… мінімалістичні гарні перемикачі»). Доти їх було чотири розмітки — 38, 44 і 48px на всю ширину.
+ * ПЕРЕМИКАЧ — ОДИН НА ЗАСТОСУНОК: низька пігулка (рішення власника 12/2026: «занадто високі… мінімалістичні
+ * гарні перемикачі»). Доти їх було чотири розмітки — 38, 44 і 48px. Сам у рядку — на всю ширину («не по ширині
+ * екрану» — знімок власника з коротшою смугою), поруч із підписом чи кнопкою — за власними підписами.
  */
 const measure = (page: Page) => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.seg')].map((seg) => {
   const r = seg.getBoundingClientRect()
@@ -20,7 +21,15 @@ const measure = (page: Page) => page.evaluate(() => [...document.querySelectorAl
     height: Math.round(r.height),
     // Скільки порожнього місця в пігулці понад самі варіанти.
     slack: Math.round(r.width - buttons.reduce((w, x) => w + x.getBoundingClientRect().width, 0)),
-    parentWidth: seg.parentElement!.clientWidth,
+    // Сам у своєму рядку — мусить тягнутись від краю до краю вмісту батька.
+    lone: ![...seg.parentElement!.children].some((x) => {
+      const o = x.getBoundingClientRect()
+      return x !== seg && o.width > 0 && o.top < r.bottom && o.bottom > r.top
+    }),
+    short: (() => {
+      const p = seg.parentElement!, cs = getComputedStyle(p)
+      return Math.round(p.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - r.width)
+    })(),
     cut: buttons.filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent),
     unnamed: buttons.filter((x) => !(x.textContent || x.getAttribute('aria-label'))).length,
     state: buttons.every((x) => x.hasAttribute('aria-pressed') || x.hasAttribute('aria-checked')),
@@ -31,12 +40,13 @@ const measure = (page: Page) => page.evaluate(() => [...document.querySelectorAl
 const GROUPS = [...ALL_GROUPS, ...EXTRA_GROUPS]
 // Обхід тримається українських текстів; англійські підписи міряє `english-fit`.
 for (const [i, group] of GROUPS.entries()) {
-  test(`360px: кожен перемикач низький, за підписами, нічого не обрізано — ${group.role} ${i}`, async ({ page }) => {
+  test(`360px: кожен перемикач низький, на свою ширину, нічого не обрізано — ${group.role} ${i}`, async ({ page }) => {
     test.setTimeout(300_000)
     await page.setViewportSize({ width: 360, height: 740 })
     await group.fixtures(page)
     const bad: string[] = []
     let seen = 0
+    let lone = 0
     for (const step of group.screens) {
       await step.go(page)
       await page.waitForTimeout(350)
@@ -45,12 +55,15 @@ for (const [i, group] of GROUPS.entries()) {
         const at = `${step.label} «${m.name}»`
         if (m.height !== 32) bad.push(`${at}: висота ${m.height}`)
         if (m.slack > 6) bad.push(`${at}: ширший за підписи на ${m.slack}px`)
+        if (m.lone) lone++
+        if (m.lone && m.short > 1) bad.push(`${at}: сам у рядку, але коротший за нього на ${m.short}px`)
         if (m.cut.length) bad.push(`${at}: обрізано ${m.cut.join(', ')}`)
         if (!m.name || m.unnamed || !m.state) bad.push(`${at}: без назви чи стану для читалки`)
         if (m.off > 0.5) bad.push(`${at}: підсвітка не на вибраному (${m.off.toFixed(1)}px)`)
       }
     }
     if (group.role === 'owner' && i === 0) expect(seen, 'обхід не зустрів перемикачів').toBeGreaterThan(10)
+    if (group.role === 'owner' && i === 0) expect(lone, 'жодного перемикача на весь рядок').toBeGreaterThan(5)
     expect(bad).toEqual([])
   })
 }
