@@ -75,7 +75,7 @@ test('кнопка «створити» — кругла, з плюсом, зо�
   // Коло, а не пігулка: пігулка з підписом над списком читалась наліпкою
   // (рішення власника 12/2026). Підпис — в aria-label і підказці.
   expect(Math.abs(box!.width - box!.height), 'кругла: ширина = висоті').toBeLessThan(1)
-  expect(box!.height, 'не нижча за Apple HIG 44px').toBeGreaterThanOrEqual(44)
+  expect(Math.round(box!.height), 'не нижча за Apple HIG 44px').toBeGreaterThanOrEqual(44)
   await expect(fab).toHaveAttribute('aria-label', 'Додати обʼєкт')
   // Підпис не зникає зовсім: підказка-сусід несе той самий текст.
   await expect(page.locator('.fplus-tip')).toHaveText('Додати обʼєкт')

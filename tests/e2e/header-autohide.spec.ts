@@ -11,13 +11,18 @@ const state = (page: Page) => page.evaluate(() => {
   const btn = hdr.querySelector('button')
   const b = btn?.getBoundingClientRect()
   const hit = b ? document.elementFromPoint(b.left + b.width / 2, Math.max(1, b.top + b.height / 2)) : null
-  return { bottom: r.bottom, top: r.top, opacity: Number(getComputedStyle(hdr).opacity), tappable: !!hit && hdr.contains(hit) }
+  return { bottom: r.bottom, top: r.top, opacity: Number(getComputedStyle(hdr).opacity),
+    scrim: Number(getComputedStyle(hdr, '::before').opacity), tappable: !!hit && hdr.contains(hit) }
 })
 const scrollTo = (page: Page, y: number) => page.locator('.scr .hdr + .body').evaluate((el, y) => { el.scrollTop = y }, y)
 
-// В онбордингу шапок немає — міряти нічого.
-for (const group of ALL_GROUPS.filter((g) => g.role !== 'onboarding')) {
-  test(`вниз — шапки немає, вгору — вона на місці: ${group.role}`, async ({ page }) => {
+// В онбордингу шапок немає — міряти нічого. Обхід власника — трьома частинами: разом це понад 3 хвилини.
+const PARTS = ALL_GROUPS.filter((g) => g.role !== 'onboarding').flatMap((g) => {
+  const n = Math.ceil(g.screens.length / 18)
+  return Array.from({ length: n }, (_, i) => ({ ...g, name: n > 1 ? `${g.role} ${i + 1}/${n}` : g.role, screens: g.screens.filter((_, k) => k % n === i) }))
+})
+for (const group of PARTS) {
+  test(`вниз — шапки немає, вгору — вона на місці: ${group.name}`, async ({ page }) => {
     test.setTimeout(300_000)
     await group.fixtures(page)
     const problems: string[] = []
@@ -40,6 +45,7 @@ for (const group of ALL_GROUPS.filter((g) => g.role !== 'onboarding')) {
       await page.waitForTimeout(450)
       const home = await state(page)
       if (home.opacity !== 1 || Math.abs(home.top) > 1) problems.push(`${step.label}: угорі сторінки шапки немає`)
+      if (home.scrim > 0.01) problems.push(`${step.label}: угорі сторінки зайве затемнення`)
       await scrollTo(page, Math.min(max, 400))
       await page.waitForTimeout(450)
       const down = await state(page)
@@ -49,8 +55,9 @@ for (const group of ALL_GROUPS.filter((g) => g.role !== 'onboarding')) {
       await page.waitForTimeout(450)
       const up = await state(page)
       if (Math.abs(up.top - home.top) > 1 || up.opacity !== 1) problems.push(`${step.label}: потягнув угору — шапка не повернулась (${JSON.stringify(up)})`)
+      if (up.scrim < 0.99) problems.push(`${step.label}: шапка над вмістом без затемнення`)
     }
-    expect(scrolled, 'обхід не зустрів екранів, що гортаються').toBeGreaterThan(group.role === 'owner' ? 20 : 0)
+    expect(scrolled, 'обхід не зустрів екранів, що гортаються').toBeGreaterThan(group.role === 'owner' ? 6 : 0)
     expect(problems).toEqual([])
   })
 }
@@ -59,9 +66,9 @@ test('режим вибору: «Скасувати» не зникає, нав�
   await ownerFixtures(page)
   await OWNER_SCREENS.find((s) => s.label === 'select-mode')!.go(page)
   await expect(page.locator('.hdr .hdr-pill')).toBeVisible()
-  await page.locator('.scr .hdr').evaluate((el) => el.setAttribute('data-off', ''))
+  await page.locator('.scr .hdr').evaluate((el) => { el.setAttribute('data-off', ''); el.setAttribute('data-under', '') })
   await page.waitForTimeout(450)
-  expect((await state(page)).opacity).toBe(1)
+  expect(await state(page)).toMatchObject({ opacity: 1, scrim: 1 })
   await page.locator('.hdr .hdr-pill').click()
   await expect(page.locator('.hdr .hdr-pill')).toHaveCount(0)
 })

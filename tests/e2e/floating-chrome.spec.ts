@@ -5,7 +5,8 @@ import { ALL_GROUPS, OWNER_SCREENS, ownerFixtures } from './helpers/screens'
  * ШАПКА І НИЖНЯ ДІЯ — ЛИШЕ КНОПКИ (рішення власника 12/2026: «прибери фон за ними, просто кнопки
  * залиш»). Фону як такого не було, але вміст обрізався по лінії під шапкою й над нижньою кнопкою —
  * і смуга градієнта над/під ним читалась як фон за кнопками. Тепер:
- *  1. шапка без затемнення й без лінії відблиску;
+ *  1. угорі сторінки шапка без затемнення й без лінії відблиску (над прокрученим вмістом затемнення є —
+ *     `header-autohide.spec.ts`);
  *  2. `.body`, що йде одразу після шапки, заходить ПІД неї (вміст прокручується під кнопками), а
  *     стартова позиція вмісту лишається під шапкою — нічого не сховано на вході;
  *  3. нижня контурна дія екрана обʼєкта — над вмістом, але в КІНЦІ прокрутки останній блок стоїть
@@ -17,7 +18,7 @@ async function headerState(page: Page) {
     if (!hdr) return null
     const pb = getComputedStyle(hdr, '::before')
     const pa = getComputedStyle(hdr, '::after')
-    const paints = (cs: CSSStyleDeclaration) => cs.content !== 'none' && cs.display !== 'none'
+    const paints = (cs: CSSStyleDeclaration) => cs.content !== 'none' && cs.display !== 'none' && Number(cs.opacity) > 0.01
       && (cs.backgroundImage !== 'none' || cs.backgroundColor !== 'rgba(0, 0, 0, 0)')
     const hs = getComputedStyle(hdr)
     const body = hdr.nextElementSibling as HTMLElement | null

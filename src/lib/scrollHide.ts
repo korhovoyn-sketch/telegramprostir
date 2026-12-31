@@ -9,6 +9,8 @@ const DOWN_THRESHOLD = 40
 const UP_THRESHOLD = 10
 /** Біля верху хром завжди на місці. */
 const TOP_ZONE = 28
+/** Нижче цього під шапкою вже нічого немає: вміст стоїть на стартовому місці. */
+const REST_ZONE = 8
 
 type Scroller = Pick<HTMLElement, 'scrollTop' | 'scrollHeight' | 'clientHeight'>
 
@@ -38,6 +40,9 @@ export class ScrollHide {
  * Шапка кожного екрана. Один слухач на застосунок: екрани нічого для цього не роблять. Стан — атрибут на самій
  * шапці, тож новий екран завжди відкривається з видимою.
  *
+ * `data-under` — під шапкою лежить прокручений вміст: тоді, і лише тоді, за нею зʼявляється легке затемнення, інакше
+ * її напис зливався з текстом картки. Дві межі, щоб воно не блимало на місці й не зникало раніше, ніж вміст розійшовся.
+ *
  * Під відкритою клавіатурою не ховаємо: сторінку тоді прокручує показ поля, а не людина. У режимах вибору й
  * порядку шапка лишається теж (там єдиний вихід із них) — це вирішує CSS, бо в режим входять і зі схованою шапкою.
  */
@@ -56,6 +61,7 @@ export function installHeaderAutoHide(): () => void {
       known.set(body, state)
     }
     hdr.toggleAttribute('data-off', state.update(body, document.documentElement.classList.contains('kb-open')))
+    hdr.toggleAttribute('data-under', body.scrollTop > (hdr.hasAttribute('data-under') ? REST_ZONE : TOP_ZONE))
   }
 
   // Клавіатура й читалка доходять до «Назад» і в схованій шапці — тоді вона мусить бути видна.
