@@ -230,3 +230,33 @@ test('будь-яке незаповнене поле: без порожніх �
   }
   expect(seen).toBe(32)
 })
+
+// Матриця вище знає лише зайнятий обʼєкт. У продажу без ставки оренди внесені послуги не показувались ніде.
+for (const rentType of ['per_m2', 'per_day'] as const) {
+  test(`кожна внесена сума стоїть на картці рівно раз — усі статуси, ${rentType}`, async ({ browser }) => {
+    test.setTimeout(240_000)
+    const bad: string[] = []
+    let seen = 0
+    for (const status of ['free', 'occupied', 'for_sale'] as const) for (const utils of [true, false]) for (const rent of [true, false]) for (const sale of [true, false]) {
+      const ctx = await browser.newContext({ viewport: { width: 360, height: 740 }, reducedMotion: 'reduce' })
+      const page = await ctx.newPage()
+      await openWith(page, {
+        ...DEAL, status, rent_type: rentType, rent_rate: rent ? 15 : null, utilities_rate: utils ? 20 : null, sale_price: sale ? 185_000 : null,
+      })
+      const text = (await page.locator('.ps-card').innerText()).replace(/\s/g, '')
+      // 38 м² × 15 = 570 на місяць (добова — сама ставка, 15); 38 × 20 = 760 послуг.
+      const sums = { оренда: [rent, rentType === 'per_day' ? '$15/' : '$570'], послуги: [utils, '$760'], продаж: [sale, '$185000'] } as const
+      const name = `${status} оренда:${rent} послуги:${utils} продаж:${sale}`
+      for (const [what, [set, sum]] of Object.entries(sums)) {
+        const n = text.split(sum).length - 1
+        if (n !== +set) bad.push(`${name}: «${what}» ${n} раз(и)`)
+      }
+      if (/undefined|null|NaN|\$0/.test(text)) bad.push(`${name}: сміття`)
+      if (text.includes('Ціну не вказано'.replace(/\s/g, '')) && (sale || rent)) bad.push(`${name}: «Ціну не вказано» при внесеній ціні`)
+      seen++
+      await ctx.close()
+    }
+    expect(seen).toBe(24)
+    expect(bad).toEqual([])
+  })
+}
