@@ -212,9 +212,11 @@ export default function PropertyDetailScreen() {
   }
   // Розкладка. Кожна цифра — раз: добова оренда вже стоїть угорі картки, тож
   // під нею лише послуги; з розкладкою чип «Оренда …» у продажу зайвий.
+  // Послуги без ставки оренди угорі картки стоять лише тоді, коли немає ціни
+  // продажу; з нею вони мусять бути тут — інакше їх не видно ніде.
   const isSplit = rent > 0 && utils > 0 && primary?.kind === 'rent' && !isDaily
-  const parts = rent > 0 && utils > 0 ? [
-    ...(primary?.kind === 'rent' && isDaily ? [] : [{ id: 'rent', label: tr('Оренда'), amount: rent, unit: computedRentUnit(property.rent_type) }]),
+  const parts = utils > 0 && (rent > 0 || primary?.kind !== 'rent') ? [
+    ...(rent === 0 || (primary?.kind === 'rent' && isDaily) ? [] : [{ id: 'rent', label: tr('Оренда'), amount: rent, unit: computedRentUnit(property.rent_type) }]),
     { id: 'utils', label: tr('Експлуатаційні'), amount: utils, unit: tr('/міс') },
   ] : []
   // Договір і орендар — лише для зайнятого: у вільного зі старими датами
