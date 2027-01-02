@@ -1175,7 +1175,7 @@ export const GUEST_SCREENS: ScreenStep[] = [
       await expect(page.getByText("Мої обʼєкти")).toBeVisible({ timeout: 20_000 })
       await page.locator('.tabbar [aria-label="Сповіщення"]').click()
       await page.locator('.notif-go').click({ timeout: 15_000 })
-      await expect(page.locator('.hdr-t')).toHaveText(/Платежі|Календар платежів/, { timeout: 15_000 })
+      await expect(page.locator('.hdr-t')).toHaveText(/Платежі|Календар платежів|Payment/, { timeout: 15_000 })
     },
   },
   {

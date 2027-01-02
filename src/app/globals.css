@@ -414,7 +414,7 @@ body{
 .hdr-t-sub{font-size:var(--fs-cap1);color:var(--t3);font-weight:var(--fw-reg);margin-top:2px;line-height:1}
 /* 44×44 tap target (WCAG 2.5.8): visual icon stays small, padding compensates */
 .hdr-a{width:auto;height:32px;display:flex;align-items:center;justify-content:center;color:var(--t1);font-size:var(--fs-call);background:none;border:none;cursor:pointer;position:relative;transition:transform var(--dur-xs) ease,filter var(--dur-sm) ease,opacity var(--dur-xs) ease;min-width:44px;min-height:44px;padding:var(--g1-5);white-space:nowrap;flex-shrink:0}
-.hdr-a.txt{width:auto;padding:0 var(--g3);font-size:var(--fs-foot);font-weight:600;color:#aae2ff}
+.hdr-a.txt{width:auto;padding:0 var(--g3);font-size:var(--fs-foot);font-weight:600}
 .hdr-a-dot{position:absolute;top:-2px;right:-2px;width:10px;height:10px;border-radius:50%;background:#FF3B30;border:1.5px solid #06051a}
 .hdr-sp{width:44px;flex-shrink:0}
 .hdr-a:active{transform:scale(.92)}
@@ -1589,7 +1589,7 @@ button.notif-i{width:100%;background:none;font:inherit;color:inherit;text-align:
 /* Notification body — Caption 1 */
 .notif-s{font-size:var(--fs-cap1);color:var(--t3);margin-top:3px;line-height:var(--lh-norm)}
 /* Timestamp — Caption 2 */
-.notif-t{font-size:var(--fs-cap2);color:var(--t4);flex-shrink:0;padding-top:2px;white-space:nowrap}
+.notif-t{font-size:var(--fs-cap2);color:var(--t2);flex-shrink:0;padding-top:2px;white-space:nowrap}
 .notif-del{flex-shrink:0;width:44px;height:44px;min-width:44px;padding:var(--g1);border-radius:50%;display:flex;align-items:center;justify-content:center;background:none;border:none;color:var(--t4);cursor:pointer;margin-left:2px;align-self:center;transition:background var(--dur-sm) var(--ease),color var(--dur-sm) var(--ease)}
 .notif-del:active{background:var(--glass-2);color:var(--err)}
 /* Рядок із власною кнопкою видалення: дія й хрестик — СУСІДИ, а не кнопка в кнопці (так читалка не бачила
