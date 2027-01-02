@@ -79,6 +79,8 @@ interface TelegramWebApp {
   showPopup: (params: { title?: string; message: string; buttons?: { type: string; text?: string }[] }) => void
   openLink: (url: string) => void
   openTelegramLink: (url: string) => void
+  // Bot API 6.9+
+  requestWriteAccess?: (callback?: (allowed: boolean) => void) => void
   sendData: (data: string) => void
   switchInlineQuery: (query: string, choose_chat_types?: string[]) => void
   version: string

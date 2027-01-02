@@ -116,6 +116,39 @@ async function paymentFixtures(page: Page) {
   })
 }
 
+/** Рядок `property_views` у формі відповіді з вкладеними цілями (`useViewerActivity`). */
+export function viewOf(target: number | 'db') {
+  const p = target === 'db' ? null : PROPERTIES[target - 1]
+  return {
+    property: p && { id: p.id, db_id: DB_ID, name: p.name, owner_id: OWNER.id },
+    database: p ? null : { id: DB_ID, name: DB.name, owner_id: OWNER.id, type: DB.type, color: DB.color },
+    collection: null,
+  }
+}
+
+/** Усі блоки екрана сповіщень разом. Дати — від справжнього «сьогодні»: обхід годинника не морозить. */
+async function filledNotifications(page: Page) {
+  const ago = (days: number) => new Date(Date.now() - days * 86400000).toISOString()
+  const reminder = (id: number, over: Record<string, unknown>) => ({
+    id: `90000000-0000-0000-0000-00000000000${id}`, user_id: OWNER.id, is_read: id > 1, created_at: ago(id), ...over })
+  await page.route('**/rest/v1/notifications**', (r) => json(r, r.request().method() !== 'GET' ? [] : [
+    reminder(1, { type: 'rent_reminder', title: 'Платіж', body: null, data: {
+      property_id: PROPERTIES[0].id, property_name: PROPERTIES[0].name, tenant_name: 'ТОВ «Ромашка»', due_date: ago(0).slice(0, 10) } }),
+    reminder(4, { type: 'lease_reminder', title: 'Договір', body: null, data: {
+      property_id: PROPERTIES[1].id, property_name: 'Склад на Виставковій 14, корпус Б, другий поверх',
+      tenant_name: 'Товариство з обмеженою відповідальністю «Альтаїр-Девелопмент»', lease_end_date: ago(-25).slice(0, 10) } }),
+  ]))
+  await page.route('**/rest/v1/rent_payments**', (r) => json(r, [{
+    property_id: PROPERTIES[0].id, due_day: 1, created_at: ago(40),
+    property: { ...PROPERTIES[0], status: 'occupied', lease_start_date: null },
+  }]))
+  await page.route('**/rest/v1/property_views**', (r) => json(r, [
+    { ...viewOf(1), viewer_id: 'v-realtor', viewer_name: 'Олена Рієлтор', created_at: ago(0) },
+    { ...viewOf('db'), viewer_id: 'v-realtor', viewer_name: 'Олена Рієлтор', created_at: ago(1) },
+    { ...viewOf(2), viewer_id: null, viewer_name: 'Веб-перегляд', created_at: ago(2) },
+  ]))
+}
+
 const FOLDERS = [{
   id: '40000000-0000-0000-0000-0000000000a1', db_id: DB_ID, owner_id: OWNER.id,
   name: 'Перший поверх', sort_order: 100, created_at: NOW, updated_at: NOW,
@@ -527,13 +560,35 @@ export const OWNER_SCREENS: ScreenStep[] = [
     label: 'notifications-viewers',
     go: async (page) => {
       await page.route('**/rest/v1/property_views**', (r) => json(r, [
-        { property_id: PROPERTIES[0].id, db_id: null, viewer_id: 'v-realtor', viewer_name: 'Олена Рієлтор', created_at: NOW },
-        { property_id: PROPERTIES[1].id, db_id: null, viewer_id: 'v-realtor', viewer_name: 'Олена Рієлтор', created_at: NOW },
-        { property_id: null, db_id: DB_ID, viewer_id: 'v-editor', viewer_name: 'Оля Редактор', created_at: NOW },
+        { ...viewOf(1), viewer_id: 'v-realtor', viewer_name: 'Олена Рієлтор', created_at: NOW },
+        { ...viewOf(2), viewer_id: 'v-realtor', viewer_name: 'Олена Рієлтор', created_at: NOW },
+        { ...viewOf('db'), viewer_id: 'v-editor', viewer_name: 'Оля Редактор', created_at: NOW },
       ]))
       await atDbList(page)
       await page.locator('.tabbar [aria-label="Сповіщення"]').click()
       await expect(page.getByText('Хто переглядав')).toBeVisible({ timeout: 15_000 })
+    },
+  },
+  {
+    // ЗАПОВНЕНИЙ екран: борг, строк договору, перегляди й самі рядки з хрестиком. Доти обхід знав лише порожній стан
+    // і самих глядачів, тож рядок сповіщення — головне на цьому екрані — не міряв жоден гард.
+    label: 'notifications-filled',
+    go: async (page) => {
+      await filledNotifications(page)
+      await atDbList(page)
+      await page.locator('.tabbar [aria-label="Сповіщення"]').click()
+      await expect(page.locator('.notif-del').first()).toBeVisible({ timeout: 15_000 })
+    },
+  },
+  {
+    label: 'notifications-viewer-sheet',
+    go: async (page) => {
+      await filledNotifications(page)
+      await atDbList(page)
+      await page.locator('.tabbar [aria-label="Сповіщення"]').click()
+      await page.locator('.notif-i', { hasText: 'Олена Рієлтор' }).click({ timeout: 15_000 })
+      await expect(page.locator('.modal .sheet-row').first()).toBeVisible({ timeout: 15_000 })
+      await page.waitForTimeout(450)
     },
   },
   {
@@ -895,6 +950,19 @@ export const REALTOR_SCREENS: ScreenStep[] = [
     },
   },
   {
+    // Ріелтор: вкладок немає, є лише відкриття його підбірок.
+    label: 'realtor-notifications',
+    go: async (page) => {
+      await page.route('**/rest/v1/property_views**', (r) => json(r, [{
+        property: null, database: null, collection: { id: COL_ID, name: 'Для клієнта А', realtor_id: REALTOR.id },
+        viewer_id: null, viewer_name: 'Веб-перегляд підбірки', created_at: NOW,
+      }]))
+      await atRealtorHome(page)
+      await page.locator('.tabbar [aria-label="Сповіщення"]').click()
+      await expect(page.getByText('Хто переглядав')).toBeVisible({ timeout: 15_000 })
+    },
+  },
+  {
     // Аналітика ПІДБІРКИ — той самий екран, що `sharing-analytics` власника,
     // але інший стан рендера (інша роль, інше джерело даних, інші підписи), а
     // отже окремий крок: розходження між двома станами одного екрана — рівно
@@ -1091,6 +1159,23 @@ export const GUEST_SCREENS: ScreenStep[] = [
       await expect(page.getByText("Мої обʼєкти")).toBeVisible({ timeout: 20_000 })
       await page.getByText('Офіс 101').first().click()
       await expect(page.getByText('Корисна', { exact: true })).toBeVisible({ timeout: 15_000 })
+    },
+  },
+  {
+    // Календар платежів очима гостя: ті самі картки, але БЕЗ дій — вести платежі він не може.
+    label: 'guest-payment-calendar',
+    go: async (page) => {
+      await paymentFixtures(page)
+      await page.route('**/rest/v1/notifications**', (r) => json(r, [{
+        id: '90000000-0000-0000-0000-000000000001', user_id: DEFAULT_USER.id, type: 'rent_reminder', is_read: true,
+        title: 'Платіж', body: null, created_at: NOW,
+        data: { property_id: PROPERTIES[0].id, property_name: PROPERTIES[0].name, due_date: '2025-09-05' },
+      }]))
+      await page.goto('/')
+      await expect(page.getByText("Мої обʼєкти")).toBeVisible({ timeout: 20_000 })
+      await page.locator('.tabbar [aria-label="Сповіщення"]').click()
+      await page.locator('.notif-go').click({ timeout: 15_000 })
+      await expect(page.locator('.hdr-t')).toHaveText(/Платежі|Календар платежів/, { timeout: 15_000 })
     },
   },
   {

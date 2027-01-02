@@ -1,4 +1,5 @@
 import { z } from 'https://esm.sh/zod@3.23.8'
+import { appLink } from '../_shared/appLink.ts'
 
 // ── Telegram bot webhook ──────────────────────────────────────────────────────
 // Handles /start (and /start <deep_link_param>), /help and /privacy so users who land in the bot
@@ -26,22 +27,10 @@ const UpdateSchema = z.object({
 // Tokens are url-safe — anything else is ignored, never echoed back.
 // МУСИТЬ покривати ВСІ префікси useDeepLink: guest_/team_ тут колись бракувало,
 // і бот губив параметр запрошень, відповідаючи голим лінком на застосунок.
-const START_PARAM_RE = /^(db|prop|col|guest|team)_[A-Za-z0-9_-]{1,128}$/
-
-// Reduce a human-entered env value to a bare handle/short-name. TELEGRAM_APP_NAME
-// has been mis-entered as a full t.me URL instead of the bare short name, which
-// makes buildAppLink emit a doubled, unresolvable link — same trap as the
-// frontend's tgHandle in src/lib/telegram.ts. Drop scheme/host/query/@, keep the
-// last path segment (short names never contain '/').
-function tgHandle(v: string | undefined): string {
-  return (v ?? '').trim().replace(/^@/, '').split(/[?#]/)[0].split('/').filter(Boolean).pop() ?? ''
-}
+const START_PARAM_RE = /^(db|prop|col|guest|team|notif)_[A-Za-z0-9_-]{1,128}$/
 
 function buildAppLink(startParam?: string): string {
-  const bot = tgHandle(Deno.env.get('TELEGRAM_BOT_USERNAME'))
-  const app = tgHandle(Deno.env.get('TELEGRAM_APP_NAME'))
-  const base = app ? `https://t.me/${bot}/${app}` : `https://t.me/${bot}`
-  return startParam ? `${base}?startapp=${encodeURIComponent(startParam)}` : base
+  return appLink(Deno.env.get('TELEGRAM_BOT_USERNAME'), Deno.env.get('TELEGRAM_APP_NAME'), startParam)
 }
 
 // Публічна адреса застосунку — та сама, на яку пінить CORS (`ALLOWED_ORIGIN`).

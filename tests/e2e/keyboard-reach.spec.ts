@@ -89,7 +89,7 @@ test('сповіщення з переходом до обʼєкта: фокус
   }]))
   await page.goto('/')
   await page.locator('.tabbar [aria-label="Сповіщення"]').click()
-  const row = page.locator('.notif-i[role="button"]').first()
+  const row = page.locator('button.notif-go').first()
   await expect(row).toBeVisible({ timeout: 15_000 })
   await row.focus()
   await page.keyboard.press('Enter')

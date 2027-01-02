@@ -394,6 +394,54 @@ BEGIN
   RAISE NOTICE '  ✓ 070: сплачене й до-договірне не нагадується; pending і без договору — так';
 END $$;
 
+-- ════════════════════════════════════════════════════════════════════════════
+-- 086: видалене людиною нагадування не приходить знову; вимикач Telegram і мова
+-- доходять до розсилки; дедуп — за датою платежу; старі сховані прибираються
+-- ════════════════════════════════════════════════════════════════════════════
+DO $$
+DECLARE n INT; due DATE; r RECORD;
+  v_pid CONSTANT UUID := 'dddddddd-0000-0000-0000-000000000052';
+  v_owner CONSTANT UUID := 'bbbbbbbb-0000-0000-0000-000000000052';
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM rent_payments WHERE property_id = v_pid) THEN
+    RAISE NOTICE '  · 086: день платежу сьогодні поза 1..28 — перевірку пропущено';
+    RETURN;
+  END IF;
+  DELETE FROM notifications WHERE user_id = v_owner;
+  UPDATE users SET notification_push = false, language_code = 'en' WHERE id = v_owner;
+  SELECT * INTO r FROM get_due_reminders_today() x WHERE x.property_id = v_pid;
+  IF r.push IS DISTINCT FROM false OR r.lang IS DISTINCT FROM 'en' THEN
+    RAISE EXCEPTION '086: вимикач або мова не дійшли до розсилки (push=%, lang=%)', r.push, r.lang;
+  END IF;
+  UPDATE users SET notification_push = true, language_code = 'uk' WHERE id = v_owner;
+  due := r.due_date;
+
+  -- Маркер ІНШОЇ дати того ж місяця (день оплати перенесли) нагадування не глушить.
+  INSERT INTO notifications (user_id, type, title, data) VALUES
+    (v_owner, 'rent_reminder', 'Платіж', jsonb_build_object('property_id', v_pid, 'due_date', (due - 1)::TEXT));
+  SELECT count(*) INTO n FROM get_due_reminders_today() x WHERE x.property_id = v_pid;
+  IF n <> 1 THEN RAISE EXCEPTION '086: маркер іншої дати заглушив нагадування (% рядків)', n; END IF;
+
+  -- Рядок саме цієї дати, СХОВАНИЙ людиною: повторно не шлемо.
+  INSERT INTO notifications (user_id, type, title, data, hidden_at) VALUES
+    (v_owner, 'rent_reminder', 'Платіж', jsonb_build_object('property_id', v_pid, 'due_date', due::TEXT), now());
+  SELECT count(*) INTO n FROM get_due_reminders_today() x WHERE x.property_id = v_pid;
+  IF n <> 0 THEN RAISE EXCEPTION '086: видалене нагадування прийшло б знову (% рядків)', n; END IF;
+
+  -- Прибирання: лише СХОВАНІ й лише старші за 30 днів.
+  INSERT INTO notifications (user_id, type, title, hidden_at, created_at) VALUES
+    (v_owner, 'rent_reminder', 'старе сховане', now() - INTERVAL '31 days', now() - INTERVAL '60 days'),
+    (v_owner, 'rent_reminder', 'старе видиме', NULL, now() - INTERVAL '60 days');
+  SELECT purge_hidden_notifications() INTO n;
+  IF n <> 1 THEN RAISE EXCEPTION '086: прибирання стерло % рядків замість одного', n; END IF;
+  IF NOT EXISTS (SELECT 1 FROM notifications WHERE user_id = v_owner AND title = 'старе видиме') THEN
+    RAISE EXCEPTION '086: прибирання стерло ВИДИМЕ сповіщення';
+  END IF;
+  DELETE FROM notifications WHERE user_id = v_owner;
+
+  RAISE NOTICE '  ✓ 086: сховане не повторюється; вимикач і мова доходять; дедуп за датою; прибирання точкове';
+END $$;
+
 -- ── 065: нагадування про КІНЕЦЬ ДОГОВОРУ ────────────────────────────────────
 -- Три властивості, і кожна ламається окремо:
 --   • ПОРІГ — рядок віддається рівно на {30,7,1,0} днях, а не щодня все вікно

@@ -98,7 +98,6 @@ export interface Property {
   created_at: string
   updated_at: string
   photos?: PropertyPhoto[]
-  _view_count?: number
   /**
    * Рядок намальовано з SWR-кешу і він ще НЕ підтверджений мережею. Форма
    * редагування дивиться на цей прапорець: префіл із кешу треба переграти, коли
@@ -236,6 +235,7 @@ export interface PropertyView {
   viewer_name?: string
   action: NotificationAction
   created_at: string
+  property?: { name: string } | null
 }
 
 export interface Notification {

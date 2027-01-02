@@ -628,7 +628,22 @@ WITH checks(ord, item, migration, ok) AS (VALUES
   (91, 'роль можна змінити назад (рієлтор/гість → власник)', '085_role_switch.sql',
       COALESCE((SELECT p.prosrc NOT LIKE '%role_escalation_blocked%' AND p.prosrc LIKE '%NEW.plan%'
                   FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace AND n.nspname = 'public'
-                 WHERE p.proname = 'prevent_privilege_escalation'), false))
+                 WHERE p.proname = 'prevent_privilege_escalation'), false)),
+
+  -- 086: видалене нагадування не приходить знову, вимикач Telegram діє,
+  -- гість лишає слід перегляду, рієлтор чужих глядачів не бачить.
+  (92, 'сповіщення: видалення без повтору, вимикач Telegram, перегляди', '086_notifications_dismiss_and_prefs.sql',
+      EXISTS (SELECT 1 FROM information_schema.columns
+               WHERE table_schema = 'public' AND table_name = 'notifications' AND column_name = 'hidden_at')
+      AND (SELECT count(*) = 3 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace AND n.nspname = 'public'
+            WHERE p.proname IN ('get_due_reminders_today', 'get_due_guest_reminders', 'get_due_lease_reminders')
+              AND 'push' = ANY(p.proargnames)
+              AND NOT has_function_privilege('anon', p.oid, 'EXECUTE')
+              AND NOT has_function_privilege('authenticated', p.oid, 'EXECUTE'))
+      AND NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public'
+                       AND tablename = 'property_views' AND policyname = 'views_realtor_select')
+      AND EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'property_views'
+                   AND policyname = 'views_insert_auth' AND with_check LIKE '%is_guest_of_property%'))
 )
 SELECT
   CASE WHEN ok THEN '✅ OK     ' ELSE '❌ MISSING' END AS status,

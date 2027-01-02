@@ -39,7 +39,7 @@ interface PaymentItem {
 type MonthCount = 1 | 2 | 3 | 6
 
 export default function PaymentCalendarScreen() {
-  const { screenParams, user, showToast, navigate } = useAppSlice('screenParams', 'user', 'showToast', 'navigate')
+  const { screenParams, user, showToast, navigate, memberDbIds } = useAppSlice('screenParams', 'user', 'showToast', 'navigate', 'memberDbIds')
   // УСІ обʼєкти області (бази чи одного обʼєкта), а не лише зайняті. Поточні
   // платежі рахуються по зайнятих, але АРХІВ — це історія, і обʼєкт, який
   // звільнили, у ній лишається: доти його платежі зникали з архіву й із
@@ -49,6 +49,9 @@ export default function PaymentCalendarScreen() {
   // Валюта власника: гість і редактор інакше бачили платежі у своїй (080).
   const cur = useOwnerCurrency((screenParams.dbId as string | undefined) ?? properties.find(p => p.id === screenParams.propertyId)?.db_id,
     properties.find(p => p.id === screenParams.propertyId)?.owner_id)
+  // Гість бачить платежі свого обʼєкта (RLS), але вести їх не може: «Отримано» і «Видалити розклад» у нього
+  // завжди закінчувались відмовою. Сюди його веде і кнопка на обʼєкті, і нагадування.
+  const canEdit = properties.every(p => p.owner_id === user?.id || memberDbIds.includes(p.db_id))
   const occupied = useMemo(() => properties.filter(p => p.status === 'occupied'), [properties])
   // Періоди оренд з архіву правовідносин (067). `null` — архіву немає або він
   // не відповів: тоді межі й підписи працюють як до нього, без вигаданих дат.
@@ -454,8 +457,9 @@ export default function PaymentCalendarScreen() {
           // досяжним, навіть коли зараз не здано нічого.
           <div className="empty-state" style={{ paddingTop: 'var(--g8)' }}>
             <div className="empty-ic"><IconCalendar size={32} /></div>
-            <div className="empty-h">{tr('Немає орендованих обʼєктів')}</div>
-            <div className="empty-s">{tr('Встановіть орендарів для відстеження платежів')}</div>
+            {/* Один обʼєкт — сюди ведуть зі старого нагадування, а його вже звільнили чи видалили. */}
+            <div className="empty-h">{!propertyId ? tr('Немає орендованих обʼєктів') : properties[0] ? tr('Обʼєкт не в оренді') : tr('Обʼєкт не знайдено')}</div>
+            <div className="empty-s">{!propertyId ? tr('Встановіть орендарів для відстеження платежів') : properties[0] ? tr('Платежі зʼявляться, коли його здадуть в оренду') : tr('Його видалили або доступ до нього закрито')}</div>
           </div>
 
         ) : activeTab === 'current' ? (
@@ -500,6 +504,7 @@ export default function PaymentCalendarScreen() {
                       onDeleteSchedule={() => handleDeleteSchedule(item.property)}
                       onEditPaid={() => navigate('payment-confirm', { propertyId: item.property.id, dbId: item.property.db_id, dueDate: item.dueDate })}
                       onUnpay={() => item.record && handleUnpay(item.record, item.property.name)}
+                      canEdit={canEdit}
                       userCurrency={cur}
                     />
                   ))}
@@ -545,6 +550,7 @@ export default function PaymentCalendarScreen() {
                         onDeleteSchedule={() => handleDeleteSchedule(item.property)}
                         onEditPaid={() => navigate('payment-confirm', { propertyId: item.property.id, dbId: item.property.db_id, dueDate: item.dueDate })}
                         onUnpay={() => item.record && handleUnpay(item.record, item.property.name)}
+                        canEdit={canEdit}
                         userCurrency={cur}
                       />
                     ))}
@@ -563,7 +569,7 @@ export default function PaymentCalendarScreen() {
                 в ньому вже є: найближчі платежі. Блок «немає розкладу» — це
                 список СПРАВ, а не платежів; угорі він відсував календар за фолд
                 і на пристрої читався як «платежів немає взагалі». */}
-            {propsWithoutSchedule.length > 0 && (
+            {canEdit && propsWithoutSchedule.length > 0 && (
               <>
                 <div className="over">
                   <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconFile size={14} color="#fb923c" />{tr('Немає розкладу')}</span>
@@ -595,11 +601,11 @@ export default function PaymentCalendarScreen() {
               </>
             )}
 
-            {monthSections.every(s => s.items.length === 0 && s.totalCount === 0) && propsWithoutSchedule.length === 0 && (
+            {monthSections.every(s => s.items.length === 0 && s.totalCount === 0) && (propsWithoutSchedule.length === 0 || !canEdit) && (
               <div className="empty-state" style={{ paddingTop: 'var(--g6)' }}>
                 <div className="empty-ic"><IconCalendar size={32} /></div>
                 <div className="empty-h">{tr('Платежів немає')}</div>
-                <div className="empty-s">{tr('Всі розклади налаштовано — тут зʼявляться майбутні платежі')}</div>
+                <div className="empty-s">{canEdit ? tr('Всі розклади налаштовано — тут зʼявляться майбутні платежі') : tr('Власник ще не налаштував розклад оплати')}</div>
               </div>
             )}
           </div>
@@ -704,7 +710,7 @@ export default function PaymentCalendarScreen() {
                                 видалений, і тоді «Редагувати» вело б в екран без
                                 даних. */}
                             </div>
-                            {prop && (
+                            {prop && canEdit && (
                               <div className="pay-acts">
                                 <button
                                   type="button"
@@ -752,10 +758,11 @@ interface PaymentItemCardProps {
   onDeleteSchedule: () => void
   onEditPaid?: () => void
   onUnpay?: () => void
+  canEdit: boolean
   userCurrency?: string
 }
 
-function PaymentItemCard({ item, statusColor, textColor, label, onMarkPaid, onEdit, onDeleteSchedule, onEditPaid, onUnpay, userCurrency }: PaymentItemCardProps) {
+function PaymentItemCard({ item, statusColor, textColor, label, onMarkPaid, onEdit, onDeleteSchedule, onEditPaid, onUnpay, canEdit, userCurrency }: PaymentItemCardProps) {
   const isPaid     = item.record?.status === 'paid'
   const isPartial  = isPartialRecord(item.record)
   // rent_rate — сира ставка ($/м² чи $/добу для per_m2/per_day), не сума до
@@ -801,7 +808,7 @@ function PaymentItemCard({ item, statusColor, textColor, label, onMarkPaid, onEd
           )}
         </div>
 
-        {!isPaid ? (
+        {!canEdit ? null : !isPaid ? (
           <button type="button" className="pay-pill" onClick={onMarkPaid}>
             {isPartial
               ? <><IconPlus size={12} /> {tr('Доплата')}</>
@@ -830,14 +837,16 @@ function PaymentItemCard({ item, statusColor, textColor, label, onMarkPaid, onEd
       </div>
 
       {/* Bottom action row */}
-      <div className="pay-acts">
-        <button type="button" className="pay-act" onClick={onEdit}>
-          <IconEdit size={14} /> {tr('Редагувати розклад')}
-        </button>
-        <button type="button" className="pay-act danger" onClick={onDeleteSchedule}>
-          <IconTrash size={12} /> {tr('Видалити розклад')}
-        </button>
-      </div>
+      {canEdit && (
+        <div className="pay-acts">
+          <button type="button" className="pay-act" onClick={onEdit}>
+            <IconEdit size={14} /> {tr('Редагувати розклад')}
+          </button>
+          <button type="button" className="pay-act danger" onClick={onDeleteSchedule}>
+            <IconTrash size={12} /> {tr('Видалити розклад')}
+          </button>
+        </div>
+      )}
     </div>
   )
 }

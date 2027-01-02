@@ -108,7 +108,7 @@ export default function PropertyDetailScreen() {
   // лише повторний ефект ОДНОГО монтажу, тож десять відкриттів картки давали
   // десять рядків, і стрічка «хто переглядав» тонула б у них.
   useEffect(() => {
-    if (property) recordPropertyView(property.id, user ?? null)
+    if (property) recordPropertyView(property.id, property.owner_id, user ?? null)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [property?.id])
 

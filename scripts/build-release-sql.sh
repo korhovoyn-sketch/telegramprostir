@@ -189,6 +189,10 @@ PREFLIGHT
 DROP FUNCTION IF EXISTS get_public_property_preview(TEXT);
 DROP FUNCTION IF EXISTS get_public_db_preview(TEXT);
 DROP FUNCTION IF EXISTS get_public_collection_preview(TEXT);
+-- 086 додала розсилці колонки `push` і `lang`, а 053/070/073 створюють її без них.
+DROP FUNCTION IF EXISTS get_due_reminders_today();
+DROP FUNCTION IF EXISTS get_due_guest_reminders();
+DROP FUNCTION IF EXISTS get_due_lease_reminders();
 
 RESIGN
   echo

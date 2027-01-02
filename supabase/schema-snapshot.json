@@ -528,6 +528,7 @@
             "body",
             "created_at",
             "data",
+            "hidden_at",
             "id",
             "is_read",
             "title",
@@ -1118,6 +1119,14 @@
                 ],
                 "required": [
                     "p_uid"
+                ]
+            }
+        ],
+        "purge_hidden_notifications": [
+            {
+                "args": [
+                ],
+                "required": [
                 ]
             }
         ],

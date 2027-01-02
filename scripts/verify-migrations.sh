@@ -191,6 +191,8 @@ INSERT INTO properties (id,db_id,owner_id,name,status)
 VALUES ('99990000-0000-0000-0000-000000000001',
         'd0000000-0000-0000-0000-00000000000b',
         'a0000000-0000-0000-0000-00000000000a','Підкидень','free');" >/dev/null
+# 086 змінила форму результату цієї функції, а 053 створює її старою.
+$PSQL -d shadow_rls -c "DROP FUNCTION IF EXISTS get_due_reminders_today();" >/dev/null
 $PSQL -d shadow_rls -f supabase/migrations/053_owner_policies_target_ownership.sql >/dev/null
 left=$($PSQL -d shadow_rls -At -c "
 SELECT count(*) FROM properties p JOIN databases d ON d.id=p.db_id

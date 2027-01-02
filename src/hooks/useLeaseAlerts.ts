@@ -1,8 +1,7 @@
 'use client'
 
-import { useState, useCallback } from 'react'
 import { supabase } from '@/lib/supabase'
-import { useAppStore } from '@/store/appStore'
+import { useFeed } from '@/hooks/useFeed'
 import { daysUntil } from '@/lib/utils'
 
 // Наближення кінця договору — це СТАН, а не подія. Тому тримаємо його похідним
@@ -28,55 +27,41 @@ function levelFor(days: number): LeaseAlert['level'] {
   return 'soon'
 }
 
-export function useLeaseAlerts() {
-  const [alerts, setAlerts] = useState<LeaseAlert[]>([])
-  const [loading, setLoading] = useState(false)
-  const userId = useAppStore((s) => s.user?.id)
+async function fetchLeaseAlerts(userId: string): Promise<LeaseAlert[]> {
+  // Межа порівняння — календарна дата, тож рахуємо в ISO 'YYYY-MM-DD'.
+  const limit = new Date(Date.now() + LEASE_ALERT_DAYS * 86400000)
+    .toISOString().slice(0, 10)
 
-  const loadLeaseAlerts = useCallback(async () => {
-    if (!userId) return
-    setLoading(true)
-    try {
-      // Межа порівняння — календарна дата, тож рахуємо в ISO 'YYYY-MM-DD'.
-      const limit = new Date(Date.now() + LEASE_ALERT_DAYS * 86400000)
-        .toISOString().slice(0, 10)
+  const { data, error } = await supabase
+    .from('properties')
+    .select('id, db_id, name, tenant_name, lease_end_date')
+    .eq('owner_id', userId)
+    .eq('status', 'occupied')
+    .not('lease_end_date', 'is', null)
+    .lte('lease_end_date', limit)
+    .order('lease_end_date', { ascending: true })
+  if (error) throw error
 
-      const { data, error } = await supabase
-        .from('properties')
-        .select('id, db_id, name, tenant_name, lease_end_date')
-        .eq('owner_id', userId)
-        .eq('status', 'occupied')
-        .not('lease_end_date', 'is', null)
-        .lte('lease_end_date', limit)
-        .order('lease_end_date', { ascending: true })
-
-      // Тихо: екран сповіщень не має падати через цю додаткову вибірку.
-      if (error) { setAlerts([]); return }
-
-      // Фільтри дублюються на клієнті НЕ через недовіру до RLS, а тому що це
-      // ЄДИНЕ джерело сенсу тексту: рядок без дати дав би «закінчився 20671
-      // день тому» (епоха), а рядок поза вікном — попередження без причини.
-      const mapped: LeaseAlert[] = []
-      for (const p of data ?? []) {
-        const row = p as { id: string; db_id: string; name: string; tenant_name: string | null; lease_end_date: string | null }
-        if (!row.lease_end_date) continue
-        const days = daysUntil(row.lease_end_date)
-        if (!Number.isFinite(days) || days > LEASE_ALERT_DAYS) continue
-        mapped.push({
-          propertyId: row.id,
-          dbId: row.db_id,
-          name: row.name,
-          tenantName: row.tenant_name,
-          leaseEnd: row.lease_end_date,
-          days,
-          level: levelFor(days),
-        })
-      }
-      setAlerts(mapped)
-    } finally {
-      setLoading(false)
-    }
-  }, [userId])
-
-  return { alerts, loading, loadLeaseAlerts }
+  // Фільтри дублюються на клієнті НЕ через недовіру до RLS, а тому що це
+  // ЄДИНЕ джерело сенсу тексту: рядок без дати дав би «закінчився 20671
+  // день тому» (епоха), а рядок поза вікном — попередження без причини.
+  const mapped: LeaseAlert[] = []
+  for (const p of data ?? []) {
+    const row = p as { id: string; db_id: string; name: string; tenant_name: string | null; lease_end_date: string | null }
+    if (!row.lease_end_date) continue
+    const days = daysUntil(row.lease_end_date)
+    if (!Number.isFinite(days) || days > LEASE_ALERT_DAYS) continue
+    mapped.push({
+      propertyId: row.id,
+      dbId: row.db_id,
+      name: row.name,
+      tenantName: row.tenant_name,
+      leaseEnd: row.lease_end_date,
+      days,
+      level: levelFor(days),
+    })
+  }
+  return mapped
 }
+
+export const useLeaseAlerts = () => useFeed('leases', fetchLeaseAlerts)
