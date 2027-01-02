@@ -232,13 +232,16 @@ test('текст нагадування — з даних і МОВОЮ заст
       property_id: '20000000-0000-0000-0000-000000000001', property_name: 'Офіс 101', tenant_name: 'Фоп Плотко', due_date: '2026-09-05' } }),
     notif(2, { type: 'lease_reminder', title: 'Договір: Склад', body: 'Закінчується завтра', data: {
       property_id: '20000000-0000-0000-0000-000000000002', property_name: 'Склад', tenant_name: null, lease_end_date: '2026-09-30' } }),
+    notif(3, { type: 'lease_reminder', title: 'Договір: Ангар', body: 'Закінчується завтра', data: {
+      property_id: '20000000-0000-0000-0000-000000000003', property_name: 'Ангар', tenant_name: null, lease_end_date: '2099-09-30' } }),
   ], { lang: 'en' })
   await page.addInitScript(() => localStorage.setItem('ps_lang', 'en'))
   await page.goto('/')
   await page.locator('.tabbar [data-t="notifications"]').click({ timeout: 20_000 })
   const row = (t: string) => page.locator('.notif-i.split', { hasText: t })
   await expect(row('Payment for Офіс 101')).toContainText('Due 2026-09-05 · Фоп Плотко', { timeout: 15_000 })
-  await expect(row('Lease: Склад')).toContainText('Ends 2026-09-30')
+  await expect(row('Lease: Склад')).toContainText('Ended 2026-09-30')
+  await expect(row('Lease: Ангар')).toContainText('Ends 2099-09-30')
   // «Завтра» через тиждень — неправда: відносних днів у збереженому рядку немає.
   await expect(page.getByText('завтра')).toHaveCount(0)
 })
