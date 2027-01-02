@@ -98,3 +98,17 @@ test('підсвітка переїжджає на вибраний варіан
   await page.waitForTimeout(400)
   expect((await measure(page))[0].off).toBeLessThan(0.5)
 })
+
+test('підсвітка тримається вибраного варіанта, коли ширину міняють самі кнопки, а не смуга', async ({ page }) => {
+  // Смуга на всю ширину лишається тією самою, коли доїхав шрифт чи кнопки ще розтягуються на перших кадрах
+  // (так із «зменшенням руху»). Підсвітка стояла за старою шириною: еталонний кадр застав її посеред «Вільно».
+  await ownerFixtures(page)
+  await OWNER_SCREENS.find((s) => s.label === 'db-objects')!.go(page)
+  await page.waitForTimeout(400)
+  const width = () => page.locator('.seg').first().evaluate((el) => (el as HTMLElement).offsetWidth)
+  const before = await width()
+  await page.addStyleTag({ content: '.seg-b:nth-of-type(2){letter-spacing:3px}' })
+  await page.waitForTimeout(400)
+  expect(await width(), 'смуга мусить лишитись тією самою, інакше перевіряється інше').toBe(before)
+  expect((await measure(page))[0].off).toBeLessThan(0.5)
+})
