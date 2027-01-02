@@ -262,7 +262,8 @@ test('найближчі платежі: збій записів оплат не
   await page.goto('/')
   await expect(page.getByText('Мої бази')).toBeVisible({ timeout: 20_000 })
   await page.locator('.tabbar [aria-label="Сповіщення"]').click()
-  await page.waitForTimeout(1500)
+  // Збій названо, а не сховано за порожнім станом.
+  await expect(page.getByRole('button', { name: /Завантажилось не все|Спробувати ще раз/ })).toBeVisible({ timeout: 10_000 })
   await expect(page.getByText('Найближчі платежі')).toHaveCount(0)
   await expect(page.getByText(/Прострочено/)).toHaveCount(0)
 })

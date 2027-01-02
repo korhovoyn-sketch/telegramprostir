@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useAppSlice } from '@/store/appStore'
+import { useAppSlice, useAppStore } from '@/store/appStore'
 import { readInChunks, byKeys } from '@/lib/fetchAll'
 import { supabase } from '@/lib/supabase'
 import Header from '@/components/ui/Header'
@@ -27,6 +27,7 @@ function last7DayLabels(): string[] {
 
 export default function SharingAnalyticsScreen() {
   const { screenParams } = useAppSlice('screenParams')
+  const userId = useAppStore((s) => s.user?.id)
   const [views, setViews] = useState<PropertyView[]>([])
   const [loading, setLoading] = useState(true)
   const [reloadKey, setReloadKey] = useState(0)
@@ -42,11 +43,13 @@ export default function SharingAnalyticsScreen() {
     // let the earlier (slower) request overwrite the newer screen's data.
     let cancelled = false
     async function load() {
-      if (!screenParams.propertyId && !screenParams.dbId && !screenParams.collectionId) return
+      if (!userId || (!screenParams.propertyId && !screenParams.dbId && !screenParams.collectionId)) return
       setLoading(true)
       try {
         // Use a 30-day window for the viewer list; chart is last 7 days
         const thirtyDaysAgo = new Date(Date.now() - 30 * 86400000).toISOString()
+        // Власні відкриття — не аудиторія: у проді їх було 799 із 809, і екран показував власникові його самого.
+        const notMe = `viewer_id.is.null,viewer_id.neq.${userId}`
         let viewData: PropertyView[] = []
 
         if (screenParams.propertyId) {
@@ -55,6 +58,7 @@ export default function SharingAnalyticsScreen() {
             .from('property_views')
             .select('id,property_id,viewer_id,viewer_name,action,created_at')
             .eq('property_id', screenParams.propertyId)
+            .or(notMe)
             .gte('created_at', thirtyDaysAgo)
             .order('created_at', { ascending: false })
             .limit(200)
@@ -75,13 +79,14 @@ export default function SharingAnalyticsScreen() {
             const merged = await readInChunks(propIds, async (chunk) => {
               const { data, error } = await supabase
                 .from('property_views')
-                .select('id,property_id,viewer_id,viewer_name,action,created_at')
+                .select('id,property_id,viewer_id,viewer_name,action,created_at,property:properties(name)')
                 .in('property_id', chunk)
+                .or(notMe)
                 .gte('created_at', thirtyDaysAgo)
                 .order('created_at', { ascending: false })
                 .limit(200)
               if (error) throw error
-              return (data ?? []) as PropertyView[]
+              return (data ?? []) as unknown as PropertyView[]
             }, byKeys<PropertyView>(['created_at', 'desc'], ['id', 'asc']))
             viewData = merged.slice(0, 200)
           }
@@ -93,6 +98,7 @@ export default function SharingAnalyticsScreen() {
             .from('property_views')
             .select('id,property_id,viewer_id,viewer_name,action,created_at')
             .eq('db_id', screenParams.dbId)
+            .or(notMe)
             .gte('created_at', thirtyDaysAgo)
             .order('created_at', { ascending: false })
             .limit(200)
@@ -112,6 +118,7 @@ export default function SharingAnalyticsScreen() {
             .from('property_views')
             .select('id,property_id,viewer_id,viewer_name,action,created_at')
             .eq('collection_id', screenParams.collectionId)
+            .or(notMe)
             .gte('created_at', thirtyDaysAgo)
             .order('created_at', { ascending: false })
             .limit(200)
@@ -138,7 +145,7 @@ export default function SharingAnalyticsScreen() {
     }
     load()
     return () => { cancelled = true }
-  }, [screenParams.propertyId, screenParams.dbId, screenParams.collectionId, reloadKey])
+  }, [userId, screenParams.propertyId, screenParams.dbId, screenParams.collectionId, reloadKey])
 
   const maxVal = Math.max(...chartData, 1)
 
@@ -270,7 +277,8 @@ export default function SharingAnalyticsScreen() {
                      v.action === 'document' ? tr('завантажив документ') :
                      v.action === 'share' ? tr('поділився посиланням') :
                      v.action === 'favorite' ? tr('додав до обраних') :
-                     tr('переглянув')}
+                     // В аналітиці бази без назви незрозуміло, ЩО саме відкрили.
+                     v.property?.name ?? (kind === 'db' ? tr('база') : tr('переглянув'))}
                   </div>
                 </div>
                 <div className="view-r">

@@ -121,13 +121,13 @@ export function buildDeepLink(startParam: string): string {
  *  мають навігувати додому, коли такий параметр присутній — інакше екран
  *  блимає домашнім перед лендингом diп-лінка. Єдине джерело правди: три
  *  інлайн-копії списку вже якось розійшлися (team_ був пропущений скрізь). */
-const DEEP_LINK_PREFIXES = ['db_', 'prop_', 'col_', 'guest_', 'team_'] as const
+const DEEP_LINK_PREFIXES = ['db_', 'prop_', 'col_', 'guest_', 'team_', 'notif_'] as const
 export function isDeepLinkStartParam(p: string | null | undefined): boolean {
   return !!p && DEEP_LINK_PREFIXES.some((x) => p.startsWith(x))
 }
 
 /** Deep-link kind = the prefix without its trailing underscore. */
-export type DeepLinkKind = 'db' | 'prop' | 'col' | 'guest' | 'team'
+export type DeepLinkKind = 'db' | 'prop' | 'col' | 'guest' | 'team' | 'notif'
 
 /**
  * Parse a start_param into its kind + token. Single source for the
@@ -205,4 +205,28 @@ export function downloadViaTelegram(url: string, fileName: string): void {
     }
   } catch { /* старий клієнт кидає на невідомому методі — нижче запасний шлях */ }
   openFallback()
+}
+
+// ── Дозвіл боту писати ───────────────────────────────────────────────────────
+
+/**
+ * Чи може бот написати людині; якщо ні — спитати нативним вікном Telegram.
+ *
+ * Хто зайшов за посиланням, а не через /start, тому бот писати НЕ може (403), і
+ * нагадування про оплату не доходили мовчки. Клієнт без цього методу чи поза
+ * Telegram — `true`: спитати нічим, а відмовляти людині нема за що. Якщо дозвіл
+ * уже є, Telegram відповідає одразу, без вікна.
+ */
+export function ensureWriteAccess(): Promise<boolean> {
+  const tg = window.Telegram?.WebApp
+  const ask = tg?.requestWriteAccess
+  if (!tg || !ask) return Promise.resolve(true)
+  return new Promise((resolve) => {
+    try {
+      ask.call(tg, (allowed) => resolve(allowed))
+    } catch {
+      // SDK кидає на клієнтах до 6.9 і коли вікно вже відкрите.
+      resolve(true)
+    }
+  })
 }

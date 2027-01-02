@@ -61,7 +61,6 @@ interface AppState {
   memberDbIds: string[]
   setMemberDbIds: (ids: string[]) => void
   setNotifications: (notifs: Notification[]) => void
-  markAllRead: () => void
   setOnline: (online: boolean) => void
 }
 
@@ -189,14 +188,6 @@ export const useAppStore = create<AppState>((set, get) => ({
   setNotifications: (notifications) => {
     const unreadCount = notifications.filter((n) => !n.is_read).length
     set({ notifications, unreadCount })
-  },
-
-  markAllRead: () => {
-    const { notifications } = get()
-    set({
-      notifications: notifications.map((n) => ({ ...n, is_read: true })),
-      unreadCount: 0,
-    })
   },
 }))
 

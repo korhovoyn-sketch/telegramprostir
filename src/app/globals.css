@@ -414,7 +414,7 @@ body{
 .hdr-t-sub{font-size:var(--fs-cap1);color:var(--t3);font-weight:var(--fw-reg);margin-top:2px;line-height:1}
 /* 44×44 tap target (WCAG 2.5.8): visual icon stays small, padding compensates */
 .hdr-a{width:auto;height:32px;display:flex;align-items:center;justify-content:center;color:var(--t1);font-size:var(--fs-call);background:none;border:none;cursor:pointer;position:relative;transition:transform var(--dur-xs) ease,filter var(--dur-sm) ease,opacity var(--dur-xs) ease;min-width:44px;min-height:44px;padding:var(--g1-5);white-space:nowrap;flex-shrink:0}
-.hdr-a.txt{width:auto;padding:0 var(--g3);font-size:var(--fs-foot);font-weight:600;color:#aae2ff}
+.hdr-a.txt{width:auto;padding:0 var(--g3);font-size:var(--fs-foot);font-weight:600}
 .hdr-a-dot{position:absolute;top:-2px;right:-2px;width:10px;height:10px;border-radius:50%;background:#FF3B30;border:1.5px solid #06051a}
 .hdr-sp{width:44px;flex-shrink:0}
 .hdr-a:active{transform:scale(.92)}
@@ -1580,8 +1580,8 @@ button.obj-price:active{transform:scale(.94)}
    клавіатури і не оголошується читалкою. Скидаємо UA-стилі кнопки, щоб рядок
    лишався візуально тим самим (той самий прийом, що для `.sheet-row`). */
 button.notif-i{width:100%;background:none;font:inherit;color:inherit;text-align:left;-webkit-appearance:none;appearance:none}
-.notif-i.unread{background:var(--unread-bg)}
-.notif-i.unread::before{content:'';position:absolute;left:6px;top:50%;transform:translateY(-50%);width:5px;height:5px;border-radius:50%;background:var(--unread-dot);box-shadow:0 0 6px var(--ok-bd)}
+.notif-i.fresh{background:var(--unread-bg)}
+.notif-i.fresh::before{content:'';position:absolute;left:6px;top:50%;transform:translateY(-50%);width:5px;height:5px;border-radius:50%;background:var(--unread-dot);box-shadow:0 0 6px var(--ok-bd)}
 .notif-ic{width:36px;height:36px;border-radius:var(--r-icon);display:flex;align-items:center;justify-content:center;font-size:var(--fs-sub);flex-shrink:0;border:var(--bd)}
 .notif-mn{flex:1;min-width:0}
 /* Notification title — Footnote Semibold (slightly bigger than before for readability) */
@@ -1589,9 +1589,22 @@ button.notif-i{width:100%;background:none;font:inherit;color:inherit;text-align:
 /* Notification body — Caption 1 */
 .notif-s{font-size:var(--fs-cap1);color:var(--t3);margin-top:3px;line-height:var(--lh-norm)}
 /* Timestamp — Caption 2 */
-.notif-t{font-size:var(--fs-cap2);color:var(--t4);flex-shrink:0;padding-top:2px;white-space:nowrap}
+.notif-t{font-size:var(--fs-cap2);color:var(--t2);flex-shrink:0;padding-top:2px;white-space:nowrap}
 .notif-del{flex-shrink:0;width:44px;height:44px;min-width:44px;padding:var(--g1);border-radius:50%;display:flex;align-items:center;justify-content:center;background:none;border:none;color:var(--t4);cursor:pointer;margin-left:2px;align-self:center;transition:background var(--dur-sm) var(--ease),color var(--dur-sm) var(--ease)}
 .notif-del:active{background:var(--glass-2);color:var(--err)}
+/* Рядок із власною кнопкою видалення: дія й хрестик — СУСІДИ, а не кнопка в кнопці (так читалка не бачила
+   хрестика взагалі). Поле рядка переходить у саму дію, щоб тап біля краю теж спрацьовував. */
+.notif-i.split{padding:0;align-items:stretch}
+.notif-go{flex:1;min-width:0;display:flex;align-items:flex-start;gap:11px;padding:var(--g3) 0 var(--g3) var(--pad-card);border:none;background:none;font:inherit;color:inherit;text-align:left;-webkit-appearance:none;appearance:none}
+button.notif-go{cursor:pointer;transition:background var(--dur-sm)}
+button.notif-go:active{background:var(--glass-2)}
+.notif-more{display:flex;justify-content:center;padding:0 var(--g3) var(--g3)}
+/* Час (або сума) — у рядку НАЗВИ, а не окремою колонкою: колонка забирала чверть ширини й у другого рядка, де її
+   немає, і «ТОВ Ромашка» переносилось на третій. */
+.notif-hd{display:flex;align-items:baseline;gap:var(--g2)}
+.notif-hd .notif-n{flex:1;min-width:0}
+/* Сума — дані, а не час: тон грошей і розмір назви. */
+.notif-t.sum{color:var(--ok-fg);font-size:var(--fs-foot);font-weight:var(--fw-semi);padding-top:0}
 
 /* ── MODAL ── */
 .modal-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);z-index:var(--z-overlay);display:flex;flex-direction:column;align-items:stretch;justify-content:flex-end;padding-bottom:min(var(--keyboard-h,0px),55vh);transition:padding-bottom .25s ease-out;animation:overlayFade var(--dur-md) ease backwards}
@@ -1871,6 +1884,7 @@ button.notif-i{width:100%;background:none;font:inherit;color:inherit;text-align:
 .sheet-row:active:not(:disabled){background:var(--glass-2)}
 .sheet-ic{width:30px;height:30px;border-radius:var(--r-xs);display:flex;align-items:center;justify-content:center;background:var(--glass-2);color:var(--t2);flex-shrink:0}
 .sheet-lbl{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sheet-ic.bare{background:none}
 .sheet-chev{color:var(--t4);flex-shrink:0}
 .sheet-row.danger{color:var(--err-fg)}
 .sheet-row.danger .sheet-ic{background:var(--err-bg);color:var(--err-fg)}

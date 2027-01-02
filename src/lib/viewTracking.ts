@@ -36,11 +36,9 @@ function viewerName(user: User): string {
 /**
  * Слід перегляду БАЗИ (`property_id` NULL, `db_id` заповнений).
  *
- * ВЛАСНІ відкриття НЕ пишуться, і це не косметика: власник відкриває свою базу
- * щодня, тож його рядки були б переважною більшістю таблиці, а в стрічці все
- * одно відфільтровані. Для карток історична поведінка лишається як була —
- * там на кількості переглядів стоїть `_view_count`, і тиха зміна семантики
- * зрушила б цифру на всіх картках.
+ * ВЛАСНІ відкриття НЕ пишуться ні тут, ні для картки: власник відкриває своє
+ * щодня, і його рядки були 799 із 809 у проді (замір 02.01.2027) — аналітика
+ * показувала власникові його самого.
  *
  * До міграції 063 RLS цю вставку МОВЧКИ відхиляє (`property_id IS NULL` не
  * проходив предикат), тож фронт безпечно деплоїться раніше за неї: слідів
@@ -58,13 +56,14 @@ export function recordDbView(dbId: string | undefined, dbOwnerId: string | undef
   }).then(() => {})
 }
 
-/** Слід перегляду КАРТКИ. Пише всіх, включно з власником (див. `_view_count`). */
-export function recordPropertyView(propertyId: string, user: User | null) {
-  if (throttled(`prop:${propertyId}:${user?.id ?? 'anon'}`)) return
+/** Слід перегляду КАРТКИ: рієлтор, редактор, гість (гостя пускає 086). */
+export function recordPropertyView(propertyId: string, ownerId: string, user: User | null) {
+  if (!user || ownerId === user.id) return
+  if (throttled(`prop:${propertyId}:${user.id}`)) return
   supabase.from('property_views').insert({
     property_id: propertyId,
-    viewer_id: user?.id ?? null,
-    viewer_name: user ? viewerName(user) : null,
+    viewer_id: user.id,
+    viewer_name: viewerName(user),
     action: 'view',
   }).then(() => {})
 }

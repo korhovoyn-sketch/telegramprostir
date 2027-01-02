@@ -1989,3 +1989,64 @@ BEGIN
   PERFORM set_config('request.jwt.claims', '', false);
   RAISE NOTICE '  ✓ 085: роль owner/realtor/guest перемикається в обидва боки; тариф і чужі рядки — ні; доступу зміна ролі не дає';
 END $$;
+
+-- ── 086: перегляди — гість лишає слід, рієлтор чужих глядачів не бачить ───────
+-- І сховане людиною сповіщення повертається лише нею самою.
+DO $$
+DECLARE o  UUID := 'a0000000-0000-0000-0000-000000000861';
+        g  UUID := 'a0000000-0000-0000-0000-000000000862';
+        rl UUID := 'a0000000-0000-0000-0000-000000000863';
+        db UUID := 'd0000000-0000-0000-0000-000000000861';
+        d2 UUID := 'd0000000-0000-0000-0000-000000000862';
+        p  UUID := 'f0000000-0000-0000-0000-000000000861';
+        p2 UUID := 'f0000000-0000-0000-0000-000000000862';
+        n  INT;
+BEGIN
+  INSERT INTO users (id,tg_id,first_name,role) VALUES
+    (o,908601,'Власник086','owner'), (g,908602,'Гість086','guest'), (rl,908603,'Рієлтор086','realtor');
+  INSERT INTO databases (id,owner_id,name,type,color) VALUES
+    (db,o,'База086','business_center','blue'), (d2,o,'Закрита086','business_center','blue');
+  INSERT INTO properties (id,db_id,owner_id,name) VALUES (p,db,o,'Обʼєкт086'), (p2,d2,o,'Чужий086');
+  INSERT INTO guest_links (owner_id,db_id,guest_user_id,status) VALUES (o,db,g,'active');
+  INSERT INTO realtor_subscriptions (realtor_id,db_id) VALUES (rl,db);
+  INSERT INTO notifications (user_id,type,title) VALUES (o,'rent_reminder','Своє086');
+
+  PERFORM pg_temp.login('908602@telegram.propspace.app');
+  SET LOCAL ROLE authenticated;
+  INSERT INTO property_views (property_id,viewer_id,viewer_name,action) VALUES (p,g,'Гість086','view');
+  INSERT INTO property_views (db_id,viewer_id,viewer_name,action) VALUES (db,g,'Гість086','view');
+  BEGIN
+    INSERT INTO property_views (property_id,viewer_id,viewer_name,action) VALUES (p2,g,'Гість086','view');
+    RAISE EXCEPTION '086: гість залишив слід на обʼєкті, до якого не має доступу';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  BEGIN
+    INSERT INTO property_views (db_id,viewer_id,viewer_name,action) VALUES (d2,g,'Гість086','view');
+    RAISE EXCEPTION '086: гість залишив слід на базі, до якої не має доступу';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  UPDATE notifications SET hidden_at = now() WHERE user_id = o;
+  GET DIAGNOSTICS n = ROW_COUNT;
+  IF n <> 0 THEN RAISE EXCEPTION '086: сховано ЧУЖЕ сповіщення'; END IF;
+  RESET ROLE;
+
+  PERFORM pg_temp.login('908603@telegram.propspace.app');
+  SET LOCAL ROLE authenticated;
+  SELECT count(*) INTO n FROM property_views WHERE property_id = p OR db_id = db;
+  IF n <> 0 THEN RAISE EXCEPTION '086: рієлтор бачить, хто ще дивиться базу власника (% рядків)', n; END IF;
+  RESET ROLE;
+
+  PERFORM pg_temp.login('908601@telegram.propspace.app');
+  SET LOCAL ROLE authenticated;
+  SELECT count(*) INTO n FROM property_views WHERE property_id = p OR db_id = db;
+  IF n <> 2 THEN RAISE EXCEPTION '086: власник бачить % переглядів гостя замість двох', n; END IF;
+  UPDATE notifications SET hidden_at = now() WHERE user_id = o;
+  GET DIAGNOSTICS n = ROW_COUNT;
+  IF n <> 1 THEN RAISE EXCEPTION '086: власне сповіщення не ховається'; END IF;
+  UPDATE notifications SET hidden_at = NULL WHERE user_id = o;
+  GET DIAGNOSTICS n = ROW_COUNT;
+  IF n <> 1 THEN RAISE EXCEPTION '086: сховане сповіщення не повернути — «Скасувати» не працює'; END IF;
+  RESET ROLE;
+  PERFORM set_config('request.jwt.claims', '', false);
+  RAISE NOTICE '  ✓ 086: слід гостя пишеться лише там, де він має доступ; рієлтор чужих глядачів не бачить; сховати й повернути можна лише своє';
+END $$;

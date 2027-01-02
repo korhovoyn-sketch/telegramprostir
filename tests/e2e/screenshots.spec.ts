@@ -400,9 +400,9 @@ test('screens · owner journey', async ({ page }) => {
   // `property_views` іде ПІСЛЯ кадру `notifications`, інакше той втратив би
   // свій порожній стан; сам блок малюється лише за іменованих глядачів.
   await page.route('**/rest/v1/property_views**', (r) => json(r, [
-    { property_id: PROPERTIES[0].id, db_id: null, viewer_id: 'v-realtor', viewer_name: 'Олена Рієлтор', created_at: '2025-09-14T10:00:00.000Z' },
-    { property_id: PROPERTIES[1].id, db_id: null, viewer_id: 'v-realtor', viewer_name: 'Олена Рієлтор', created_at: '2025-09-14T09:00:00.000Z' },
-    { property_id: null, db_id: DB_ID, viewer_id: 'v-editor', viewer_name: 'Оля Редактор', created_at: '2025-09-12T18:30:00.000Z' },
+    { property: { id: PROPERTIES[0].id, db_id: DB_ID, name: PROPERTIES[0].name, owner_id: OWNER.id }, database: null, collection: null, viewer_id: 'v-realtor', viewer_name: 'Олена Рієлтор', created_at: '2025-09-14T10:00:00.000Z' },
+    { property: { id: PROPERTIES[1].id, db_id: DB_ID, name: PROPERTIES[1].name, owner_id: OWNER.id }, database: null, collection: null, viewer_id: 'v-realtor', viewer_name: 'Олена Рієлтор', created_at: '2025-09-14T09:00:00.000Z' },
+    { property: null, database: { id: DB_ID, name: 'БЦ Рубін', owner_id: OWNER.id }, collection: null, viewer_id: 'v-editor', viewer_name: 'Оля Редактор', created_at: '2025-09-12T18:30:00.000Z' },
   ]))
   await snap(page, 'notifications-viewers', async () => {
     await page.goto('/'); await page.getByText('Мої бази').waitFor()

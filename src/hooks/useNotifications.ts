@@ -1,49 +1,53 @@
 'use client'
 
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useRef } from 'react'
 import { supabase } from '@/lib/supabase'
 import { humanizeDbError } from '@/lib/utils'
+import { offlineGuard } from '@/lib/offline'
 import { assertAffected } from '@/lib/dbWrite'
 import { useAppStore, useAppSlice } from '@/store/appStore'
 import type { Notification } from '@/types'
 import { tr } from '@/lib/i18n'
 
 /**
- * Квиток завантаження — МОДУЛЬНИЙ, і це принципово.
+ * Список вантажать ДВОЄ: лічильник бейджа в `page.tsx` (на idle, тобто в непередбачуваний момент) і сам екран.
+ * Обидва пишуть у стор увесь список, тож без захисту виграє той, хто відповів ОСТАННІМ: екран позначив усе
+ * прочитаним, а за мить бейдж повернувся — доїхала відповідь на запит, випущений РАНІШЕ.
  *
- * `loadNotifications` викликають ДВОЄ: глобальний лічильник бейджа в
- * `page.tsx` (на `requestIdleCallback`, тобто в непередбачуваний момент) і сам
- * екран сповіщень. Обидва пишуть у стор увесь список, тож виграє той, хто
- * відповів ОСТАННІМ — а не той, чиї дані свіжіші. Живий наслідок: користувач
- * відкриває екран, той позначає все прочитаним, і через мить бейдж повертається,
- * бо доїхала відповідь на запит, ВИПУЩЕНИЙ РАНІШЕ, де `is_read` ще false.
- *
- * Всередині екрана цей клас уже лікували порядком `load().then(markAllAsRead)` —
- * але порядок захищає лише від власного запиту, не від чужого. Тому лічильники
- * живуть на рівні модуля (переживають перемонтування), і відповідь комітиться, лише
- * якщо її запит випущено ПІСЛЯ останньої локальної мутації і він новіший за вже показаний.
- *
- * Саме «новіший за ПОКАЗАНИЙ», а не «останній випущений». З другим правилом список
- * губився зовсім: поки летів запит екрана, стартував ще один (відпав realtime-канал,
- * повернення з фону) — перша відповідь викидалась як застаріла, `markAllAsRead`
- * анулював другу, і екран казав «Немає сповіщень», хоч вони є.
+ * Два правила, обидва модульні (переживають перемонтування):
+ *  • старіша за вже показану відповідь викидається (`issued`/`shown`);
+ *  • те, що людина вже зробила, накладається на БУДЬ-ЯКУ відповідь (`readIds`/`hiddenIds`). Доти мутація
+ *    анулювала всі запити в дорозі, і разом зі старим станом губились нові рядки, які вони везли.
  */
 let issued = 0
 let shown = 0
-let mutatedAt = 0
-const invalidateInFlight = () => { mutatedAt = issued }
+const readIds = new Set<string>()
+const hiddenIds = new Set<string>()
+
+const withLocal = (rows: Notification[]): Notification[] => rows
+  .filter((n) => !hiddenIds.has(n.id))
+  .map((n) => (!n.is_read && readIds.has(n.id) ? { ...n, is_read: true } : n))
+
+/** Сторінка списку; «Показати ще» додає ще одну. */
+const PAGE = 50
+
+/** Найновіші — першими; рівний час (пачка одного прогону) розводить id, інакше рядки стрибали б. */
+const byNewest = (a: Notification, b: Notification) =>
+  b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id)
 
 export function useNotifications() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const { setNotifications, notifications, markAllRead, showToast } = useAppSlice('setNotifications', 'notifications', 'markAllRead', 'showToast')
+  const [hasMore, setHasMore] = useState(false)
+  const limit = useRef(PAGE)
+  const { setNotifications, notifications, showToast } = useAppSlice('setNotifications', 'notifications', 'showToast')
   const userId = useAppStore((s) => s.user?.id)
 
   // `silent` — для ФОНОВОГО оновлення бейджа (page.tsx: idle і повернення з фону).
   // Користувач нічого не робив, а стор тримає ОДИН тост: помилка фону
   // затирала тост «Скасувати» сусідньої дії. Стан помилки ставиться й так.
-  const loadNotifications = useCallback(async (opts?: { silent?: boolean }) => {
-    if (!userId) return
+  const loadNotifications = useCallback(async (opts?: { silent?: boolean }): Promise<boolean> => {
+    if (!userId) return false
     const ticket = ++issued
     setLoading(true)
     setError(null)
@@ -52,118 +56,113 @@ export function useNotifications() {
         .from('notifications')
         .select('id,user_id,type,title,body,is_read,data,created_at')
         .eq('user_id', userId)
+        .is('hidden_at', null)
         .order('created_at', { ascending: false })
-        .limit(50)
+        .order('id', { ascending: false })
+        .limit(limit.current)
 
       if (error) throw error
-      // Застарілий у дорозі — мовчки викидаємо. Тост тут був би шкідливий: з
-      // погляду користувача нічого не сталось.
-      if (ticket <= mutatedAt || ticket < shown) return
+      setHasMore((data ?? []).length >= limit.current)
+      // Застарілий у дорозі — мовчки викидаємо: новіше вже на екрані.
+      if (ticket < shown) return true
       shown = ticket
-      setNotifications((data || []) as Notification[])
+      setNotifications(withLocal((data || []) as Notification[]))
+      return true
     } catch (e) {
-      // Тост живе кілька секунд, а порожній список лишається на екрані — і
-      // читається як ВПЕВНЕНА відповідь «сповіщень немає». Тому збій мусить
-      // мати СТАН, а не лише повідомлення: той самий клас уже виправляли для
-      // списку доступів і аналітики шарингу.
-      // БЕЗ тікет-гарда, і це свідомо: лічильники модульні, тож глобальний
-      // лічильник бейджа з page.tsx зсуває його між випуском запиту екрана і
-      // його провалом — і помилка тихо не виставлялась. Застарілу помилку
-      // виправляє наступний успіх: кожне завантаження стартує з setError(null).
+      // Збій мусить мати СТАН, а не лише тост: порожній список без нього
+      // читається як впевнена відповідь «сповіщень немає».
       setError(humanizeDbError(e))
       if (opts?.silent !== true) {
         showToast({ type: 'error', title: tr('Помилка'), subtitle: humanizeDbError(e) })
       }
+      return false
     } finally {
       setLoading(false)
     }
   }, [userId, setNotifications, showToast])
 
-  const markRead = useCallback(async (id: string) => {
-    try {
-      // rls-ok: сповіщення — похідні дані; наступний loadNotifications перечитає правду з сервера, а зайва секунда «прочитано» нікому не шкодить
-      const { error } = await supabase.from('notifications').update({ is_read: true }).eq('id', id)
-      if (error) throw error
-      invalidateInFlight()
-      const fresh = useAppStore.getState().notifications
-      setNotifications(fresh.map((n) => (n.id === id ? { ...n, is_read: true } : n)))
-    } catch (e) {
-      showToast({ type: 'error', title: tr('Помилка'), subtitle: humanizeDbError(e) })
-    }
-  }, [setNotifications, showToast])
-
-  const markAllAsRead = useCallback(async () => {
-    if (!userId) return
-    try {
-      const { error } = await supabase
-        // rls-ok: пакетне «прочитати все» — похідний стан; заблокована відмова
-        // видно вже на наступному завантаженні, дані при цьому не втрачаються
-        .from('notifications')
-        .update({ is_read: true })
-        .eq('user_id', userId)
-        .eq('is_read', false)
-      if (error) throw error
-      invalidateInFlight()
-      markAllRead()
-    } catch (e) {
-      showToast({ type: 'error', title: tr('Помилка'), subtitle: humanizeDbError(e) })
-    }
-  }, [userId, markAllRead, showToast])
-
-  const deleteNotification = useCallback(async (id: string) => {
-    const snapshot = useAppStore.getState().notifications
-    // Оптимістичне видалення теж анулює запити в дорозі — інакше відповідь,
-    // випущена до тапу, поверне видалений рядок на екран.
-    invalidateInFlight()
-    setNotifications(snapshot.filter((n) => n.id !== id))
-    try {
-      // ПОПЕРЕДНЯ причина тут була ХИБНА: писалось, що рядок «відновиться
-      // наступним прогоном send-reminders». Не відновиться —
-      // `get_due_reminders_today` має дедуп `NOT EXISTS … DATE_TRUNC('month')`,
-      // тобто цього місяця його вже не створять. Наслідок від цього не
-      // страшніший, але причина мусить описувати те, що справді стається.
-      // rls-ok: похідні дані; мовчазна відмова лише поверне рядок при наступному завантаженні списку, джерело (розклад) недоторкане
-      const { error } = await supabase.from('notifications').delete().eq('id', id)
-      if (error) throw error
-    } catch (e) {
-      setNotifications(snapshot)
-      showToast({ type: 'error', title: tr('Помилка'), subtitle: humanizeDbError(e) })
-    }
-  }, [setNotifications, showToast])
+  const loadMore = useCallback(async () => {
+    limit.current += PAGE
+    // Невдала догрузка не сміє лишити більший ліміт: «Показати ще» стояла б на місці й просила вже третю сторінку.
+    if (!(await loadNotifications())) limit.current -= PAGE
+  }, [loadNotifications])
 
   /**
-   * Прибрати ВСІ сповіщення.
-   *
-   * Раніше список чистився лише по одному хрестику, а `rent_reminder` і
-   * `lease_reminder` капають щомісяця — через рік це сорок тапів.
-   *
-   * UNDO ТУТ НЕМОЖЛИВИЙ, і це не лінощі: міграція 035 дає клієнту SELECT,
-   * UPDATE і DELETE, але INSERT-політики на `notifications` НЕМАЄ взагалі
-   * (таблицю наповнює виключно `send-reminders` під service-role). Повернути
-   * видалений рядок RLS просто не дасть, тож єдиний чесний захист — питати
-   * ДО, а не пропонувати відкат ПІСЛЯ. Питає викликач через `confirmAction`.
-   *
-   * Видаляємо за СПИСКОМ ID, а не `.eq('user_id', …)`: інакше під ніж
-   * потрапили б і рядки, що приїхали realtime-пушем уже після того, як
-   * користувач подивився на список і вирішив його очистити.
+   * Позначити прочитаним те, що людина ПОБАЧИЛА: рядки, показані зараз, і старші за них. Новіші, яких на екрані ще
+   * немає, лишаються непрочитаними. Без тоста: це робить екран, а не людина, і наступне завантаження повторить.
    */
-  const deleteAllNotifications = useCallback(async () => {
-    const snapshot = useAppStore.getState().notifications
-    if (snapshot.length === 0) return
-    const ids = snapshot.map((n) => n.id)
-    invalidateInFlight()
-    setNotifications([])
+  const markSeen = useCallback(async () => {
+    const seen = useAppStore.getState().notifications.filter((n) => !n.is_read)
+    if (!userId || seen.length === 0) return
+    const newest = seen.reduce((m, n) => (n.created_at > m ? n.created_at : m), seen[0].created_at)
+    // rls-ok: похідний стан; відмова видна вже на наступному завантаженні, дані не втрачаються
+    const { error } = await supabase.from('notifications')
+      .update({ is_read: true }).eq('user_id', userId).eq('is_read', false).lte('created_at', newest)
+    if (error) return
+    seen.forEach((n) => readIds.add(n.id))
+    setNotifications(withLocal(useAppStore.getState().notifications))
+  }, [userId, setNotifications])
+
+  /** Повернути рядки на екран: відмова сервера або «Скасувати». Лише ці — не знімок усього списку. */
+  const restore = useCallback((rows: Notification[]) => {
+    rows.forEach((n) => hiddenIds.delete(n.id))
+    const now = useAppStore.getState().notifications
+    const back = rows.filter((n) => !now.some((x) => x.id === n.id))
+    setNotifications(withLocal([...now, ...back].sort(byNewest)))
+  }, [setNotifications])
+
+  /**
+   * Прибрати одне нагадування (`target` — його рядки: про один строк бот пише кілька разів) або все, що
+   * накопичилось (`target` — типи, `null` — усі).
+   *
+   * Рядок не видаляється, а ховається (`hidden_at`, 086): він же — позначка для планувальника, що це нагадування
+   * вже надіслано. Поки рядок видаляли, те саме нагадування приходило вдруге того ж дня. Тому ж можливе
+   * «Скасувати»: повертаємо рівно ту пачку, яку сховали, — за її часом.
+   */
+  const dismiss = useCallback(async (target: Notification[] | { types: string[] | null }) => {
+    if (!userId || offlineGuard()) return
+    const one = Array.isArray(target) ? target : null
+    const types = Array.isArray(target) ? null : target.types
+    const all = useAppStore.getState().notifications
+    const rows = one ?? all.filter((n) => !types || types.includes(n.type))
+    if (rows.length === 0) return
+    const stamp = new Date().toISOString()
+    rows.forEach((n) => hiddenIds.add(n.id))
+    setNotifications(withLocal(all))
     try {
-      const { data, error } = await supabase
-        .from('notifications').delete().in('id', ids).select('id')
+      // rls-ok: доказ є — `.select('id')` і assertAffected нижче; ланцюг лише збирається за умовами
+      const base = supabase.from('notifications').update({ hidden_at: stamp, is_read: true })
+        .eq('user_id', userId)
+      // «Все» — це й рядки за межею завантажених, але не новіші за показані: їх людина ще не бачила. Уже сховані
+      // не чіпаємо: «Скасувати» повертає за часом, і підняло б разом із ними видалене раніше.
+      const scoped = one ? base.in('id', one.map((n) => n.id)) : base.is('hidden_at', null).lte('created_at', rows[0].created_at)
+      const { data, error } = await (types ? scoped.in('type', types) : scoped).select('id')
       if (error) throw error
-      assertAffected(data, ids.length, tr('очищення сповіщень'))
-      showToast({ type: 'success', title: tr('Сповіщення очищено') })
+      assertAffected(data?.slice(0, 1), 1, tr('видалення сповіщення'))
+      showToast({
+        type: 'info',
+        title: one ? tr('Сповіщення видалено') : tr('Сповіщення очищено'),
+        actionLabel: tr('Скасувати'),
+        onAction: () => {
+          void (async () => {
+            const { data: undone, error: undoError } = await supabase.from('notifications')
+              .update({ hidden_at: null }).eq('user_id', userId).eq('hidden_at', stamp).select('id')
+            if (undoError || !undone?.length) {
+              showToast({ type: 'error', title: tr('Не вдалося повернути'), subtitle: undoError ? humanizeDbError(undoError) : undefined })
+              return
+            }
+            restore(rows)
+            if (undone.length > rows.length) void loadNotifications({ silent: true })
+          })()
+        },
+      })
+      // Сховали й те, чого на екрані не було, — «Показати ще» мусить знати, чи є що показувати.
+      if (!one && hasMore) void loadNotifications({ silent: true })
     } catch (e) {
-      setNotifications(snapshot)
+      restore(rows)
       showToast({ type: 'error', title: tr('Помилка'), subtitle: humanizeDbError(e) })
     }
-  }, [setNotifications, showToast])
+  }, [userId, hasMore, setNotifications, showToast, restore, loadNotifications])
 
   const subscribeToNotifications = useCallback(() => {
     if (!userId) return () => {}
@@ -184,7 +183,7 @@ export function useNotifications() {
           // Дедуп за id: realtime-пуш може прийти, поки летить loadNotifications,
           // і тоді той самий рядок опинявся у списку двічі — React лаявся на
           // повторний key, а лічильник непрочитаних рахував його двічі.
-          if (current.some((n) => n.id === newNotif.id)) return
+          if (hiddenIds.has(newNotif.id) || current.some((n) => n.id === newNotif.id)) return
           store.setNotifications([newNotif, ...current])
         }
       )
@@ -206,7 +205,8 @@ export function useNotifications() {
           // жодного разу. Спроба «полагодити наосліп» тут уже відкочена — ціна
           // в неї реальна (пропущені рядки у вікні підлоги), а доказ
           // відсутній. Рішення — за заміром на живому клієнті.
-          void loadNotifications()
+          // Тихо: це робить канал, а не людина, і офлайн він падає раз за разом.
+          void loadNotifications({ silent: true })
         }
       })
 
@@ -215,5 +215,5 @@ export function useNotifications() {
     }
   }, [userId, loadNotifications])
 
-  return { loading, error, notifications, loadNotifications, markRead, markAllAsRead, deleteNotification, deleteAllNotifications, subscribeToNotifications }
+  return { loading, error, hasMore, notifications, loadNotifications, loadMore, markSeen, dismiss, subscribeToNotifications }
 }

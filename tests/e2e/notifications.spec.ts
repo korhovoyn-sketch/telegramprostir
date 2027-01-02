@@ -1,13 +1,12 @@
 import { test, expect, type Page, type Route } from '@playwright/test'
-import { setupApp, DEFAULT_USER, jsonRoute, skipCoachmarks, jsonRoute as json } from './helpers/harness'
+import { setupApp, DEFAULT_USER, jsonRoute, skipCoachmarks, seedSession, jsonRoute as json } from './helpers/harness'
 
 /**
  * Оповіщення НАСКРІЗЬ: бейдж непрочитаних у таббарі, автопозначення при вході,
- * «Прочитано», видалення, фільтри вкладок, порожній стан.
+ * видалення по одному й усіх разом зі «Скасувати», вкладки, порожні стани й збої.
  *
  * Раніше екран лише ВІДКРИВАЛИ (скріншот-тур і обхід нативного клієнта), а
- * жодна функція `useNotifications` — markRead / markAllAsRead / deleteNotification
- * і сам лічильник — не перевірялась.
+ * жодна функція `useNotifications` не перевірялась.
  */
 
 const USER = { ...DEFAULT_USER, role: 'owner' as const, first_name: 'Микола' }
@@ -24,12 +23,26 @@ const DB = {
 function notif(n: number, over: Record<string, unknown> = {}) {
   return {
     id: `90000000-0000-0000-0000-00000000000${n}`, user_id: USER.id,
-    type: 'view', title: `Перегляд обʼєкта ${n}`, body: 'Гість відкрив картку',
-    is_read: false, data: {}, created_at: iso(n), ...over,
+    type: 'rent_reminder', title: `Платіж ${n}`, body: '5-е число',
+    is_read: false, data: { property_id: '20000000-0000-0000-0000-000000000001' }, created_at: iso(n), ...over,
   }
 }
 
-interface Wire { patches: string[]; deletes: string[] }
+/** `patches` — позначення прочитаним, `hides`/`restores` — видалення й «Скасувати» (086: рядок ховається). */
+interface Wire { patches: string[]; hides: string[]; restores: string[] }
+const newWire = (): Wire => ({ patches: [], hides: [], restores: [] })
+
+/** PATCH сповіщень: мок повторює сервер — віддає рядки, які зачепив, інакше успіх не відрізнити від відмови RLS. */
+function onPatch(r: Route, wire: Wire, rows: unknown[]) {
+  const body = r.request().postDataJSON() as Record<string, unknown>
+  const url = decodeURIComponent(r.request().url())
+  if (!('hidden_at' in body)) { wire.patches.push(url); return json(r, []) }
+  ;(body.hidden_at === null ? wire.restores : wire.hides).push(url)
+  const ids = url.match(/[?&]id=in\.\(([^)]*)\)/)?.[1]?.replace(/"/g, '').split(',')
+  const types = url.match(/type=in\.\(([^)]*)\)/)?.[1]?.replace(/"/g, '').split(',')
+  return json(r, (rows as { id: string; type: string }[])
+    .filter((n) => (!ids || ids.includes(n.id)) && (!types || types.includes(n.type))).map((n) => ({ id: n.id })))
+}
 
 /** Розклад платежів для `useUpcomingPayments` (обʼєкт приходить вкладеним). */
 function schedule(dueDay: number, over: Record<string, unknown> = {}) {
@@ -53,9 +66,9 @@ function schedule(dueDay: number, over: Record<string, unknown> = {}) {
  */
 const FROZEN = new Date('2025-09-10T10:00:00.000Z')
 
-async function setup(page: Page, notifications: unknown[], opts: { schedules?: unknown[]; records?: unknown[] } = {}): Promise<Wire> {
-  const wire: Wire = { patches: [], deletes: [] }
-  await setupApp(page, { user: USER })
+async function setup(page: Page, notifications: unknown[], opts: { schedules?: unknown[]; records?: unknown[]; startParam?: string; lang?: string } = {}): Promise<Wire> {
+  const wire = newWire()
+  await setupApp(page, { user: { ...USER, language_code: opts.lang ?? 'uk' } as typeof USER, startParam: opts.startParam })
   await skipCoachmarks(page)
 
   await page.route('**/rest/v1/databases**', (r) =>
@@ -63,17 +76,7 @@ async function setup(page: Page, notifications: unknown[], opts: { schedules?: u
   await page.route('**/rest/v1/properties**', (r) => json(r, []))
   await page.route('**/rest/v1/notifications**', (r) => {
     const m = r.request().method()
-    if (m === 'PATCH') { wire.patches.push(r.request().url()); return json(r, []) }
-    if (m === 'DELETE') {
-      wire.deletes.push(r.request().url())
-      // Віддаємо ВИДАЛЕНІ рядки, а не порожній масив. Порожній — це рівно та
-      // форма, якою PostgREST під RLS повідомляє про ВІДМОВУ, і `assertAffected`
-      // у масовому видаленні законно вважав би її провалом. Мок, що моделює
-      // успіх формою відмови, робить зелений тест доказом нічого.
-      const ids = decodeURIComponent(r.request().url()).match(/id=in\.\(([^)]*)\)/)?.[1]
-      if (ids) return json(r, ids.split(',').map((id) => ({ id: id.replace(/"/g, '') })))
-      return json(r, [])
-    }
+    if (m === 'PATCH') return onPatch(r, wire, notifications)
     return json(r, notifications)
   })
   await page.route('**/rest/v1/rent_payments**', (r) => json(r, opts.schedules ?? []))
@@ -106,85 +109,159 @@ test('бейдж непрочитаних показує кількість і �
   await expect(badge(page)).toHaveCount(0)
 })
 
-test('«Прочитано» в хедері доступне лише поки є непрочитані', async ({ page }) => {
-  await setup(page, [notif(1), notif(2)])
+async function openTab(page: Page) {
   await openApp(page)
   await page.locator('.tabbar [aria-label="Сповіщення"]').click()
+}
+const clearBtn = (page: Page) => page.getByRole('button', { name: 'Очистити сповіщення' })
 
-  // Автопозначення на вході вже спрацювало, тож кнопки не має бути:
-  // показувати дію, яка нічого не змінить, — обман.
-  await expect(page.getByRole('button', { name: 'Прочитано' })).toHaveCount(0)
-  await expect(page.getByText('нових')).toHaveCount(0)
-})
+test('НОВІ лишаються позначеними, доки людина на екрані, хоч сервер уже знає про прочитання', async ({ page }) => {
+  // Доти позначка гасла разом із бейджем — тобто раніше, ніж людина встигала побачити, що саме нове.
+  const wire = await setup(page, [notif(1), notif(2), notif(3, { is_read: true })])
+  await openTab(page)
+  await expect.poll(() => wire.patches.length, { timeout: 15_000 }).toBeGreaterThan(0)
+  await expect(badge(page)).toHaveCount(0)
+  await expect(page.locator('.notif-i.fresh')).toHaveCount(2)
 
-test('видалення сповіщення прибирає рядок і не відкриває картку', async ({ page }) => {
-  const wire = await setup(page, [notif(1), notif(2)])
-  await openApp(page)
+  // Повернулись — це вже не нове.
+  await page.locator('.tabbar [aria-label="Бази"]').click()
+  await expect(page.getByText('Мої бази')).toBeVisible()
   await page.locator('.tabbar [aria-label="Сповіщення"]').click()
-  await expect(page.getByText('Перегляд обʼєкта 1')).toBeVisible({ timeout: 15_000 })
-
-  await page.locator('.notif-del').first().click()
-
-  await expect.poll(() => wire.deletes.length, { timeout: 10_000 }).toBe(1)
-  await expect(page.getByText('Перегляд обʼєкта 1')).toHaveCount(0)
-  // stopPropagation: тап по хрестику не мусить навігувати на обʼєкт.
-  await expect(page.getByText('Сповіщення').first()).toBeVisible()
+  await expect(page.getByText('Платіж 1', { exact: true })).toBeVisible({ timeout: 15_000 })
+  await expect(page.locator('.notif-i.fresh')).toHaveCount(0)
 })
 
 // Вкладки описують ЛИШЕ те, що застосунок реально створює. Єдиний виробник
 // рядків — edge-функція `send-reminders`, і типів у неї два: `rent_reminder`
 // (розклад платежів) і `lease_reminder` (кінець договору, міграція 065).
-// Вкладки «Перегляди»/«Повідомлення»/«Система» прибрані: у проді вони були
-// назавжди порожні, а старий тест цього не бачив, бо сам підсовував `type:'view'`.
-/**
- * ОЧИСТИТИ ВСІ — і чому саме з підтвердженням.
- *
- * Раніше список чистився лише по одному хрестику, а `rent_reminder` і
- * `lease_reminder` капають щомісяця. Undo тут НЕМОЖЛИВИЙ у принципі: міграція
- * 035 дає клієнту SELECT/UPDATE/DELETE, але INSERT-політики на `notifications`
- * немає взагалі — повернути видалене RLS не дасть. Тому питаємо ДО.
- */
-test('«Очистити всі» питає підтвердження і видаляє весь список', async ({ page }) => {
-  const wire = await setup(page, [notif(1), notif(2), notif(3)])
-  await openApp(page)
-  await page.locator('.tabbar [aria-label="Сповіщення"]').click()
-  await expect(page.getByText('Перегляд обʼєкта 1')).toBeVisible({ timeout: 15_000 })
+//
+// Видалення — це ПРИХОВАННЯ (086). Поки рядок видаляли, планувальник не знаходив своєї позначки «вже надіслано»,
+// і те саме нагадування приходило вдруге того ж дня. Тому тут перевіряється `hidden_at`, а не DELETE.
 
-  await page.getByRole('button', { name: /Очистити всі/ }).click()
+test('хрестик прибирає рядок, не відкриває обʼєкт, а «Скасувати» повертає', async ({ page }) => {
+  const wire = await setup(page, [notif(1), notif(2)])
+  await openTab(page)
+  await expect(page.getByText('Платіж 1', { exact: true })).toBeVisible({ timeout: 15_000 })
 
-  // Підтвердження обовʼязкове: дія незворотна, і саме це має бути в тексті.
-  const confirm = page.locator('.modal', { hasText: 'Очистити сповіщення' })
-  await expect(confirm).toBeVisible({ timeout: 10_000 })
-  await expect(confirm).toContainText(/неможливо/)
-  await confirm.getByRole('button', { name: /^Очистити$/ }).click()
+  await page.locator('.notif-del').first().click()
+  await expect(page.getByText('Платіж 1', { exact: true })).toHaveCount(0)
+  await expect(page.getByText('Платіж 2', { exact: true }), 'сусіднього рядка не чіпали').toBeVisible()
+  await expect.poll(() => wire.hides.length, { timeout: 10_000 }).toBe(1)
+  expect(wire.hides[0]).toContain('id=in.(90000000-0000-0000-0000-000000000001)')
+  await expect(page.locator('.hdr-t')).toHaveText('Сповіщення')
 
-  await expect.poll(() => wire.deletes.length, { timeout: 10_000 }).toBe(1)
-  // Видаляємо ЗА СПИСКОМ ID, а не по user_id: інакше під ніж потрапили б рядки,
-  // що приїхали realtime-пушем уже після того, як користувач глянув на список.
-  expect(decodeURIComponent(wire.deletes[0])).toContain('id=in.')
-  await expect(page.getByText('Перегляд обʼєкта 1')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Скасувати' }).click()
+  await expect(page.getByText('Платіж 1', { exact: true })).toBeVisible()
+  await expect.poll(() => wire.restores.length).toBe(1)
+  // Місце — те саме: новіший лишається першим.
+  await expect(page.locator('.notif-n')).toHaveText(['Платіж 1', 'Платіж 2'])
 })
 
-test('відмова в підтвердженні НЕ видаляє нічого', async ({ page }) => {
-  const wire = await setup(page, [notif(1), notif(2)])
-  await openApp(page)
-  await page.locator('.tabbar [aria-label="Сповіщення"]').click()
-  await expect(page.getByText('Перегляд обʼєкта 1')).toBeVisible({ timeout: 15_000 })
+test('три нагадування про той самий строк — один рядок, і хрестик прибирає всі три', async ({ page }) => {
+  const about = { property_id: '20000000-0000-0000-0000-000000000002', property_name: 'Склад', lease_end_date: '2026-09-30' }
+  const lease = (n: number) => notif(n, { type: 'lease_reminder', title: 'Договір: Склад', data: about })
+  const wire = await setup(page, [lease(1), lease(3), lease(8), notif(2)])
+  await openTab(page)
+  await expect(page.locator('.notif-del')).toHaveCount(2, { timeout: 15_000 })
+  await page.locator('.notif-i', { hasText: 'Договір: Склад' }).locator('.notif-del').click()
+  await expect(page.locator('.notif-del')).toHaveCount(1)
+  await expect.poll(() => wire.hides.length).toBe(1)
+  expect(wire.hides[0].match(/90000000/g)).toHaveLength(3)
+})
 
-  await page.getByRole('button', { name: /Очистити всі/ }).click()
-  const confirm = page.locator('.modal', { hasText: 'Очистити сповіщення' })
-  await expect(confirm).toBeVisible({ timeout: 10_000 })
-  await confirm.getByRole('button', { name: /Скасувати/ }).click()
+test('сервер відмовив у видаленні — рядок повертається, і про це сказано', async ({ page }) => {
+  await setup(page, [notif(1), notif(2)])
+  await page.route('**/rest/v1/notifications**', (r) => {
+    const body = r.request().method() === 'PATCH' ? r.request().postDataJSON() as object : {}
+    // Порожній набір — рівно так PostgREST під RLS повідомляє про відмову.
+    return 'hidden_at' in body ? json(r, []) : r.fallback()
+  })
+  await openTab(page)
+  await expect(page.getByText('Платіж 1', { exact: true })).toBeVisible({ timeout: 15_000 })
+  await page.locator('.notif-del').first().click()
+  await expect(page.locator('.toast')).toContainText('Помилка')
+  await expect(page.getByText('Платіж 1', { exact: true })).toBeVisible()
+})
 
-  await page.waitForTimeout(600)
-  expect(wire.deletes, 'скасоване підтвердження не сміє нічого видаляти').toHaveLength(0)
-  await expect(page.getByText('Перегляд обʼєкта 1')).toBeVisible()
+test('«Очистити» прибирає все одразу, і це можна скасувати', async ({ page }) => {
+  const wire = await setup(page, [notif(1), notif(2), notif(3, { type: 'lease_reminder', title: 'Договір 3' })])
+  await openTab(page)
+  await clearBtn(page).click({ timeout: 15_000 })
+
+  await expect.poll(() => wire.hides.length, { timeout: 10_000 }).toBe(1)
+  await expect(page.getByText('Немає сповіщень')).toBeVisible()
+  await expect(page.locator('.toast')).toContainText('Сповіщення очищено')
+  // Не «за списком id» (там лише завантажене, і старіші 50 вилазили наступним відкриттям), а все, що не новіше за
+  // побачене: рядок, який прийшов щойно, під ніж не потрапляє.
+  expect(wire.hides[0]).toContain('created_at=lte.')
+  expect(wire.hides[0]).not.toContain('id=in.')
+  await expect(clearBtn(page), 'очищати більше нічого').toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Скасувати' }).click()
+  await expect(page.locator('.notif-del')).toHaveCount(3)
+})
+
+test('«Очистити» на вкладці чіпає лише її рядки', async ({ page }) => {
+  const wire = await setup(page, [notif(1), notif(2, { type: 'lease_reminder', title: 'Договір 2' })])
+  await openTab(page)
+  await expect(page.getByText('Договір 2')).toBeVisible({ timeout: 15_000 })
+  await page.locator('.seg-b', { hasText: 'Договори' }).click()
+  await clearBtn(page).click()
+  await expect.poll(() => wire.hides.length, { timeout: 10_000 }).toBe(1)
+  expect(wire.hides[0]).toContain('type=in.(lease_reminder)')
+  await page.locator('.seg-b', { hasText: 'Всі' }).click()
+  await expect(page.getByText('Платіж 1', { exact: true }), 'платежі з іншої вкладки зникли разом').toBeVisible()
+})
+
+test('понад 50 сповіщень: «Показати ще» догружає решту', async ({ page }) => {
+  const many = Array.from({ length: 60 }, (_, i) => notif(1, {
+    id: `90000000-0000-0000-0000-${String(i).padStart(12, '0')}`, title: `Рядок ${i}`, is_read: true, created_at: iso(i / 10) }))
+  await setup(page, [])
+  await page.route('**/rest/v1/notifications**', (r) => r.request().method() === 'GET'
+    ? json(r, many.slice(0, Number(new URL(r.request().url()).searchParams.get('limit')))) : r.fallback())
+  await openTab(page)
+  await expect(page.locator('.notif-del')).toHaveCount(50, { timeout: 15_000 })
+  await page.getByRole('button', { name: 'Показати ще' }).click()
+  await expect(page.locator('.notif-del')).toHaveCount(60)
+  await expect(page.getByRole('button', { name: 'Показати ще' })).toHaveCount(0)
+})
+
+test('текст нагадування — з даних і МОВОЮ застосунку, а не тією, якою його записав сервер', async ({ page }) => {
+  await setup(page, [
+    notif(1, { title: 'Платіж за Офіс 101', body: 'через 3 дні', data: {
+      property_id: '20000000-0000-0000-0000-000000000001', property_name: 'Офіс 101', tenant_name: 'Фоп Плотко', due_date: '2026-09-05' } }),
+    notif(2, { type: 'lease_reminder', title: 'Договір: Склад', body: 'Закінчується завтра', data: {
+      property_id: '20000000-0000-0000-0000-000000000002', property_name: 'Склад', tenant_name: null, lease_end_date: '2026-09-30' } }),
+    notif(3, { type: 'lease_reminder', title: 'Договір: Ангар', body: 'Закінчується завтра', data: {
+      property_id: '20000000-0000-0000-0000-000000000003', property_name: 'Ангар', tenant_name: null, lease_end_date: '2099-09-30' } }),
+  ], { lang: 'en' })
+  await page.addInitScript(() => localStorage.setItem('ps_lang', 'en'))
+  await page.goto('/')
+  await page.locator('.tabbar [data-t="notifications"]').click({ timeout: 20_000 })
+  const row = (t: string) => page.locator('.notif-i.split', { hasText: t })
+  await expect(row('Payment for Офіс 101')).toContainText('Due 2026-09-05 · Фоп Плотко', { timeout: 15_000 })
+  await expect(row('Lease: Склад')).toContainText('Ended 2026-09-30')
+  await expect(row('Lease: Ангар')).toContainText('Ends 2099-09-30')
+  // «Завтра» через тиждень — неправда: відносних днів у збереженому рядку немає.
+  await expect(page.getByText('завтра')).toHaveCount(0)
+})
+
+test('кнопка бота відкриває саме «Сповіщення», а «Назад» веде додому', async ({ page }) => {
+  await setup(page, [notif(1)], { startParam: 'notif_open' })
+  await seedSession(page, USER)
+  await page.goto('/')
+  await expect(page.locator('.hdr-t')).toHaveText('Сповіщення', { timeout: 20_000 })
+  await expect(page.getByText('Платіж 1', { exact: true })).toBeVisible({ timeout: 15_000 })
+  // Антитупик: під «Сповіщеннями» лежить домашній екран, а не порожня історія.
+  await page.evaluate(() => (window as unknown as { Telegram: { WebApp: { BackButton: { _cbs: (() => void)[] } } } })
+    .Telegram.WebApp.BackButton._cbs.forEach((cb) => cb()))
+  await expect(page.getByText('Мої бази')).toBeVisible()
 })
 
 test('вкладка «Платежі» лишає лише нагадування про оплату', async ({ page }) => {
   await setup(page, [
     notif(1, { type: 'rent_reminder', title: 'Платіж за Офіс 101' }),
-    notif(2, { type: 'view', title: 'Перегляд обʼєкта 2' }),
+    notif(2, { type: 'lease_reminder', title: 'Договір: Офіс 102' }),
   ])
   await openApp(page)
   await page.locator('.tabbar [aria-label="Сповіщення"]').click()
@@ -192,7 +269,7 @@ test('вкладка «Платежі» лишає лише нагадуванн
 
   await page.locator('.seg-b', { hasText: 'Платежі' }).click()
   await expect(page.getByText('Платіж за Офіс 101')).toBeVisible()
-  await expect(page.getByText('Перегляд обʼєкта 2'), 'чужий тип у «Платежах» не місце').toHaveCount(0)
+  await expect(page.getByText('Договір: Офіс 102'), 'чужий тип у «Платежах» не місце').toHaveCount(0)
 })
 
 test('вкладка «Договори»: свій тип лишається, чужі — ні', async ({ page }) => {
@@ -208,7 +285,6 @@ test('вкладка «Договори»: свій тип лишається, �
   // заради яких вкладка й потрібна. Тому перевіряються ОБИДВІ половини.
   await setup(page, [
     notif(1, { type: 'rent_reminder', title: 'Платіж за Офіс 101' }),
-    notif(2, { type: 'view', title: 'Перегляд обʼєкта 2' }),
     notif(3, { type: 'lease_reminder', title: 'Договір: Офіс 103' }),
   ])
   await openApp(page)
@@ -218,7 +294,6 @@ test('вкладка «Договори»: свій тип лишається, �
   await page.locator('.seg-b', { hasText: 'Договори' }).click()
   await expect(page.getByText('Договір: Офіс 103'), 'нагадування про договір — це і є ця вкладка').toBeVisible()
   await expect(page.getByText('Платіж за Офіс 101')).toHaveCount(0)
-  await expect(page.getByText('Перегляд обʼєкта 2')).toHaveCount(0)
 })
 
 test('порожній стан замість пустого екрана', async ({ page }) => {
@@ -228,7 +303,44 @@ test('порожній стан замість пустого екрана', asy
 
   await page.locator('.tabbar [aria-label="Сповіщення"]').click()
   await expect(page.getByText('Немає сповіщень')).toBeVisible({ timeout: 15_000 })
-  await expect(page.getByText(/Зʼявляться|зʼявляться/)).toBeVisible()
+  await expect(page.getByText(/зʼявляться платежі, терміни договорів/)).toBeVisible()
+  // Кожна вкладка каже про СЕБЕ: «Немає сповіщень» у «Платежах» не пояснювало, звідки вони беруться.
+  await page.locator('.seg-b', { hasText: 'Договори' }).click()
+  await expect(page.getByText('Договори не закінчуються')).toBeVisible()
+  await page.locator('.seg-b', { hasText: 'Платежі' }).click()
+  await expect(page.getByText('Найближчих платежів немає')).toBeVisible()
+})
+
+for (const [role, text] of [['realtor', /клієнт відкриє вашу підбірку/], ['guest', /нагадування про оплату оренди/]] as const) {
+  test(`${role}: без вкладок, порожніх назавжди, і зі своїм поясненням`, async ({ page }) => {
+    await setup(page, [])
+    await setupApp(page, { user: { ...USER, role } })
+    for (const t of ['notifications', 'databases', 'property_views', 'properties', 'collections', 'guest_links', 'realtor_subscriptions', 'rent_payments']) {
+      await page.route(`**/rest/v1/${t}**`, (r) => json(r, []))
+    }
+    await page.goto('/')
+    await page.locator('.tabbar [aria-label="Сповіщення"]').click({ timeout: 20_000 })
+    await expect(page.getByText(text)).toBeVisible({ timeout: 15_000 })
+    await expect(page.locator('.seg-b')).toHaveCount(0)
+  })
+}
+
+test('платежі не відповіли — про це сказано, і тап повторює лише завантаження', async ({ page }) => {
+  // Доти збій одного з блоків був невидимий: екран без платежів виглядав як «платити нічого».
+  await setup(page, [notif(1)])
+  let broken = true
+  await page.route('**/rest/v1/rent_payments**', (r) => broken
+    ? r.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"boom"}' })
+    : json(r, [schedule(13)]))
+  await page.clock.setFixedTime(FROZEN)
+  await openTab(page)
+  const retry = page.getByRole('button', { name: /Завантажилось не все/ })
+  await expect(retry).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Платіж 1', { exact: true }), 'те, що є, показуємо').toBeVisible()
+  broken = false
+  await retry.click()
+  await expect(page.getByText('Найближчі платежі')).toBeVisible()
+  await expect(retry).toHaveCount(0)
 })
 
 test('падіння запиту сповіщень не валить екран', async ({ page }) => {
@@ -236,8 +348,9 @@ test('падіння запиту сповіщень не валить екра�
   await skipCoachmarks(page)
   await page.route('**/rest/v1/databases**', (r) => jsonRoute(r, [DB]))
   await page.route('**/rest/v1/properties**', (r) => jsonRoute(r, []))
-  await page.route('**/rest/v1/notifications**', (r) =>
-    r.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ message: 'boom' }) }))
+  let patches = 0
+  await page.route('**/rest/v1/notifications**', (r) => (r.request().method() === 'PATCH' && patches++,
+    r.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ message: 'boom' }) })))
   for (const t of ['property_folders', 'property_files', 'rent_payments', 'rent_payment_records', 'property_views', 'db_members']) {
     await page.route(`**/rest/v1/${t}**`, (r) => jsonRoute(r, []))
   }
@@ -246,23 +359,25 @@ test('падіння запиту сповіщень не валить екра�
   await page.locator('.tabbar [aria-label="Сповіщення"]').click()
   await expect(page.getByText('Сповіщення').first()).toBeVisible({ timeout: 15_000 })
   await expect(page.getByText('Щось пішло не так'), 'екран мусить вижити').toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Спробувати ще раз' })).toBeVisible()
+  // Чого не показали, того й не прочитано.
+  expect(patches, 'збій завантаження позначив усе прочитаним').toBe(0)
 })
 
 test('повільний GET не оживляє бейдж після позначення прочитаним', async ({ page }) => {
   // Детермінований відтворювач гонки: GET сповіщень відповідає ПОВІЛЬНО, тож
-  // якщо екран не дочікується завантаження перед markAllAsRead, серверні рядки
+  // якщо екран не дочікується завантаження перед markSeen, серверні рядки
   // (де is_read ще false) перетруть локально прочитаний стан — бейдж повернеться,
   // а рядки намалюються непрочитаними. Саме це й ловив флейк у паралельному
   // прогоні, коли лічильник перевели на requestIdleCallback.
-  const wire: Wire = { patches: [], deletes: [] }
+  const wire = newWire()
   await setupApp(page, { user: USER })
   await skipCoachmarks(page)
   await page.route('**/rest/v1/databases**', (r) => json(r, [DB]))
   await page.route('**/rest/v1/properties**', (r) => json(r, []))
   await page.route('**/rest/v1/notifications**', async (r) => {
     const m = r.request().method()
-    if (m === 'PATCH') { wire.patches.push(r.request().url()); return json(r, []) }
-    if (m === 'DELETE') { wire.deletes.push(r.request().url()); return json(r, []) }
+    if (m === 'PATCH') return onPatch(r, wire, [])
     await new Promise((res) => setTimeout(res, 500))
     return json(r, [notif(1), notif(2)])
   })
@@ -272,13 +387,12 @@ test('повільний GET не оживляє бейдж після позн�
 
   await openApp(page)
   await page.locator('.tabbar [aria-label="Сповіщення"]').click()
-  await expect(page.getByText('Перегляд обʼєкта 1')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Платіж 1', { exact: true })).toBeVisible({ timeout: 15_000 })
   await expect.poll(() => wire.patches.length, { timeout: 10_000 }).toBeGreaterThan(0)
 
   // Даємо будь-якій запізнілій відповіді час перетерти стан.
   await page.waitForTimeout(900)
   await expect(badge(page), 'бейдж не мусить оживати').toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Прочитано' }), 'кнопки «Прочитано» теж бути не має').toHaveCount(0)
 })
 
 // ── Найближчі платежі: закріплений блок, похідний від РОЗКЛАДУ ───────────────
@@ -364,7 +478,7 @@ test('порожній розклад не малює блок і не лама�
 test('ГЛОБАЛЬНИЙ лічильник, випущений РАНІШЕ, не воскрешає бейдж', async ({ page }) => {
   // Гонка, яку відтворюємо: запитів на `notifications` ДВА і від різних
   // власників — глобальний лічильник бейджа в `page.tsx` (на
-  // `requestIdleCallback`) і сам екран (`load().then(markAllAsRead)`). Обидва
+  // `requestIdleCallback`) і сам екран (`load().then(markSeen)`). Обидва
   // пишуть у стор УВЕСЬ список, тож виграє той, хто відповів ОСТАННІМ, а не
   // той, чиї дані свіжіші.
   //
@@ -375,9 +489,9 @@ test('ГЛОБАЛЬНИЙ лічильник, випущений РАНІШЕ, 
   // навантаженням, а всі запаси там були вгадані, не гарантовані.
   //
   // Тепер перший запит ВИСИТЬ, доки тест сам його не відпустить — саме тоді,
-  // коли вже видно `markAllAsRead` на дроті. Ніяких перегонів із планувальником
+  // коли вже видно `markSeen` на дроті. Ніяких перегонів із планувальником
   // браузера: послідовність подій та сама, але вона ВИМУШЕНА, а не очікувана.
-  const wire: Wire = { patches: [], deletes: [] }
+  const wire = newWire()
   let gets = 0
   // `!` — виконавець Promise присвоює синхронно, але TS цього не бачить і
   // звузив би тип до `never`.
@@ -390,8 +504,7 @@ test('ГЛОБАЛЬНИЙ лічильник, випущений РАНІШЕ, 
   await page.route('**/rest/v1/properties**', (r) => json(r, []))
   await page.route('**/rest/v1/notifications**', async (r) => {
     const m = r.request().method()
-    if (m === 'PATCH') { wire.patches.push(r.request().url()); return json(r, []) }
-    if (m === 'DELETE') { wire.deletes.push(r.request().url()); return json(r, []) }
+    if (m === 'PATCH') return onPatch(r, wire, [])
     const n = ++gets
     // Перший (глобальний) — тримаємо до явного дозволу. Решта — миттєво.
     if (n === 1) await firstHeld
@@ -410,14 +523,12 @@ test('ГЛОБАЛЬНИЙ лічильник, випущений РАНІШЕ, 
   }).toBeGreaterThan(0)
 
   await page.locator('.tabbar [aria-label="Сповіщення"]').click()
-  await expect(page.getByText('Перегляд обʼєкта 1')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Платіж 1', { exact: true })).toBeVisible({ timeout: 15_000 })
   await expect.poll(() => wire.patches.length, { timeout: 15_000 }).toBeGreaterThan(0)
 
   // Аж ТЕПЕР віддаємо стару відповідь — ту, що везе `is_read:false`.
   releaseFirst()
   await expect(badge(page), 'відповідь на запит, випущений РАНІШЕ, повернула бейдж').toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Прочитано' }),
-    'разом із бейджем повернулась і кнопка «Прочитано»').toHaveCount(0)
 })
 
 // ── Заборгованість і початок договору ─────────────────────────────────────────
@@ -496,6 +607,6 @@ test('друге завантаження посеред першого не л�
   held.slice(0, own).forEach((go) => go())
   await expect.poll(() => patched, { timeout: 15_000 }).toBeGreaterThan(0)
   held.slice(own).forEach((go) => go())
-  await expect(page.getByText('Перегляд обʼєкта 1')).toBeVisible()
+  await expect(page.getByText('Платіж 1', { exact: true })).toBeVisible()
   await expect(badge(page)).toHaveCount(0)
 })

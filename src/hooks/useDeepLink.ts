@@ -48,6 +48,13 @@ export function useDeepLink() {
           return
         }
 
+        // ── notif_open — кнопка під нагадуванням бота (send-reminders) ───────
+        if (parsed.kind === 'notif') {
+          useAppStore.getState().navigateRoot(homeScreen)
+          navigate('notifications')
+          return
+        }
+
         // ── guest_<invite_token> — guest invite link ────────────────────────
         if (parsed.kind === 'guest') {
           // Consume the stored token up front: whether the claim succeeds or the

@@ -112,5 +112,6 @@ test('порожній стан не суперечить собі, коли а�
   await setup(page, {}, [])
   await openNotifications(page)
   await expect(page.getByText('Немає сповіщень')).toBeVisible({ timeout: 10_000 })
-  await expect(page.getByText('Терміни договорів')).toHaveCount(0)
+  // `exact`: те саме словосполучення є в поясненні порожнього стану.
+  await expect(page.getByText('Терміни договорів', { exact: true })).toHaveCount(0)
 })

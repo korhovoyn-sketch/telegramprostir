@@ -4,11 +4,12 @@ import { useState, useRef, useEffect } from 'react'
 import { useAppSlice } from '@/store/appStore'
 import { offlineGuard } from '@/lib/offline'
 import { confirmAction } from '@/lib/confirm'
+import { ensureWriteAccess } from '@/lib/telegram'
 import { useAuth } from '@/hooks/useAuth'
 import { supabase } from '@/lib/supabase'
 import TabBar from '@/components/ui/TabBar'
 import Toggle from '@/components/ui/Toggle'
-import { IconMail, IconPhone, IconLanguage, IconCurrencyDollar, IconLogout, IconTrash, GlassCrown, IconBell, IconBellRing, IconChartLine, IconEye, IconMessage, IconAdjustments, IconUser } from '@/components/Icons'
+import { IconMail, IconPhone, IconLanguage, IconCurrencyDollar, IconLogout, IconTrash, GlassCrown, IconBell, IconBellRing, IconEye, IconMessage, IconAdjustments, IconUser } from '@/components/Icons'
 import Segmented from '@/components/ui/Segmented'
 import { getInitials } from '@/lib/utils'
 import { EMAIL_MAX, PHONE_MAX, isValidEmail, isValidPhone } from '@/lib/contact'
@@ -21,7 +22,6 @@ export default function ProfileScreen() {
   const { logout, updateProfile, switchRole } = useAuth()
 
   const [pushEnabled, setPushEnabled] = useState(user?.notification_push ?? true)
-  const [weeklyReport, setWeeklyReport] = useState(user?.notification_weekly ?? true)
   const [newViews, setNewViews] = useState(user?.notification_views ?? true)
   // Дефолт false і в БД (061), і тут: приватність не має залежати від того,
   // чи встиг завантажитись профіль.
@@ -67,15 +67,13 @@ export default function ProfileScreen() {
   async function handlePushToggle(v: boolean) {
     if (offlineGuard()) return
     setPushEnabled(v)
+    if (v && !(await ensureWriteAccess())) {
+      setPushEnabled(false)
+      showToast({ type: 'info', title: tr('Telegram не дозволив боту писати'), subtitle: tr('Без дозволу нагадування лишаються тільки в застосунку') })
+      return
+    }
     const ok = await updateProfile({ notification_push: v })
     if (!ok) setPushEnabled(!v)
-  }
-
-  async function handleWeeklyToggle(v: boolean) {
-    if (offlineGuard()) return
-    setWeeklyReport(v)
-    const ok = await updateProfile({ notification_weekly: v })
-    if (!ok) setWeeklyReport(!v)
   }
 
   async function handleNewViewsToggle(v: boolean) {
@@ -334,16 +332,15 @@ export default function ProfileScreen() {
         <div className="over"><span style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconBell size={14} color="#fbbf24" />{tr('Сповіщення')}</span></div>
         <div className="fg glass-s" style={{ margin: '0 var(--g3) var(--g4)' }}>
           <div className="fr">
-            <span className="fr-l grow" style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconBellRing size={14} color="var(--t3)" />Telegram Push</span>
-            <Toggle value={pushEnabled} onChange={handlePushToggle} label="Telegram Push" />
+            <span className="fr-l grow" style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconBellRing size={14} color="var(--t3)" />{tr('Повідомлення в Telegram')}</span>
+            <Toggle value={pushEnabled} onChange={handlePushToggle} label={tr('Повідомлення в Telegram')} />
           </div>
           <div className="fr">
-            <span className="fr-l grow" style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconChartLine size={14} color="var(--t3)" />{tr('Щотижневий звіт')}</span>
-            <Toggle value={weeklyReport} onChange={handleWeeklyToggle} label={tr('Щотижневий звіт')} />
+            <span className="fr-l grow" style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconEye size={14} color="var(--t3)" />{tr('Хто переглядав')}</span>
+            <Toggle value={newViews} onChange={handleNewViewsToggle} label={tr('Хто переглядав')} />
           </div>
-          <div className="fr">
-            <span className="fr-l grow" style={{ display: 'flex', alignItems: 'center', gap: 'var(--g1-5)' }}><IconEye size={14} color="var(--t3)" />{tr('Нові перегляди')}</span>
-            <Toggle value={newViews} onChange={handleNewViewsToggle} label={tr('Нові перегляди')} />
+          <div style={{ padding: '0 var(--pad-card) var(--pad-card)', fontSize: 'var(--fs-cap1)', color: 'var(--t4)' }}>
+            {tr('Нагадування про оплату й кінець договору завжди є на вкладці «Сповіщення». З повідомленнями в Telegram їх надсилає ще й бот.')}
           </div>
         </div>
 

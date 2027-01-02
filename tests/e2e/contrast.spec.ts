@@ -58,6 +58,9 @@ const CONTRAST_DEBT: ReadonlySet<string> = new Set([
   'bdg',
   // Оверлайн секції: 11px/600 uppercase, безкласовий <span> у `.over`.
   'over>span',
+  // Та сама роль без іконки: назва групи («Вчора») голим текстом у `.over`. Видно лише на нижній, найсвітлішій
+  // частині градієнта — заповнений екран сповіщень доти не міряв ніхто.
+  'over',
   // Капшен «оренда + експлуатаційні» під сумою картки: темніший ґрунт прибрано
   // за проханням власника (виглядав як зайва плашка). 4.31–4.38 — на волосок
   // нижче AA, сама сума (`.obj-tot-v`) лишається над порогом.
@@ -194,6 +197,7 @@ const FROZEN: Record<string, number> = {
   export: 1,
   'import-objects': 0,
   notifications: 0,
+  'notifications-filled': 3, 'notifications-viewer-sheet': 0, 'realtor-notifications': 0, 'guest-payment-calendar': 1,
   'notifications-viewers': 0,
   profile: 7,
   'realtor-dashboard': 0,

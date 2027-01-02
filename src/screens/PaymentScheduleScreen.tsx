@@ -6,6 +6,7 @@ import { useProperties } from '@/hooks/useProperties'
 import Header from '@/components/ui/Header'
 import RetryState from '@/components/ui/RetryState'
 import { offlineGuard } from '@/lib/offline'
+import { ensureWriteAccess } from '@/lib/telegram'
 import { supabase } from '@/lib/supabase'
 import { humanizeDbError, caretEdit, editInt } from '@/lib/utils'
 import { RENT_PAYMENT_COLUMNS } from '@/lib/rentPayments'
@@ -93,6 +94,9 @@ export default function PaymentScheduleScreen() {
       if (error) throw error
       showToast({ type: 'success', title: tr('Розклад збережено') })
       back()
+      // Саме тут людина просить нагадувати — тут і доречно спитати дозвіл.
+      // Чужий обʼєкт (редактор): нагадування йде власникові, питати нема кого.
+      if (property.owner_id === user.id && user.notification_push !== false) void ensureWriteAccess()
     } catch (e) {
       showToast({ type: 'error', title: tr('Помилка збереження'), subtitle: humanizeDbError(e) })
     } finally {

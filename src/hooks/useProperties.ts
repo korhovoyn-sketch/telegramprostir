@@ -40,14 +40,9 @@ export const nextSortBase = (properties: { sort_order?: number | null }[]): numb
 
 export const PROPERTY_WITH_PHOTOS = `${PROPERTY_COLUMNS}, photos:property_photos(id, storage_path, sort_order)`
 
-// loadProperties/loadSingleProperty additionally pull the view relation so the
-// card can show a view count; create/update don't need it (a fresh row has none).
-const PROPERTY_SELECT = `${PROPERTY_WITH_PHOTOS}, views:property_views(id)`
-
 // Deploy-order safety: колонки, яких може ще не бути в базі (043, 064), і
 // ретрай без них — у `lib/optionalColumns`. Там же пояснення, чому ретрай
 // мусить стояти на КОЖНОМУ запиті, що їх згадує, а не лише на читанні.
-const PROPERTY_SELECT_PRE043 = stripOptionalSelect(PROPERTY_SELECT)
 export const PROPERTY_WITH_PHOTOS_PRE043 = stripOptionalSelect(PROPERTY_WITH_PHOTOS)
 // `.select().single()` мусить повернути обʼєкт, але проксі/мок може віддати
 // масив. Без розгортання рядок у списку став би масивом — і екран падав із
@@ -174,7 +169,7 @@ export function useProperties(dbId?: string) {
     try {
       const primary = await supabase
         .from('properties')
-        .select(PROPERTY_SELECT)
+        .select(PROPERTY_WITH_PHOTOS)
         .eq('db_id', targetDbId)
         .order('sort_order', { ascending: true })
         .order('created_at', { ascending: true })
@@ -184,7 +179,7 @@ export function useProperties(dbId?: string) {
       if (err && isMissingOptionalColumn(err)) {
         const fb = await supabase
           .from('properties')
-          .select(PROPERTY_SELECT_PRE043)
+          .select(PROPERTY_WITH_PHOTOS_PRE043)
           .eq('db_id', targetDbId)
           .order('sort_order', { ascending: true })
           .order('created_at', { ascending: true })
@@ -192,10 +187,7 @@ export function useProperties(dbId?: string) {
         err = fb.error
       }
       if (err) throw err
-      const mapped = (rows ?? []).map((p) => {
-        const { views, ...rest } = p as Record<string, unknown>
-        return withSortedPhotos({ ...rest, _view_count: (views as unknown[])?.length ?? 0 } as { photos?: { sort_order?: number | null }[] | null })
-      })
+      const mapped = (rows ?? []).map((p) => withSortedPhotos(p as { photos?: { sort_order?: number | null }[] | null }))
       fullListDbIdRef.current = targetDbId
       setProperties(mapped as unknown as Property[])
     } catch (e) {
@@ -225,7 +217,7 @@ export function useProperties(dbId?: string) {
     try {
       const primary = await supabase
         .from('properties')
-        .select(PROPERTY_SELECT)
+        .select(PROPERTY_WITH_PHOTOS)
         .eq('id', propertyId)
         .single()
 
@@ -234,7 +226,7 @@ export function useProperties(dbId?: string) {
       if (err && isMissingOptionalColumn(err)) {
         const fb = await supabase
           .from('properties')
-          .select(PROPERTY_SELECT_PRE043)
+          .select(PROPERTY_WITH_PHOTOS_PRE043)
           .eq('id', propertyId)
           .single()
         row = fb.data as unknown as Record<string, unknown> | null
@@ -246,14 +238,13 @@ export function useProperties(dbId?: string) {
       if (err?.code === 'PGRST116') {
         const viaRealtor = await withOptionalColumns((pre) => supabase
           .from('properties_realtor')
-          .select(pre ? PROPERTY_SELECT_PRE043 : PROPERTY_SELECT)
+          .select(pre ? PROPERTY_WITH_PHOTOS_PRE043 : PROPERTY_WITH_PHOTOS)
           .eq('id', propertyId)
           .single())
         if (!viaRealtor.error) { row = viaRealtor.data as unknown as Record<string, unknown> | null; err = null }
       }
       if (err) throw err
-      const { views, ...rest } = row as Record<string, unknown>
-      const mapped = withSortedPhotos({ ...rest, _view_count: (views as unknown[])?.length ?? 0 } as unknown as Property)
+      const mapped = withSortedPhotos(row as unknown as Property)
       // Один рядок — не повний список бази: кеш списку з нього писати НЕ можна.
       fullListDbIdRef.current = null
       setProperties([mapped])
@@ -388,9 +379,7 @@ export function useProperties(dbId?: string) {
         // перемикання статусу мовчки міняло б її. Сусідній рядок нижче фікс
         // отримав, цей — ні; клас закриває гард `photo-order.test.ts`.
         const updated = withSortedPhotos(one<Property>(data))
-        setProperties((prev) => prev.map((p) => (
-          p.id === id ? ({ ...updated, _view_count: (p as Property & { _view_count?: number })._view_count } as Property) : p
-        )))
+        setProperties((prev) => prev.map((p) => (p.id === id ? updated : p)))
         if (!opts.silent) showToast({ type: 'success', title: tr('Збережено') })
         return true
       } catch (e) {

@@ -38,33 +38,40 @@ interface SegmentedProps<T extends string> {
 export default function Segmented<T extends string>({ options, value, onChange, label, disabled, radio, bar }: SegmentedProps<T>) {
   const box = useRef<HTMLDivElement>(null)
   const thumb = useRef<HTMLElement>(null)
+  const placed = useRef('')
 
   const place = useCallback((glide: boolean) => {
     const el = thumb.current
     if (!el) return
     const buttons = [...(box.current?.querySelectorAll<HTMLElement>('.seg-b') ?? [])]
     const on = buttons.findIndex((b) => b.classList.contains('on'))
-    el.classList.toggle('glide', glide && el.style.clipPath !== '')
     // Дробові ширини, а не `offsetWidth`: той округлює, і підсвітка стояла повз на піксель. І не
     // `getBoundingClientRect`: кнопка під пальцем саме стиснута натиском.
     const widths = buttons.map((b) => parseFloat(getComputedStyle(b).width) || 0)
     const sum = (part: number[]) => part.reduce((a, b) => a + b, 0)
-    el.style.clipPath = on < 0 ? '' : `inset(0 ${sum(widths.slice(on + 1))}px 0 ${sum(widths.slice(0, on))}px round 999px)`
+    const clip = on < 0 ? '' : `inset(0 ${sum(widths.slice(on + 1))}px 0 ${sum(widths.slice(0, on))}px round 999px)`
     el.classList.toggle('none', on < 0)
+    // Місце те саме — не чіпати: зняти `glide` посеред руху означало б обірвати його.
+    if (clip === placed.current) return
+    el.classList.toggle('glide', glide && placed.current !== '')
+    el.style.clipPath = clip
+    placed.current = clip
   }, [])
 
   const shown = options.map((o) => `${o.label}${o.count ?? ''}`).join('|')
   useLayoutEffect(() => { place(true) }, [place, value, shown])
 
   // Ширина міняється й без нас: шрифт доїхав, екран повернули. Тоді підсвітка стає на місце одразу, без руху.
+  // Стежити треба й за кнопками: смуга на всю ширину лишається тією самою, а вони всередині перерозподіляються —
+  // доїхав шрифт чи (зі «зменшенням руху») вони ще розтягуються на перших кадрах.
   useEffect(() => {
     const el = box.current
     if (!el || typeof ResizeObserver === 'undefined') return
-    let first = true
-    const ro = new ResizeObserver(() => { if (first) first = false; else place(false) })
+    const ro = new ResizeObserver(() => place(false))
     ro.observe(el)
+    el.querySelectorAll('.seg-b').forEach((b) => ro.observe(b))
     return () => ro.disconnect()
-  }, [place])
+  }, [place, shown])
 
   const seg = (
     <div ref={box} className="seg" role={radio ? 'radiogroup' : 'group'} aria-label={label}>
